@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>सर्वर कंसोल — Advocate Diary</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--tx:#142b4a;--mu:#64748b;--bd:#e2e8f0}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--tx:#e2e8f0;--mu:#94a3b8;--bd:#334155}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.w{max-width:760px;margin:0 auto;padding:12px}
+h1{font-size:18px;margin:6px 0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin:10px 0}
+input,select{width:100%;padding:10px;border:1.5px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit}
+button{border:0;border-radius:10px;padding:10px 12px;font:800 13px system-ui;cursor:pointer}
+.b1{background:#137547;color:#fff}.b2{background:#142b4a;color:#fff}.b3{background:#b91c1c;color:#fff}.b4{background:#e2e8f0;color:#142b4a}.b5{background:#7c3aed;color:#fff}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.row>*{flex:1}
+.it{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--bd)}
+.it input{width:20px;height:20px;margin-top:2px;flex:none}
+.sm{font-size:12px;color:var(--mu)}
+.tg{display:inline-block;font:700 10px system-ui;border-radius:6px;padding:1px 6px;margin-right:4px;background:#e2e8f0;color:#142b4a}
+.tg.r{background:#fee2e2;color:#991b1b}.tg.y{background:#fef3c7;color:#92400e}.tg.g{background:#dcfce7;color:#166534}.tg.p{background:#ede9fe;color:#5b21b6}
+#msg{position:fixed;left:10px;right:10px;bottom:14px;background:#142b4a;color:#fff;border-radius:12px;padding:10px 14px;display:none;z-index:9;white-space:pre-line}
+</style></head><body><div class="w" id="app"><div class="card">लोड हो रहा है…</div></div><div id="msg"></div>
+<script type="module">
+const CFG={apiKey:'AIzaSyBmHLu3JoX-CssXo_3m5yJrxkqD5rCV_U0',authDomain:'advocate-diary-366f8.firebaseapp.com',projectId:'advocate-diary-366f8',storageBucket:'advocate-diary-366f8.firebasestorage.app',messagingSenderId:'982808690791',appId:'1:982808690791:web:fe644f22f4ddaf0fea14c2'};
+const MASTER_EMAIL='advocategovindpandey@gmail.com';
+const base='https://www.gstatic.com/firebasejs/10.14.1/';
+const [A,Au,Fs]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+const app=A.initializeApp(CFG),auth=Au.getAuth(app),db=Fs.initializeFirestore(app,{experimentalAutoDetectLongPolling:true});
+const $=id=>document.getElementById(id), root=$('app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const toast=t=>{const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',5000)};
+const nno=v=>String(v||'').toLowerCase().replace(/\s+/g,'');
+const ckey=c=>nno(c.type)+'|'+nno(c.caseNo)+'|'+nno(c.court);
+const gz=async s=>new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+const gunz=async u=>await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const D=(...p)=>Fs.doc(db,...p), C=(...p)=>Fs.collection(db,...p);
+
+let me=null,users=[],rows=[],sel={},ui={q:'',src:'',flag:'',hard:false,scanned:false},errs=[];
+
+function loginView(m){
+  root.innerHTML='<h1>🗄 सर्वर कंसोल</h1><div class="card"><b>Master लॉगिन</b><div class="sm">सिर्फ़ Master खाता। यहाँ से सर्वर के सारे केस सीधे दिखते हैं और हटाए जा सकते हैं।</div>'+
+  '<div style="margin:8px 0"><input id="em" value="'+MASTER_EMAIL+'" autocomplete="username"></div><div style="margin:8px 0"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"></div>'+
+  '<button class="b1" style="width:100%" id="go">Sign in</button><div class="sm" style="color:#b91c1c;margin-top:8px">'+esc(m||'')+'</div></div>';
+  $('go').onclick=async()=>{try{await Au.signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value)}catch(e){loginView('❌ '+(e.code||e.message))}};
+}
+Au.onAuthStateChanged(auth,async u=>{
+  if(!u){loginView();return}
+  try{
+    const p=await Fs.getDoc(D('users',u.uid)); me=p.exists()?{id:u.uid,...p.data()}:null;
+    if(!me||me.role!=='master'){await Au.signOut(auth);loginView('❌ यह पेज सिर्फ़ Master के लिए है');return}
+    await loadAll();
+  }catch(e){loginView('❌ '+(e.code||e.message))}
+});
+
+async function readLegacy(uid){
+  const m=await Fs.getDoc(D('userData',uid)); if(!m.exists())return null;
+  const s=await Fs.getDocs(C('userData',uid,'chunks')); const parts=s.docs.map(d=>d.data()).sort((a,b)=>a.i-b.i);
+  const obj=JSON.parse(await gunz(unb64(parts.map(p=>p.d).join(''))));
+  return {meta:m.data(),cases:obj.cases||[]};
+}
+async function loadAll(){
+  root.innerHTML='<div class="card">⏳ सर्वर से सारा डेटा पढ़ रहा हूँ…</div>'; errs=[]; rows=[]; sel={}; ui.scanned=false;
+  const us=await Fs.getDocs(C('users')); users=us.docs.map(d=>({id:d.id,...d.data()}));
+  const nm=id=>{const u=users.find(x=>x.id===id);return u?(u.name||u.email||id):('(अज्ञात '+String(id).slice(0,6)+')')};
+  const tids=[...new Set(users.filter(u=>u.role==='master'||u.role==='admin').map(u=>u.id).concat([me.id]))];
+  for(const tid of tids){
+    try{const s=await Fs.getDocs(C('teams',tid,'cases'));
+      s.forEach(d=>{const x=d.data();let c={};try{c=x.c?JSON.parse(x.c):{}}catch(e){}
+        rows.push({k:'t:'+tid+'/'+d.id,src:'team',tid,docId:d.id,cid:String(x.cid!=null?x.cid:d.id.split('__').slice(1).join('__')),owner:x.owner||d.id.split('__')[0],ownerName:nm(x.owner||d.id.split('__')[0]),teamName:nm(tid),c,deleted:x.del===true,flags:[]})})
+    }catch(e){errs.push('टीम '+nm(tid)+': '+(e.code||e.message))}
+  }
+  for(const u of users){
+    try{const L=await readLegacy(u.id); if(!L)continue;
+      L.cases.forEach(c=>rows.push({k:'l:'+u.id+'/'+c.id,src:'legacy',uid:u.id,cid:String(c.id),owner:u.id,ownerName:u.name||u.email||nm(u.id),c,deleted:false,flags:[]}))
+    }catch(e){errs.push('स्नैपशॉट '+(u.name||u.email)+': '+(e.code||e.message))}
+  }
+  draw();
+}
+const title=r=>{const c=r.c||{};return (c.caseNo||'(नंबर नहीं)')+' · '+(c.vadiName||c.party||'—')+' vs '+(c.prativadiName||'—')};
+
+/* ---------- AI-style scan (नियम-आधारित विश्लेषण) ---------- */
+function scan(){
+  rows.forEach(r=>r.flags=[]);
+  const tombKeys={},seen={};
+  rows.forEach(r=>{if(r.src==='team'&&r.deleted&&r.c&&r.c.caseNo)tombKeys[r.owner+'|'+ckey(r.c)]=1});
+  const uids=new Set(users.map(u=>u.id));
+  rows.forEach(r=>{const c=r.c||{};
+    if(!c.vadiName&&!c.prativadiName&&!c.party)r.flags.push(['खाली केस (कोई नाम नहीं)','r']);
+    if(r.src==='team'&&r.deleted)r.flags.push(['पहले हटाया जा चुका (Recently deleted)','y']);
+    if(!uids.has(r.owner))r.flags.push(['मालिक खाता नहीं मिला','r']);
+    if(r.src==='legacy'&&c.caseNo&&tombKeys[r.owner+'|'+ckey(c)])r.flags.push(['टीम में हटाया था, पुराने स्नैपशॉट में बचा (भूत केस)','p']);
+    if(c.nextDate&&isNaN(Date.parse(c.nextDate)))r.flags.push(['तारीख़ गड़बड़','y']);
+  });
+  rows.filter(r=>!r.deleted&&r.c&&r.c.caseNo).forEach(r=>{const k=r.owner+'|'+r.src+'|'+ckey(r.c);(seen[k]=seen[k]||[]).push(r)});
+  Object.values(seen).forEach(g=>{if(g.length>1){g.sort((a,b)=>((b.c.hist||[]).length)-((a.c.hist||[]).length));g.slice(1).forEach(r=>r.flags.push(['डुप्लिकेट (एक ही केस कई बार)','y']))}});
+  ui.scanned=true;
+}
+const flagged=()=>rows.filter(r=>r.flags.length);
+function filtered(){const q=ui.q.toLowerCase();return rows.filter(r=>{
+  if(ui.src==='team'&&r.src!=='team')return false; if(ui.src==='legacy'&&r.src!=='legacy')return false;
+  if(ui.src==='del'&&!r.deleted)return false; if(ui.src.indexOf('u:')===0&&r.owner!==ui.src.slice(2))return false;
+  if(ui.flag==='1'&&!r.flags.length)return false;
+  if(!q)return true;const c=r.c||{};return [c.caseNo,c.vadiName,c.prativadiName,c.party,c.court,r.ownerName].join(' ').toLowerCase().includes(q)})}
+
+function draw(){
+  const f=filtered(),shown=f.slice(0,400),n=Object.keys(sel).filter(k=>sel[k]).length;
+  const tm=rows.filter(r=>r.src==='team'&&!r.deleted).length,lg=rows.filter(r=>r.src==='legacy').length,dl=rows.filter(r=>r.deleted).length;
+  const owners=[...new Map(rows.map(r=>[r.owner,r.ownerName])).entries()];
+  root.innerHTML='<h1>🗄 सर्वर कंसोल <span class="sm">· '+esc(me.name||me.email)+'</span></h1>'+
+  '<div class="card"><div class="row" style="text-align:center"><div><b style="font-size:20px">'+tm+'</b><div class="sm">टीम में चालू</div></div><div><b style="font-size:20px">'+lg+'</b><div class="sm">पुराने स्नैपशॉट में</div></div><div><b style="font-size:20px">'+dl+'</b><div class="sm">हटाए हुए (टीम)</div></div></div>'+
+  (errs.length?'<div class="sm" style="color:#b91c1c">⚠ '+errs.map(esc).join('<br>')+'</div>':'')+
+  '<div class="row"><button class="b5" id="scan">🤖 AI स्कैन — बेकार/भूत/डुप्लिकेट केस खोजो</button></div>'+
+  (ui.scanned?'<div class="sm">स्कैन में '+flagged().length+' केस चिह्नित हुए।</div><div class="row"><button class="b4" id="selflag">चिह्नित सब चुनो</button><button class="b4" id="onlyflag">'+(ui.flag==='1'?'सब दिखाओ':'सिर्फ़ चिह्नित दिखाओ')+'</button></div>':'')+'</div>'+
+  '<div class="card"><div class="row"><input id="q" placeholder="खोजें…" value="'+esc(ui.q)+'"><select id="src"><option value="">सब जगह</option><option value="team"'+(ui.src==='team'?' selected':'')+'>सिर्फ़ टीम</option><option value="legacy"'+(ui.src==='legacy'?' selected':'')+'>सिर्फ़ पुराना स्नैपशॉट</option><option value="del"'+(ui.src==='del'?' selected':'')+'>सिर्फ़ हटाए हुए</option>'+owners.map(([id,nm])=>'<option value="u:'+esc(id)+'"'+(ui.src==='u:'+id?' selected':'')+'>'+esc(nm)+'</option>').join('')+'</select></div>'+
+  '<div class="row"><button class="b4" id="all">☑ सब चुनो ('+f.length+')</button><button class="b4" id="none">☐ सब हटाओ</button><button class="b4" id="rl">🔄 दोबारा पढ़ो</button></div>'+
+  '<label class="sm" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="hard" style="width:18px;height:18px"'+(ui.hard?' checked':'')+'> स्थायी मिटाओ (टीम के केस सीधे delete, वापस नहीं आएँगे)</label>'+
+  '<div style="max-height:56vh;overflow:auto">'+(shown.map(r=>{const c=r.c||{};return '<label class="it"><input type="checkbox" data-k="'+esc(r.k)+'"'+(sel[r.k]?' checked':'')+'><span style="flex:1;min-width:0"><b>'+esc(title(r))+'</b><div class="sm">'+esc(r.ownerName)+' · '+esc(c.nextDate||'—')+' · <span class="tg '+(r.src==='team'?'g':'')+'">'+(r.src==='team'?'टीम':'स्नैपशॉट')+'</span>'+(r.deleted?'<span class="tg y">हटाया हुआ</span>':'')+'</div>'+(r.flags.length?'<div>'+r.flags.map(x=>'<span class="tg '+x[1]+'">'+esc(x[0])+'</span>').join('')+'</div>':'')+'</span></label>'}).join('')||'<div class="sm">कोई केस नहीं</div>')+'</div>'+
+  (f.length>400?'<div class="sm">पहले 400 दिख रहे हैं — खोज/फ़िल्टर से छाँटिए।</div>':'')+
+  '<button class="b3" id="del" style="width:100%;margin-top:8px;padding:13px">🗑 चुने हुए '+n+' केस सर्वर से हटाओ</button></div>'+
+  '<div class="row"><button class="b4" id="out">Sign out</button></div>';
+  $('scan').onclick=()=>{scan();draw();toast('🤖 स्कैन पूरा: '+flagged().length+' केस चिह्नित')};
+  const sf=$('selflag'); if(sf)sf.onclick=()=>{flagged().forEach(r=>sel[r.k]=true);draw()};
+  const of=$('onlyflag'); if(of)of.onclick=()=>{ui.flag=ui.flag==='1'?'':'1';draw()};
+  $('q').onchange=e=>{ui.q=e.target.value;draw()}; $('src').onchange=e=>{ui.src=e.target.value;draw()};
+  $('all').onclick=()=>{f.forEach(r=>sel[r.k]=true);draw()}; $('none').onclick=()=>{sel={};draw()}; $('rl').onclick=loadAll;
+  $('hard').onchange=e=>ui.hard=e.target.checked; $('out').onclick=()=>Au.signOut(auth); $('del').onclick=doDel;
+  root.querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{sel[i.dataset.k]=i.checked;const b=$('del');b.textContent='🗑 चुने हुए '+Object.keys(sel).filter(k=>sel[k]).length+' केस सर्वर से हटाओ'});
+}
+
+async function rewriteLegacy(uid,ids){
+  const L=await readLegacy(uid); if(!L)return 0;
+  const keep=L.cases.filter(c=>!ids.includes(String(c.id))),gone=L.cases.length-keep.length; if(!gone)return 0;
+  const old=L.meta.n||0,b=b64(await gz(JSON.stringify({v:1,at:Date.now(),cases:keep}))),CH=700000,n=Math.ceil(b.length/CH)||1;
+  for(let i=0;i<n;i++)await Fs.setDoc(D('userData',uid,'chunks','c'+String(i).padStart(3,'0')),{i,d:b.slice(i*CH,(i+1)*CH)});
+  for(let i=n;i<old;i++)await Fs.deleteDoc(D('userData',uid,'chunks','c'+String(i).padStart(3,'0')));
+  await Fs.setDoc(D('userData',uid),{n,size:b.length,caseCount:keep.length,hash:'m'+Date.now(),name:L.meta.name||'',email:L.meta.email||'',updatedAt:Fs.serverTimestamp(),byMaster:me.id});
+  return gone;
+}
+async function doDel(){
+  const pick=rows.filter(r=>sel[r.k]); if(!pick.length){toast('कोई केस चुना नहीं');return}
+  if(!confirm(pick.length+' केस सर्वर से हटाएँ?'+(ui.hard?'\n\n⚠ स्थायी मिटाना चालू है — टीम के केस वापस नहीं आएँगे।':'\n\nटीम के केस "Recently deleted" में जाएँगे (वापस आ सकते हैं); हटाए हुए केस और स्नैपशॉट वाले पूरी तरह मिटेंगे।')))return;
+  let ok=0,bad=[];
+  const leg={};
+  for(const r of pick){
+    try{
+      if(r.src==='team'){
+        if(ui.hard||r.deleted)await Fs.deleteDoc(D('teams',r.tid,'cases',r.docId));
+        else await Fs.setDoc(D('teams',r.tid,'cases',r.docId),{del:true,delBy:me.name||me.email,delByUid:me.id,delAt:Fs.serverTimestamp(),rest:false},{merge:true});
+        ok++;
+      }else(leg[r.uid]=leg[r.uid]||[]).push(r.cid);
+    }catch(e){bad.push(title(r)+' → '+(e.code||e.message))}
+  }
+  for(const uid in leg){try{ok+=await rewriteLegacy(uid,leg[uid])}catch(e){bad.push('स्नैपशॉट '+uid.slice(0,6)+' → '+(e.code||e.message))}}
+  toast('✅ '+ok+' केस हटे'+(bad.length?'\n❌ '+bad.length+' नहीं हटे:\n'+bad.slice(0,3).join('\n')+(bad.some(b=>/permission/i.test(b))?'\n(Firestore Rules में Master को लिखने की अनुमति चाहिए)':''):''));
+  await loadAll();
+}
+</script></body></html>
