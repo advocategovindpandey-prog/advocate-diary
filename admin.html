@@ -5017,7 +5017,7 @@ html:not(.adv-menubtn-on) #ccMenuBtn{display:none!important}
     if(m){
       var head=m.querySelector('div');
       [].forEach.call(m.querySelectorAll('button'),function(b){
-        if(b.classList.contains('ccStd')||b.classList.contains('ccStdSm'))return;
+        if(b.classList.contains('ccStd')||b.classList.contains('ccStdSm')||b.closest('[data-sy2]'))return;
         var tx=(b.textContent||'').trim();
         if(tx==='✕'||/^\s*✕\s*$/.test(tx))return;
         if(/बदलें/.test(tx))b.classList.add('ccStdSm');
@@ -13959,7 +13959,7 @@ async function initFb() {
   function wrapCardDel() {
     try {
       if (typeof window.card !== 'function' || window.card.__d) return; var o = window.card;
-      var w = function (c, i) { var h = o(c, i); try { if (c._ov && canDelSrc(c._srcUid)) { var btn = '<div style="margin:6px 0"><button type="button" style="border:0;border-radius:8px;padding:5px 10px;font:700 12px system-ui;background:#fee2e2;color:#991b1b" onclick="event.stopPropagation();advCloud.tsDel(\'' + esc(String(c.id)).replace(/\'/g, '') + '\')">🗑 Delete (टीम से हटाएँ)</button></div>'; var k = h.lastIndexOf('</article>'); h = k > -1 ? h.slice(0, k) + btn + h.slice(k) : h + btn; } } catch (e) { } return h; };
+      var w = function (c, i) { var h = o(c, i); try { if (false) { var btn = '<div style="margin:6px 0"><button type="button" style="border:0;border-radius:8px;padding:5px 10px;font:700 12px system-ui;background:#fee2e2;color:#991b1b" onclick="event.stopPropagation();advCloud.tsDel(\'' + esc(String(c.id)).replace(/\'/g, '') + '\')">🗑 Delete (टीम से हटाएँ)</button></div>'; var k = h.lastIndexOf('</article>'); h = k > -1 ? h.slice(0, k) + btn + h.slice(k) : h + btn; } } catch (e) { } return h; };
       w.__d = 1; w.__w = window.card.__w; window.card = w;
     } catch (e) { }
   }
@@ -15554,7 +15554,7 @@ async function initFb() {
       try {
         if (role() !== 'master' && role() !== 'admin') return; var row = $('ccLoginOpts'); if (!row) return; if (role() === 'admin' && !$('ccNtfBtn')) { var nb = document.createElement('button'); nb.type = 'button'; nb.id = 'ccNtfBtn'; nb.textContent = '🔔 Notification नियंत्रण'; nb.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:8'; nb.onclick = ntfOpen; row.appendChild(nb); } var n = vList(TS.docs).length, b = $('ccVerBtn');
         if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'ccVerBtn'; b.onclick = verOpen; row.appendChild(b); }
-        b.textContent = '🆚 वर्ज़न' + (n ? ' (' + n + ')' : ''); b.style.cssText = btnStyle(n ? '#ea580c' : '#e2e8f0', n ? '#fff' : '#0f2a4a') + ';order:8';
+        b.textContent = '🆚 वर्ज़न' + (n ? ' (' + n + ')' : ''); if (!b.dataset.st) { b.dataset.st = '1'; b.style.cssText = btnStyle('#e2e8f0', '#0f2a4a'); }
         vList(TS.docs).forEach(function (z) { var k = z.key + (z.es[0].baseH || ''); if (!vSeen[k]) { vSeen[k] = 1; toast('🆚 एक ही वर्ज़न पर दो अपडेट — "वर्ज़न" बटन देखें'); } });
       } catch (e) { }
     }, 4000);
@@ -15812,6 +15812,37 @@ async function initFb() {
       try {
         var m = document.getElementById('ccSync'); if (!m || m.dataset.sy === '1') return; m.dataset.sy = '1';
         var cfg = sycCfg(), isM = role() === 'master', isA = role() === 'admin', manual = isM || (isA && cfg.adminManual);
+        var all0 = [].slice.call(m.querySelectorAll('button')), ocf = function (b) { return b.getAttribute('onclick') || ''; };
+        var fnd = function (k) { return all0.filter(function (b) { return ocf(b).indexOf(k) > -1; })[0]; };
+        var o1 = fnd('syncPush'), o2 = fnd('syncPull'), o3 = fnd('cleanBlank'), oC = fnd('server.html'), oA = fnd('pushRefresh');
+        var anc = o1 || o2 || o3; if (!anc) { m.dataset.sy = ''; return; }
+        var wrap = document.createElement('div'); wrap.setAttribute('data-sy2', '1'); wrap.style.cssText = 'margin-top:8px';
+        var defs2 = [[o1, 'push', '⬆️', 'फ़ोन से सर्वर पर', '#e7f5ec'], [o2, 'pull', '⬇️', 'सर्वर से फ़ोन में', '#e8f0fb'], [o3, 'clean', '🧹', 'खाली केस हटाओ', '#fdf3dc']];
+        var tip = document.createElement('div'); tip.style.cssText = 'font-size:12px;color:#64748b;margin:0 2px 6px;line-height:1.4'; tip.textContent = manual ? 'नाम दबाओ तो अभी चलेगा। नंबर बदलकर 💾 दबाओ तो हर इतने सेकंड में अपने-आप चलेगा।' : 'यह सब अपने-आप होता रहता है।'; wrap.appendChild(tip);
+        defs2.forEach(function (d) {
+          if (!d[0]) return; d[0].style.display = 'none';
+          var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:5px;margin-top:8px';
+          var lb = document.createElement('button'); lb.type = 'button'; lb.textContent = d[2] + ' ' + d[3]; lb.style.cssText = 'flex:1;min-width:0;border:0;border-radius:8px;padding:10px 8px;font:700 13px system-ui,sans-serif;text-align:left;background:' + d[4] + ';color:#0f172a;margin:0;width:auto';
+          lb.onclick = function (ev) { ev.stopPropagation(); if (manual) d[0].click(); else toast('यह अपने-आप चलता है'); };
+          row.appendChild(lb);
+          if (isM) {
+            var inp = document.createElement('input'); inp.type = 'number'; inp.min = 2; inp.max = 3600; inp.value = sycCfg()[d[1]]; inp.style.cssText = 'width:58px;height:38px;box-sizing:border-box;text-align:center;border:1px solid #cbd5e1;border-radius:8px;padding:0 4px;font-size:14px';
+            var sp = document.createElement('span'); sp.textContent = 'से.'; sp.style.cssText = 'font-size:12px;color:#64748b';
+            var sv = document.createElement('button'); sv.type = 'button'; sv.textContent = '💾'; sv.style.cssText = 'width:38px;height:38px;border:1px solid #cbd5e1;border-radius:8px;background:#f1f5f9;font-size:16px;padding:0;margin:0';
+            sv.onclick = async function (ev) { ev.stopPropagation(); var v = parseInt(inp.value, 10); if (!(v >= 2)) { toast('कम से कम 2 सेकंड'); return; } var pt = {}; pt[d[1]] = v; await sycSave(pt); toast('✔ ' + v + ' सेकंड सेव'); };
+            row.appendChild(inp); row.appendChild(sp); row.appendChild(sv);
+          } else { var sp2 = document.createElement('span'); sp2.textContent = 'हर ' + sycCfg()[d[1]] + ' से.'; sp2.style.cssText = 'font-size:12px;color:#64748b;padding:0 6px'; row.appendChild(sp2); }
+          wrap.appendChild(row);
+        });
+        if (oC || oA) {
+          var r2 = document.createElement('div'); r2.style.cssText = 'display:flex;gap:8px;margin-top:10px';
+          [[oC, '🗄 सर्वर कंसोल'], [oA, '📲 APK अपडेट']].forEach(function (p) { if (!p[0]) return; p[0].style.display = 'none'; var bb = document.createElement('button'); bb.type = 'button'; bb.textContent = p[1]; bb.style.cssText = 'flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:10px;background:#f1f5f9;color:#0f172a;padding:10px 6px;font:700 13px system-ui,sans-serif;margin:0;width:auto'; bb.onclick = function (ev) { ev.stopPropagation(); p[0].click(); }; r2.appendChild(bb); });
+          wrap.appendChild(r2);
+        }
+        anc.parentNode.insertBefore(wrap, anc);
+        if (isM) { var l = document.createElement('label'); l.style.cssText = 'display:flex;gap:8px;align-items:center;margin:10px 0 2px;font-weight:700;font-size:13px'; l.innerHTML = '<input type="checkbox"' + (cfg.adminManual ? ' checked' : '') + ' style="width:18px;height:18px"> Admin को मैनुअल क्लिक का ऑप्शन दें'; l.firstChild.onchange = function () { sycSave({ adminManual: l.firstChild.checked }); }; wrap.appendChild(l); }
+        return;
+        var cfg0 = 0;
         var defs = [['syncPush', 'push', 'मोबाइल का डेटा सर्वर पर', 'मोबाइल से सर्वर पर डेटा'], ['syncPull', 'pull', 'सर्वर का डेटा मोबाइल में', 'सर्वर से मोबाइल पर डेटा'], ['cleanBlank', 'clean', 'खाली केस हटाओ', 'खाली केस']];
         [].slice.call(m.querySelectorAll('button')).forEach(function (b) {
           var oc = b.getAttribute('onclick') || '', d = defs.filter(function (x) { return oc.indexOf(x[0]) > -1; })[0]; if (!d) return;
@@ -16277,7 +16308,12 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
   function keyOf(el) { if (el.id) return el.id; var i = el.querySelector && el.querySelector('input[id],button[id]'); if (i) return i.id; return 'k:' + (el.textContent || '').trim().slice(0, 30); }
   function labelOf(el) { return (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 42) || keyOf(el); }
   function items() { var r = $('ccLoginOpts'); if (!r) return []; return [].slice.call(r.children).filter(function (x) { return x.id !== 'ccMenuBar' && x.id !== 'ccNameBtn'; }); }
+  function rankOf(e) { var t = (e.textContent || ''); var L = [/मिलाकर/, /Updates/, /टीम/, /Multiple Delete/, /Logout/, /Refresh/, /केस जाँच/, /सर्वर से मिलान/, /Dustbin/, /Notification/, /डुप्लिकेट|डेटा मर्ज/, /वर्ज़न/, /सर्वर के केस/, /Auto/, /लिंक शेयर/]; for (var j = 0; j < L.length; j++) if (L[j].test(t)) return 1000 + j; return 1500; }
   function sortedItems() {
+    var c = getCfg(), its = items(), pos = {}; c.o.forEach(function (k, i) { pos[k] = i; });
+    return its.map(function (e, i) { var k = keyOf(e); return { e: e, k: k, p: pos[k] != null ? pos[k] : rankOf(e) + i / 1000 }; }).sort(function (a, b) { return a.p - b.p; });
+  }
+  function sortedItemsOld() {
     var c = getCfg(), its = items(), pos = {}; c.o.forEach(function (k, i) { pos[k] = i; });
     return its.map(function (e, i) { var k = keyOf(e); return { e: e, k: k, p: pos[k] != null ? pos[k] : 1000 + i }; }).sort(function (a, b) { return a.p - b.p; });
   }
@@ -16448,7 +16484,7 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
         if (ln && !$('ccNameWrap')) { var w = document.createElement('div'); w.id = 'ccNameWrap'; ln.insertBefore(w, r); var mb = document.createElement('button'); mb.type = 'button'; mb.id = 'ccMenuBtn'; mb.textContent = '☰ मेन्यू'; mb.onclick = function (ev) { ev.stopPropagation(); toggleMenu(); }; w.appendChild(mb); }
         var wrap = $('ccNameWrap'); if (wrap) { if (nb && nb.parentNode !== wrap) wrap.insertBefore(nb, wrap.firstChild); wrap.style.display = loggedIn() ? 'flex' : 'none'; if (nb) nb.style.removeProperty('display'); }
         if (!$('ccShareLinkBtn')) { var s = document.createElement('button'); s.type = 'button'; s.id = 'ccShareLinkBtn'; s.textContent = '🔗 लिंक शेयर'; s.style.cssText = 'flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:#0d9488;color:#fff'; s.onclick = function () { openShareSheet(); }; r.appendChild(s); }
-        applyCfg();
+        var sig = r.children.length + '|' + [].map.call(r.children, function (x) { return x.id || ''; }).join(','); if (!r.classList.contains('ccMenuOpen') || r._sig !== sig) { r._sig = sig; applyCfg(); }
         if (!loggedIn()) closeMenu();
       }
       /* Master Control top bar: filter button beside केस जाँच */
@@ -16468,3 +16504,14 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
 })();
 
 </script>
+
+<style id="adv-menu-calm-20261129">
+html body #ccLoginOpts.ccMenuOpen{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;align-content:start!important;overflow-y:auto!important;overscroll-behavior:contain}
+html body #ccLoginOpts.ccMenuOpen>*{transition:none!important;animation:none!important}
+html body #ccLoginOpts.ccMenuOpen>button{background:#e8eef7!important;color:#0f2a4a!important;border:1px solid #cdd8ea!important}
+html body #ccLoginOpts.ccMenuOpen>button:active{background:#d5e0f1!important}
+html body #ccLoginOpts.ccMenuOpen>label{background:#fdf3dc!important;color:#0f2a4a!important;border:1px solid #f0dfb5!important}
+html body #ccLoginOpts.ccMenuOpen>button[data-acc="warn"]{background:#fde8e8!important;color:#7f1d1d!important;border-color:#f5c2c2!important}
+html body #ccLoginOpts.ccMenuOpen>button[data-acc="out"]{background:#fecaca!important;color:#7f1d1d!important;border-color:#f5a3a3!important}
+html body #ccLoginOpts.ccMenuOpen>button[data-acc="gold"]{background:#fdf3dc!important;color:#633806!important;border-color:#f0dfb5!important}
+</style>
