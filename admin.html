@@ -16333,14 +16333,42 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
   /* ---------- open / close ---------- */
   function rowReady() { var r = $('ccLoginOpts'); return !!(r && r.style.display !== 'none' && r.style.display !== ''); }
   function loggedIn() { var r = $('ccLoginOpts'); return !!(r && r.style.display !== 'none'); }
-  function closeMenu() { var r = $('ccLoginOpts'); if (r) r.classList.remove('ccMenuOpen'); var b = $('ccMenuBack'); if (b) b.remove(); }
-  function openMenu() {
-    var r = $('ccLoginOpts'); if (!r || !loggedIn()) return; ensureBar(); applyCfg();
-    var hd = document.querySelector('header'), top = hd ? Math.max(0, hd.getBoundingClientRect().bottom + 6) : 80; r.style.top = top + 'px';
-    if (!$('ccMenuBack')) { var b = document.createElement('div'); b.id = 'ccMenuBack'; b.onclick = closeMenu; document.body.appendChild(b); }
-    r.classList.add('ccMenuOpen');
+  function closeMenu() { var r = $('ccLoginOpts'); if (r) r.classList.remove('ccMenuOpen'); var b = $('ccMenuBack'); if (b) b.remove(); var p = $('ccMenuPanel'); if (p) p.remove(); }
+  function openMenu(anchor) {
+    var r = $('ccLoginOpts'); if (!r || !loggedIn()) return; closeMenu(); applyCfg();
+    var cfg = getCfg(), top;
+    if (anchor && anchor.getBoundingClientRect) top = Math.max(0, anchor.getBoundingClientRect().bottom + 8); else { var hd = document.querySelector('header'); top = hd ? Math.max(0, hd.getBoundingClientRect().bottom + 6) : 80; }
+    var back = document.createElement('div'); back.id = 'ccMenuBack'; back.style.cssText = 'position:fixed;inset:0;z-index:2147483150;background:rgba(0,0,0,.25)'; back.onclick = closeMenu; document.body.appendChild(back);
+    var bg = lsGet('advHdrMenuBg_' + build(), '') || '#0f2a4a';
+    var pan = document.createElement('div'); pan.id = 'ccMenuPanel';
+    pan.style.cssText = 'position:fixed;left:10px;right:10px;top:' + top + 'px;max-height:' + Math.max(220, window.innerHeight - top - 14) + 'px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;z-index:2147483200;background:' + bg + ';border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:10px;box-shadow:0 18px 44px rgba(0,0,0,.55);display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;box-sizing:border-box';
+    var bar = document.createElement('div'); bar.style.cssText = 'grid-column:1/-1;display:flex;gap:8px';
+    var m = document.createElement('button'); m.type = 'button'; m.textContent = '⚙ क्रम / रंग / छिपाएँ'; m.style.cssText = 'flex:1;border:0;border-radius:10px;padding:10px;font:800 13px system-ui,sans-serif;background:#fff;color:#0f2a4a'; m.onclick = function (ev) { ev.stopPropagation(); closeMenu(); openMgr(); };
+    var x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.style.cssText = 'border:0;border-radius:10px;padding:10px 16px;font:800 14px system-ui,sans-serif;background:#ef4444;color:#fff'; x.onclick = function (ev) { ev.stopPropagation(); closeMenu(); };
+    bar.appendChild(m); bar.appendChild(x); pan.appendChild(bar);
+    var base = 'min-height:48px;box-sizing:border-box;width:100%;margin:0;padding:10px 12px;border-radius:12px;font:700 14px/1.25 system-ui,"Noto Sans Devanagari",sans-serif;text-align:left;white-space:normal;overflow-wrap:anywhere;display:flex;align-items:center;gap:8px;';
+    sortedItems().forEach(function (it) {
+      var e = it.e; if (!e || !e.isConnected) return; if (cfg.h[it.k]) return; if (e.style.display === 'none') return;
+      var t = (e.textContent || '').trim().replace(/\s+/g, ' '); if (!t) return;
+      var bgc = '#e8eef7', fg = '#0f2a4a', bd = '#cdd8ea';
+      if (/Logout/i.test(t)) { bgc = '#fecaca'; fg = '#7f1d1d'; bd = '#f5a3a3'; } else if (/Delete/i.test(t)) { bgc = '#fde8e8'; fg = '#7f1d1d'; bd = '#f5c2c2'; } else if (/Updates/i.test(t)) { bgc = '#fdf3dc'; fg = '#633806'; bd = '#f0dfb5'; }
+      var col = cfg.c[it.k]; if (col) { bgc = col; fg = contrast(col); }
+      var el;
+      if (e.tagName === 'LABEL') {
+        var cb = e.querySelector('input[type=checkbox]'); if (!cb) return;
+        el = document.createElement('label'); el.style.cssText = base + 'grid-column:1/-1;background:#fdf3dc;color:#0f2a4a;border:1px solid #f0dfb5;cursor:pointer';
+        var ni = document.createElement('input'); ni.type = 'checkbox'; ni.checked = cb.checked; ni.style.cssText = 'width:20px;height:20px;flex:0 0 auto;accent-color:#d9a441;margin:0';
+        ni.onchange = function () { cb.click(); ni.checked = cb.checked; };
+        el.appendChild(ni); el.appendChild(document.createTextNode(t));
+      } else if (e.tagName === 'BUTTON') {
+        el = document.createElement('button'); el.type = 'button'; el.textContent = t; el.style.cssText = base + 'background:' + bgc + ';color:' + fg + ';border:1px solid ' + bd + ';cursor:pointer';
+        el.onclick = function (ev) { ev.stopPropagation(); closeMenu(); setTimeout(function () { try { e.click(); } catch (er) { } }, 60); };
+      } else return;
+      pan.appendChild(el);
+    });
+    document.body.appendChild(pan);
   }
-  function toggleMenu() { var r = $('ccLoginOpts'); if (r && r.classList.contains('ccMenuOpen')) closeMenu(); else openMenu(); }
+  function toggleMenu(a) { if ($('ccMenuPanel')) closeMenu(); else openMenu(a); }
   function ensureBar() {
     var r = $('ccLoginOpts'); if (!r || $('ccMenuBar')) return;
     var bar = document.createElement('div'); bar.id = 'ccMenuBar'; bar.style.cssText = 'display:flex;gap:8px;order:-9999';
@@ -16485,10 +16513,11 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
         var wrap = $('ccNameWrap'); if (wrap) { if (nb && nb.parentNode !== wrap) wrap.insertBefore(nb, wrap.firstChild); wrap.style.display = loggedIn() ? 'flex' : 'none'; if (nb) nb.style.removeProperty('display'); }
         if (!$('ccShareLinkBtn')) { var s = document.createElement('button'); s.type = 'button'; s.id = 'ccShareLinkBtn'; s.textContent = '🔗 लिंक शेयर'; s.style.cssText = 'flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:#0d9488;color:#fff'; s.onclick = function () { openShareSheet(); }; r.appendChild(s); }
         var sig = r.children.length + '|' + [].map.call(r.children, function (x) { return x.id || ''; }).join(','); if (!r.classList.contains('ccMenuOpen') || r._sig !== sig) { r._sig = sig; applyCfg(); }
-        if (!loggedIn()) closeMenu();
+        if (!loggedIn() && $('ccMenuPanel')) closeMenu();
       }
       /* Master Control top bar: filter button beside केस जाँच */
       var rep = document.querySelector('#cc-root .cc-top .ccRepBtn');
+      if (rep && !document.querySelector('#cc-root .cc-top .ccMenuBtn2')) { var mb2 = document.createElement('button'); mb2.type = 'button'; mb2.className = 'cc-b sm ccMenuBtn2'; mb2.textContent = '☰ मेन्यू'; mb2.onclick = function (ev) { ev.stopPropagation(); toggleMenu(mb2); }; rep.parentNode.insertBefore(mb2, rep); }
       if (rep && (build() === 'master' || build() === 'admin') && !document.querySelector('#cc-root .cc-top .ccFltBtn')) { var f = document.createElement('button'); f.type = 'button'; f.className = 'cc-b sm ccFltBtn'; f.textContent = '🔽 फ़िल्टर'; f.onclick = openFilter; rep.parentNode.insertBefore(f, rep.nextSibling); }
       /* login page: link-share box under the install-shortcut box */
       if (!$('ccLinkBox')) {
