@@ -1,6 +1,37 @@
 <!doctype html>
 <html lang="hi">
-<head><script id="adv-guard">(function(){try{var KC='advDiaryCases',_s=Storage.prototype.setItem,KEYS=['caseNo','type','court','vadiName','prativadiName','caseDate','nextDate','time','vadiMobile','notes'];window.__advMe='';window.__advRole='';window.__advViewOnly=false;window.__advActor=null;window.__advKeys=KEYS;
+<head>
+<script id="adv-early">
+/* adv-early: safe stubs + DD-MMM-YYYY (हिंदी दिन) date helpers */
+(function () {
+  if (window.__advEarly) return; window.__advEarly = 1;
+  var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], WD = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
+  function p2(n) { return String(n).padStart(2, '0'); }
+  window.advWdHi = function (d) { return WD[d.getDay()]; };
+  window.advDmonPlain = function (d) { return p2(d.getDate()) + '-' + MON[d.getMonth()] + '-' + d.getFullYear(); };
+  window.advDmonDay = function (d) { return window.advDmonPlain(d) + ' (' + WD[d.getDay()] + ')'; };
+  window.advFmtIso = function (v) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(v || '')); if (!m) return v || '—'; return window.advDmonDay(new Date(+m[1], +m[2] - 1, +m[3])); };
+  if (!window.mukFilterList) window.mukFilterList = function (l) { return l; };
+  var oS = Date.prototype.toLocaleString, oD = Date.prototype.toLocaleDateString;
+  Date.prototype.toLocaleString = function (loc, opt) {
+    if (isNaN(this.getTime())) return oS.apply(this, arguments);
+    if (opt === undefined || (opt && opt.day && opt.year && !opt.weekday && !opt.timeZone)) {
+      var s = window.advDmonDay(this);
+      if (opt === undefined) s += ' ' + p2(this.getHours()) + ':' + p2(this.getMinutes()) + ':' + p2(this.getSeconds());
+      else if (opt.hour) s += ' ' + p2(this.getHours()) + ':' + p2(this.getMinutes());
+      return s;
+    }
+    return oS.apply(this, arguments);
+  };
+  Date.prototype.toLocaleDateString = function (loc, opt) {
+    if (isNaN(this.getTime())) return oD.apply(this, arguments);
+    if (opt === undefined) return window.advDmonDay(this);
+    return oD.apply(this, arguments);
+  };
+})();
+
+</script>
+<script id="adv-guard">(function(){try{var KC='advDiaryCases',_s=Storage.prototype.setItem,KEYS=['caseNo','type','court','vadiName','prativadiName','caseDate','nextDate','time','vadiMobile','notes'];window.__advMe='';window.__advRole='';window.__advViewOnly=false;window.__advActor=null;window.__advKeys=KEYS;
 function prevMap(){if(!window.__advPrev){var m={};try{JSON.parse(localStorage.getItem(KC)||'[]').forEach(function(x){if(x&&x.id!=null)m[x.id]=x})}catch(e){}window.__advPrev=m}return window.__advPrev}
 if(!window.__advJs){window.__advJs=1;var _js=JSON.stringify;JSON.stringify=function(v,r,sp){try{if(Array.isArray(v)){if(v.some(function(x){return x&&x._ov}))v=v.filter(function(x){return !(x&&x._ov)})}else if(v&&typeof v==='object'&&Array.isArray(v.cases)&&v.cases.some(function(x){return x&&x._ov}))v=Object.assign({},v,{cases:v.cases.filter(function(x){return !(x&&x._ov)})})}catch(e){}return _js.call(JSON,v,r,sp)}}
 Storage.prototype.setItem=function(k,v){if(k===KC&&this===window.localStorage&&window.__advRaw){return _s.call(this,k,v)}if(k===KC&&this===window.localStorage){try{if(window.__advOvDiff)window.__advOvDiff()}catch(e){}if(window.__advViewOnly)return;try{var a=JSON.parse(v);if(Array.isArray(a)){var viol=[],me=window.__advMe||'',act=window.__advActor||{name:me,role:window.__advRole||'',uid:window.__advUid||'',email:window.__advEmail||''},pm=prevMap(),o=[],seen={};for(var i=0;i<a.length;i++){var c=a[i];if(!c||c._ov||String(c.id).indexOf('ov_')===0)continue;if(me&&!c.createdByName)c.createdByName=me;var p=pm[c.id],pr=(!window.__advSys&&window.__advRole==='user')?window.__advPerms:null;if(pr&&!p&&!pr.create){viol.push({t:'create',id:c.id});continue}if(pr&&p&&!pr.edit){var okf=pr.date?['nextDate','time','notes']:[];for(var z=0;z<KEYS.length;z++){var kf=KEYS[z];if(okf.indexOf(kf)<0&&String(c[kf]||'')!==String(p[kf]||'')){viol.push({t:'field',id:c.id,f:kf,old:p[kf]});c[kf]=p[kf]}}}var h=(p&&p.hist?p.hist.slice():(c.hist||[]).slice());if(p){for(var j=0;j<KEYS.length;j++){var f=KEYS[j];if(String(c[f]||'')!==String(p[f]||''))h.push({at:Date.now(),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:f,o:String(p[f]||'').slice(0,80),n:String(c[f]||'').slice(0,80)})}}else if(!h.length){h.push({at:Date.now(),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:'new',o:'',n:String(c.caseNo||'')})}if(h.length>10)h=h.slice(-10);if(h.length)c.hist=h;seen[c.id]=1;o.push(c)}if(!window.__advSys&&window.__advRole==='user'&&window.__advPerms&&!window.__advPerms.del){for(var pid in pm){if(!seen[pid]&&pm[pid]&&String(pid).indexOf('ov_')!==0&&!(pm[pid]._ov)){viol.push({t:'del',id:pid,obj:pm[pid]});seen[pid]=1;o.push(pm[pid])}}}if(viol.length&&window.__advPermNotify){setTimeout(function(){try{window.__advPermNotify(viol)}catch(e){}},0)}try{var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];for(var q=0;q<hx.length;q++){if(hx[q]&&!seen[hx[q].id]){seen[hx[q].id]=1;o.push(hx[q])}}}catch(e){}v=JSON.stringify(o);var nm={};o.forEach(function(x){nm[x.id]=x});window.__advPrev=nm}}catch(e){}}if(k===KC)window.__advStoreV=(window.__advStoreV||0)+1;return _s.call(this,k,v)}}catch(e){}})();</script><script id="adv-json">(function(){try{var _j=JSON.stringify;function strip(a){var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];var ids={};a.forEach(function(c){if(c&&!c._ov)ids[c.id]=1});var out=a.filter(function(c){return !(c&&c._ov)});hx.forEach(function(h){if(h&&!ids[h.id])out.push(h)});return out}function has(a){for(var i=0;i<a.length;i++){if(a[i]&&a[i]._ov)return true}return false}JSON.stringify=function(v,r,sp){try{if(window.__advHiddenOwn){if(Array.isArray(v)&&v.length&&has(v))v=strip(v);else if(v&&typeof v==="object"&&!Array.isArray(v)&&Array.isArray(v.cases)&&v.cases.length&&has(v.cases)){var c2=Object.assign({},v);c2.cases=strip(v.cases);v=c2}}}catch(e){}return _j.call(JSON,v,r,sp)}}catch(e){}})();</script><script id="adv-pwa">window.__advInstall=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__advInstall=e});window.addEventListener("appinstalled",function(){window.__advInstall=null;try{var b=document.getElementById("ccInstall");if(b)b.remove()}catch(x){}});</script><script>window.ADV_BUILD='master';try{var _p=JSON.parse(localStorage.getItem('advPinLock')||'null');if(_p&&_p.salt==='AdvAdminSalt1'&&_p.hash==='92467ba809f7a7e881da046e4419ad7fdaf919e4ef9aa9e518c768b35ba2986a')localStorage.removeItem('advPinLock')}catch(e){}</script>
@@ -2543,7 +2574,7 @@ function reportCalendarHtml(list,begin,finish){
  while(cur<=last){let w=[];for(let i=0;i<7;i++){w.push(new Date(cur));cur.setDate(cur.getDate()+1)}weeks.push(w)}
  const byDate={};list.forEach(c=>(byDate[c.nextDate]??=[]).push(c));const CASE_DAY_COLORS=['#142b4a','#8b4513','#137547','#a66b00','#7c3aed','#c62828','#0f766e','#b03060'];let heads=['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
  let out='<div class="table-wrap"><table class="month-grid"><thead><tr>'+heads.map((h,i)=>`<th style="${i===0?'background:#c62828;color:white':i===6?'background:#f6e7a8;color:#6b5200':''}">${h}</th>`).join('')+'</tr></thead><tbody>';
- weeks.forEach(w=>{out+='<tr>';w.forEach((d,i)=>{let inside=d>=begin&&d<=finish,items=byDate[dateKey(d)]||[],hols=items.length?[]:holsOn(d);out+=`<td class="day-cell" style="${inside?'':'opacity:.35'}"><div class="day-num" style="${i===0?'color:#c62828':''}">${advDmon(d)} <span class="day-week">${['SUN','MON','TUE','WED','THU','FRI','SAT'][d.getDay()]}</span></div>${items.map((c,n)=>{let col=items.length>1?CASE_DAY_COLORS[n%CASE_DAY_COLORS.length]:'#142b4a';return `<div class="day-case" style="color:${col};${items.length>1?'border-left:3px solid '+col+';padding-left:5px;background:'+col+'12;border-radius:4px;margin:2px 0;padding-top:4px;padding-bottom:4px':''}"><b>${n+1}. Case No.:</b> ${esc(c.caseNo)}<br><b>वाद:</b> ${esc(c.vadiName||c.party||'—')} vs ${esc(c.prativadiName||'—')}<br><b>Advocate:</b> ${esc(caseAdvNames(c)||'—')}<br><b>Court:</b> ${esc(c.court||'—')}<br><b>Previous:</b> ${esc(fmt(previousDateOf(c)))}</div>`}).join('')}${hols.map(h=>`<div class="cal-hol" style="font-size:11px;font-weight:800;color:#c62828;margin-top:4px;line-height:1.3">${h.type==='govt'?'🏛':'⚖️'} ${holLabel(h)}</div>`).join('')}</td>`});out+='</tr>'});
+ weeks.forEach(w=>{out+='<tr>';w.forEach((d,i)=>{let inside=d>=begin&&d<=finish,items=byDate[dateKey(d)]||[],hols=items.length?[]:holsOn(d);out+=`<td class="day-cell" style="${inside?'':'opacity:.35'}"><div class="day-num" style="${i===0?'color:#c62828':''}">${advDmonBase(d)} <span class="day-week">${['SUN','MON','TUE','WED','THU','FRI','SAT'][d.getDay()]}</span></div>${items.map((c,n)=>{let col=items.length>1?CASE_DAY_COLORS[n%CASE_DAY_COLORS.length]:'#142b4a';return `<div class="day-case" style="color:${col};${items.length>1?'border-left:3px solid '+col+';padding-left:5px;background:'+col+'12;border-radius:4px;margin:2px 0;padding-top:4px;padding-bottom:4px':''}"><b>${n+1}. Case No.:</b> ${esc(c.caseNo)}<br><b>वाद:</b> ${esc(c.vadiName||c.party||'—')} vs ${esc(c.prativadiName||'—')}<br><b>Advocate:</b> ${esc(caseAdvNames(c)||'—')}<br><b>Court:</b> ${esc(c.court||'—')}<br><b>Previous:</b> ${esc(fmt(previousDateOf(c)))}</div>`}).join('')}${hols.map(h=>`<div class="cal-hol" style="font-size:11px;font-weight:800;color:#c62828;margin-top:4px;line-height:1.3">${h.type==='govt'?'🏛':'⚖️'} ${holLabel(h)}</div>`).join('')}</td>`});out+='</tr>'});
  return out+'</tbody></table></div>';
 }
 function reportPreviousNotesHtml(list){
@@ -2742,7 +2773,7 @@ function renderCatalogue(){
  const byDate={};list.forEach(c=>(byDate[c.nextDate]??=[]).push(c));
  let out='<div class="table-wrap"><table class="month-grid"><thead><tr>'+['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'].map((d,i)=>`<th style="${i===0?'background:#c62828;color:white':i===6?'background:#f6e7a8;color:#6b5200':''}">${d}</th>`).join('')+'</tr></thead><tbody>';
  const CASE_DAY_COLORS=['#142b4a','#8b4513','#137547','#a66b00','#7c3aed','#c62828','#0f766e','#b03060'];
- weeks.forEach(week=>{out+='<tr>';week.forEach((d,i)=>{let key=iso(d),inside=d>=begin&&d<=finish,items=byDate[key]||[];out+=`<td class="day-cell" style="${i===6?'background:#fff8d9;border-color:#e6d58a':''};${inside?'':'opacity:.35'}"><div class="day-num" style="${i===6?'color:#c62828':''}">${advDmon(d)} <span class="day-week">${['SUN','MON','TUE','WED','THU','FRI','SAT'][d.getDay()]}</span></div>${items.map((c,n)=>{let col=items.length>1?CASE_DAY_COLORS[n%CASE_DAY_COLORS.length]:'#142b4a';return `<div class="day-case" style="color:${col};${items.length>1?'border-left:3px solid '+col+';padding-left:5px;background:'+col+'12;border-radius:4px;margin:2px 0':''}"><b>${n+1}. Case No.:</b> ${esc(c.caseNo)}<br><b>वाद:</b> ${esc(c.vadiName||c.party||'—')} vs ${esc(c.prativadiName||'—')}<br><b>Court:</b> ${esc(c.court||'—')}<br><b>Advocate:</b> ${esc(caseAdvNames(c)||'—')}${customFieldsForPart('search').map(f=>`<br><b>${esc(f.label)}:</b> ${esc(customFieldValues(c)[f.id]??'—')}`).join('')}</div>`}).join('')}</td>`});out+='</tr>'});
+ weeks.forEach(week=>{out+='<tr>';week.forEach((d,i)=>{let key=iso(d),inside=d>=begin&&d<=finish,items=byDate[key]||[];out+=`<td class="day-cell" style="${i===6?'background:#fff8d9;border-color:#e6d58a':''};${inside?'':'opacity:.35'}"><div class="day-num" style="${i===6?'color:#c62828':''}">${advDmonBase(d)} <span class="day-week">${['SUN','MON','TUE','WED','THU','FRI','SAT'][d.getDay()]}</span></div>${items.map((c,n)=>{let col=items.length>1?CASE_DAY_COLORS[n%CASE_DAY_COLORS.length]:'#142b4a';return `<div class="day-case" style="color:${col};${items.length>1?'border-left:3px solid '+col+';padding-left:5px;background:'+col+'12;border-radius:4px;margin:2px 0':''}"><b>${n+1}. Case No.:</b> ${esc(c.caseNo)}<br><b>वाद:</b> ${esc(c.vadiName||c.party||'—')} vs ${esc(c.prativadiName||'—')}<br><b>Court:</b> ${esc(c.court||'—')}<br><b>Advocate:</b> ${esc(caseAdvNames(c)||'—')}${customFieldsForPart('search').map(f=>`<br><b>${esc(f.label)}:</b> ${esc(customFieldValues(c)[f.id]??'—')}`).join('')}</div>`}).join('')}</td>`});out+='</tr>'});
  out+='</tbody></table></div>';
  $('catalogueList').innerHTML=out;
 }
@@ -3464,7 +3495,7 @@ function laModal(title,body){
 function laNeedId(){const id=laClean(document.getElementById('laId').value);if(id.length!==12){alert('पहले dropdown या search से user चुनें');return null}return id}
 /* Time limit code (सिर्फ़ text; QR नहीं) */
 let LA_TL=null;
-function fmtDmy(iso){const p=String(iso||'').split('-');if(p.length!==3)return String(iso||'');const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return p[2]+'-'+M[+p[1]-1]+'-'+p[0]}
+function fmtDmy(iso){return window.advFmtIso(iso)}
 function laTlPrev(){const v=(document.getElementById('laTlExp')||{}).value;const e=document.getElementById('laTlPrev');if(e)e.textContent=v?'समाप्ति / Expiry: '+fmtDmy(v):''}
 function laOpenTL(){
   if(!laNeedId())return;
@@ -3688,7 +3719,7 @@ function savePopOk(){
 
 /* ===== Default date format: dd-Mon-yyyy (जैसे 08-Oct-2026) ===== */
 const ADV_MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-function advDmon(d){return String(d.getDate()).padStart(2,'0')+'-'+ADV_MON[d.getMonth()]+'-'+d.getFullYear()}
+function advDmonBase(d){return String(d.getDate()).padStart(2,'0')+'-'+ADV_MON[d.getMonth()]+'-'+d.getFullYear()} function advDmon(d){return advDmonBase(d)+' ('+['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'][d.getDay()]+')'}
 function dtTime(d){return advDmon(d)+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 
 /* ===== Print: नई window की जगह छिपे हुए iframe से; APK में Android print system से ===== */
@@ -6812,7 +6843,7 @@ header .advViewSel option{color:#142b4a;background:#fff}
   /* ===== Backup date-range + History delete ===== */
   const Y=new Date().getFullYear();
   const R={bk:{mode:'all',from:'',to:''},hd:{mode:'last',from:(Y-1)+'-01-01',to:(Y-1)+'-12-31'}};
-  const dmy=d=>d?d.split('-').reverse().join('-'):'';
+  const dmy=d=>d?window.advFmtIso(d):'';
   const inR=(d,r)=>!!d&&(!r.from||d>=r.from)&&(!r.to||d<=r.to);
   const caseDates=c=>{const a=[c.caseDate,c.nextDate];(c.history||[]).forEach(h=>a.push(h&&h.date));(c.facedHistory||[]).forEach(h=>a.push(h&&h.date));return a.filter(Boolean)};
   const allMode=r=>r.mode==='all'||(!r.from&&!r.to);
@@ -9430,7 +9461,7 @@ function bodyFor(c){
   var vs=(typeof partyText==='function'?partyText(c):'')||c.party||'';
   if(vs)lines.push(vs);
   if(c.caseNo)lines.push('केस नंबर: '+c.caseNo);
-  if(c.nextDate){var _dn=['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'][new Date(c.nextDate+'T00:00:00').getDay()];lines.push('अगली तारीख: '+String(c.nextDate).split('-').reverse().join('/')+' ('+_dn+')')}
+  if(c.nextDate){var _dn=['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'][new Date(c.nextDate+'T00:00:00').getDay()];lines.push('अगली तारीख: '+window.advDmonPlain(new Date(c.nextDate+'T00:00:00'))+' ('+_dn+')')}
   {var _an=(typeof caseAdvNames==='function')?caseAdvNames(c):'';if(_an)lines.push('वकील: '+_an)}if(c.court)lines.push('कोर्ट: '+c.court);
   return lines.join('\n')||('Next Date: '+dmy(c.nextDate));
 }
@@ -12148,7 +12179,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /* Part 3 card: note "विकल्प" button ke UPAR; note ki tarikh = jab note save hua; khali note par kuch nahi */
 (function(){
   var DAYS=['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
-  function dmy(d){ return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear() }
+  function dmy(d){ return window.advDmonPlain(d) }
   function p3Fix(){
     var list=document.getElementById('nextList'); if(!list || typeof cases==='undefined') return;
     list.querySelectorAll('.case-card').forEach(function(card){
@@ -13099,7 +13130,7 @@ function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function ms(t) { return t && t.toMillis ? t.toMillis() : (t ? +new Date(t) : 0); }
-  function fmt(t) { var m = ms(t); if (!m) return '-'; var d = new Date(m); var M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']; return String(d.getDate()).padStart(2, '0') + '-' + M[d.getMonth()] + '-' + d.getFullYear(); }
+  function fmt(t) { var m = ms(t); if (!m) return '-'; var d = new Date(m); var M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']; return String(d.getDate()).padStart(2, '0') + '-' + M[d.getMonth()] + '-' + d.getFullYear() + ' (' + window.advWdHi(d) + ')'; }
   function fmtT(t) { var m = ms(t); if (!m) return '-'; var d = new Date(m); return fmt(m) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function ymd(d) { var p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
   function daysLeft(t) { return Math.ceil((ms(t) - Date.now()) / 86400000); }
@@ -13203,7 +13234,7 @@ async function initFb() {
       S.locked = ''; S.screen = 'panel'; S.tab = (role() === 'user' ? ((BUILD === 'admin' && S.prof.canViewMaster) ? 'mym' : 'acct') : (BUILD === 'admin' ? 'mym' : 'dash'));
       var cu0 = S.auth.currentUser, curT = (cu0 && cu0.metadata && cu0.metadata.lastSignInTime) ? new Date(cu0.metadata.lastSignInTime) : new Date();
       var pl = S.prof.lastLogin, prevT = (pl && pl.toDate) ? pl.toDate() : null;
-      var fmt = function (d) { var M = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC']; return String(d.getDate()).padStart(2, '0') + '-' + M[d.getMonth()] + '-' + d.getFullYear() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+      var fmt = function (d) { var M = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC']; return String(d.getDate()).padStart(2, '0') + '-' + M[d.getMonth()] + '-' + d.getFullYear() + ' (' + window.advWdHi(d) + ') ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
       if (!prevT || curT - prevT > 60000) {
         S.prevLogin = prevT ? fmt(prevT) : '';
         try { localStorage.setItem('advPrevLogin:' + S.prof.id, S.prevLogin); localStorage.setItem('advLastLoginLocal', JSON.stringify({ e: (S.prof.email || S.em || ''), t: fmt(new Date()), d: devLabel() })); } catch (e) { }
@@ -13796,7 +13827,7 @@ async function initFb() {
   function colorOn() { try { return localStorage.getItem('advColorOn') !== '0'; } catch (e) { return true; } }
   function userColors() { try { return JSON.parse(localStorage.getItem('advUserColors') || '{}'); } catch (e) { return {}; } }
   function ucolor(n) { if (!n) return '#7a5a00'; var m = userColors(); if (m[n]) return m[n]; var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return PAL[h % PAL.length]; }
-  function fdt(t) { try { var m = t && t.toMillis ? t.toMillis() : (t && t.seconds ? t.seconds * 1000 : +new Date(t)); if (!m || isNaN(m)) return ''; var d = new Date(m), M = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC']; return String(d.getDate()).padStart(2,'0') + '-' + M[d.getMonth()] + '-' + d.getFullYear() + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); } catch (e) { return ''; } }
+  function fdt(t) { try { var m = t && t.toMillis ? t.toMillis() : (t && t.seconds ? t.seconds * 1000 : +new Date(t)); if (!m || isNaN(m)) return ''; var d = new Date(m), M = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC']; return String(d.getDate()).padStart(2,'0') + '-' + M[d.getMonth()] + '-' + d.getFullYear() + ' (' + window.advWdHi(d) + ') ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); } catch (e) { return ''; } }
   function dv(f, v) { var _r = dv0(f, v); try { if ((f === 'nextDate' || f === 'caseDate') && /^\d{4}-\d{2}-\d{2}/.test(String(v || ''))) { var wd = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'][new Date(String(v).slice(0, 10) + 'T00:00:00').getDay()]; return _r + ' (' + wd + ')'; } } catch (e) { } return _r; }
   function dv0(f, v) { try { if ((f === 'nextDate' || f === 'caseDate') && /^\d{4}-\d{2}-\d{2}/.test(String(v || ''))) { var d = new Date(String(v).slice(0, 10) + 'T00:00:00'); return String(d.getDate()).padStart(2, '0') + '-' + ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.getMonth()] + '-' + d.getFullYear(); } } catch (e) { } return v; }
   var HC = { v: -1, map: {} };
@@ -14998,6 +15029,7 @@ async function initFb() {
 
   /* ---------- public API ---------- */
   var api = window.advCloud = {
+    accounts: async function () { try { if (S.prof && !S.listAt) await fetchList(); } catch (e) { } return { me: S.prof, list: S.list || [], ownCount: S.ownCaseCount }; },
     build: BUILD,
     status: function () { var n = '', r = '', c = null; if (S.prof && S.screen !== 'login') { n = S.prof.name || S.prof.email || ''; r = S.prof.role; } else { try { c = JSON.parse(localStorage.getItem('advCloudCache') || 'null'); } catch (e) { } if (c && c.nm && ['login', 'cfg', 'signup'].indexOf(S.screen) < 0) { n = c.nm; r = c.role; } } if (!n) return null; var pend = false; try { pend = fnv(localStorage.getItem('advDiaryCases') || '[]') !== localStorage.getItem('advCloudLastHash'); } catch (e) { } return { name: n, role: r, online: navigator.onLine, last: S.lastSync || 0, syncing: !!S.syncing, pending: pend, err: S.syncErr || '' }; },
     open: function () { S.panelOpen = true; if (S.screen === 'loading' && !S.user) boot(); draw(); },
@@ -15307,7 +15339,7 @@ async function initFb() {
     async function gnClear() { var ln = getLNc(), old = gnIds(); if (ln && old.length) { try { await ln.cancel({ notifications: old.map(function (id) { return { id: id }; }) }); } catch (e) { } } lsSet('advGrpNotifIds', '[]'); }
     function gnOp(k, d) { var v = (GN.opts || {})[k]; return v === undefined ? d : v === true; }
     function gnDays() { var a = []; if (gnOp('d0', false)) a.push(0); if (gnOp('d1', false)) a.push(1); if (gnOp('d3', false)) a.push(3); return a; }
-    function fdw(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v || '')); if (!m) return v || '—'; var d = new Date(v + 'T00:00:00'); return m[3] + '/' + m[2] + '/' + m[1] + ' (' + ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'][d.getDay()] + ')'; }
+    function fdw(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v || '')); if (!m) return v || '—'; var d = new Date(v + 'T00:00:00'); return window.advDmonPlain(d) + ' (' + ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'][d.getDay()] + ')'; }
     function body(c) { var adv = ''; try { adv = typeof caseAdvNames === 'function' ? caseAdvNames(c) : ''; } catch (e) { } var F = function (k) { return (GN.bodyF || {})[k] !== false; }, T = function (h, e) { return GN.lang === 'en' ? e : h; }; return [F('caseNo') && c.caseNo ? '📁 ' + T('केस: ', 'Case: ') + c.caseNo + (c.type ? ' (' + c.type + ')' : '') : '', F('parties') && (c.vadiName || c.prativadiName) ? '👤 ' + (c.vadiName || '') + T(' बनाम ', ' vs ') + (c.prativadiName || '') : '', F('court') && c.court ? '🏛 ' + T('कोर्ट: ', 'Court: ') + c.court + (c.time ? ' · ' + T('कोर्ट रूम: ', 'Court room: ') + c.time : '') : '', F('advocate') && adv ? '⚖️ ' + T('वकील: ', 'Advocate: ') + adv : '', F('dates') && c.nextDate ? '📅 ' + T('अगली तारीख: ', 'Next date: ') + gnWd(c.nextDate) : '', F('notes') && c.notes ? '📝 ' + T('नोट: ', 'Note: ') + c.notes : ''].filter(Boolean).join('\n'); }
     async function gnSchedule() {
       if (GN.busy || !S.prof || !TS.id) return; GN.busy = true;
@@ -15554,7 +15586,7 @@ async function initFb() {
     var EDK = ['caseNo', 'type', 'court', 'vadiName', 'prativadiName', 'caseDate', 'nextDate', 'time', 'notes', 'vadiMobile'];
     function diffC(a, b) { var out = []; EDK.forEach(function (k) { var o = String((a && a[k]) || ''), n = String((b && b[k]) || ''); if (o !== n && (o || n)) out.push({ f: k, o: o, n: n }); }); return out; }
     function st(t) { return String(t == null ? '' : t).split('').map(function (c) { return c + '\u0336'; }).join(''); }
-    function fd(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : (v || '—'); }
+    function fd(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v || '')); return m ? window.advFmtIso(v) : (v || '—'); }
     function ff(k) { return !(GN.mailF && GN.mailF[k] === false); }
     function mInfo(n) {
       var c = n.c || {}, ch = n.changes || [], nd = ch.filter(function (x) { return x.f === 'nextDate'; })[0], pv = '', adv = '';
@@ -16049,7 +16081,7 @@ async function initFb() {
     function gnEn() { return GN.lang === 'en'; }
     function gnT(h, e) { return gnEn() ? e : h; }
     function gnUserOff() { try { return !!(GN.users && S.prof && GN.users[S.prof.id] === false); } catch (e) { return false; } }
-    function gnWd(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v || '')); if (!m) return v || '—'; var d = new Date(v + 'T00:00:00'); return m[3] + '/' + m[2] + '/' + m[1] + ' (' + (gnEn() ? WD_EN : WD_HI)[d.getDay()] + ')'; }
+    function gnWd(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v || '')); if (!m) return v || '—'; var d = new Date(v + 'T00:00:00'); return window.advDmonPlain(d) + ' (' + (gnEn() ? WD_EN : WD_HI)[d.getDay()] + ')'; }
     function gnEvOn(n) {
       var pp = S.prof && S.prof.perms; if (pp) { if (n.t === 'new' && pp.nNew === false) return false; if (n.t === 'del' && pp.nDel === false) return false; if (n.t !== 'new' && n.t !== 'del' && pp.nUpd === false) return false; }
       if (n.t === 'new') return gnOp('newc', false); if (n.t === 'del') return gnOp('del', false); if (gnOp('upd', false)) return true;
@@ -16375,4 +16407,232 @@ var off=8;try{off+=(typeof stickyOff==='function'?stickyOff('next'):0)}catch(e){
 var top=Math.max(0,first.getBoundingClientRect().top+(window.pageYOffset||document.documentElement.scrollTop||0)-off);
 try{window.scrollTo({top:top,behavior:'smooth'})}catch(e){window.scrollTo(0,top)}
 setTimeout(function(){var d=Math.abs(first.getBoundingClientRect().top-off);if(d>80&&tries++<4){window.scrollTo(0,top);setTimeout(go,150)}},750)})()};
+</script>
+
+<script id="adv-hdrmenu">
+/* ===== adv-hdrmenu: header dropdown (reorder/colour/hide), link share, master filter ===== */
+(function () {
+  if (window.__advHdrMenu) return; window.__advHdrMenu = 1;
+  var BASE = 'https://advocategovindpandey-prog.github.io/advocate-diary/';
+  var DEF = { master: BASE + 'master.html?v=14', admin: BASE + 'admin.html?v=14', user: BASE + 'user.html?v=14' };
+  var NAMES = { master: '👑 Master', admin: '🧑‍💼 Admin', user: '👤 User' };
+  function $(id) { return document.getElementById(id); }
+  function build() { try { return (window.advCloud && advCloud.build) || 'app'; } catch (e) { return 'app'; } }
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(t) {
+    var d = $('ccMiniToast'); if (!d) { d = document.createElement('div'); d.id = 'ccMiniToast'; d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:22px;font:700 14px system-ui;z-index:2147483600;max-width:86vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)'; document.body.appendChild(d); }
+    d.textContent = t; d.style.display = 'block'; clearTimeout(d._t); d._t = setTimeout(function () { d.style.display = 'none'; }, 2200);
+  }
+  function contrast(hex) { var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#fff'; var n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#111827' : '#ffffff'; }
+
+  /* ---------- CSS ---------- */
+  var st = document.createElement('style'); st.id = 'adv-hdrmenu-css';
+  st.textContent = '#ccLoginOpts{display:none!important}' +
+    '#ccLoginOpts.ccMenuOpen{display:flex!important;flex-direction:column!important;align-items:stretch!important;position:fixed!important;left:10px;right:10px;max-height:72vh;overflow-y:auto!important;overflow-x:hidden!important;white-space:normal!important;z-index:2147482600;background:var(--ccMenuBg,#0f2a4a);border:1px solid rgba(255,255,255,.28);border-radius:16px;padding:10px!important;gap:8px!important;box-shadow:0 14px 40px rgba(0,0,0,.5);margin:0!important}' +
+    '#ccLoginOpts.ccMenuOpen>*{width:100%!important;box-sizing:border-box!important;text-align:left!important;padding:11px 14px!important;border-radius:11px!important;font-size:14px!important;flex:0 0 auto!important;margin:0!important}' +
+    '#ccLoginOpts.ccMenuOpen>label{background:rgba(255,255,255,.12);color:#fff}' +
+    '#ccMenuBack{position:fixed;inset:0;z-index:2147482500;background:rgba(0,0,0,.25)}' +
+    '#ccNameWrap{display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap}' +
+    '#ccMenuBtn{border:0;border-radius:8px;padding:3px 10px;font:800 12px system-ui;background:#d9a441;color:#1b1405}' +
+    '#headerSeal{cursor:pointer}' +
+    'html:not(.adv-fab-extra) #thFab,html:not(.adv-fab-extra) #thOpenBtn,html:not(.adv-fab-extra) #globalPartScrollFloatBtn,html:not(.adv-fab-extra) .nav-ud-btn,html:not(.adv-fab-extra) .home-fab{display:none!important}' +
+    '.ccMgrRow{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #e2e8f0}.ccMgrRow b{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}.ccMgrRow button{border:0;border-radius:8px;background:#e2e8f0;padding:6px 9px;font:800 14px system-ui}.ccMgrRow input[type=color]{width:36px;height:32px;border:0;padding:0;background:none}';
+  document.head.appendChild(st);
+  function fabExtra(on) { document.documentElement.classList.toggle('adv-fab-extra', !!on); }
+  fabExtra(lsGet('advFabExtra', '0') === '1');
+
+  /* ---------- saved config ---------- */
+  function cfgKey() { return 'advHdrMenu2_' + build(); }
+  function getCfg() { var c; try { c = JSON.parse(lsGet(cfgKey(), '{}')); } catch (e) { c = {}; } c = c || {}; c.o = c.o || []; c.h = c.h || {}; c.c = c.c || {}; return c; }
+  function setCfg(c) { lsSet(cfgKey(), JSON.stringify(c)); }
+  function keyOf(el) { if (el.id) return el.id; var i = el.querySelector && el.querySelector('input[id],button[id]'); if (i) return i.id; return 'k:' + (el.textContent || '').trim().slice(0, 30); }
+  function labelOf(el) { return (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 42) || keyOf(el); }
+  function items() { var r = $('ccLoginOpts'); if (!r) return []; return [].slice.call(r.children).filter(function (x) { return x.id !== 'ccMenuBar' && x.id !== 'ccNameBtn'; }); }
+  function sortedItems() {
+    var c = getCfg(), its = items(), pos = {}; c.o.forEach(function (k, i) { pos[k] = i; });
+    return its.map(function (e, i) { var k = keyOf(e); return { e: e, k: k, p: pos[k] != null ? pos[k] : 1000 + i }; }).sort(function (a, b) { return a.p - b.p; });
+  }
+  function applyCfg() {
+    var c = getCfg(), s = sortedItems(), bar = $('ccMenuBar'); if (bar) bar.style.order = '-9999';
+    s.forEach(function (x, i) {
+      var e = x.e; e.style.order = String(i);
+      if (c.h[x.k]) e.style.setProperty('display', 'none', 'important'); else e.style.removeProperty('display');
+      var col = c.c[x.k];
+      if (col) { e.style.setProperty('background', col, 'important'); e.style.setProperty('color', contrast(col), 'important'); }
+      else if (e.dataset.ccTinted) { e.style.removeProperty('background'); e.style.removeProperty('color'); }
+      if (col) e.dataset.ccTinted = '1'; else delete e.dataset.ccTinted;
+    });
+    var bg = lsGet('advHdrMenuBg_' + build(), ''); var r = $('ccLoginOpts'); if (r) { if (bg) r.style.setProperty('--ccMenuBg', bg); else r.style.removeProperty('--ccMenuBg'); }
+  }
+
+  /* ---------- open / close ---------- */
+  function rowReady() { var r = $('ccLoginOpts'); return !!(r && r.style.display !== 'none' && r.style.display !== ''); }
+  function loggedIn() { var r = $('ccLoginOpts'); return !!(r && r.style.display !== 'none'); }
+  function closeMenu() { var r = $('ccLoginOpts'); if (r) r.classList.remove('ccMenuOpen'); var b = $('ccMenuBack'); if (b) b.remove(); }
+  function openMenu() {
+    var r = $('ccLoginOpts'); if (!r || !loggedIn()) return; ensureBar(); applyCfg();
+    var hd = document.querySelector('header'), top = hd ? Math.max(0, hd.getBoundingClientRect().bottom + 6) : 80; r.style.top = top + 'px';
+    if (!$('ccMenuBack')) { var b = document.createElement('div'); b.id = 'ccMenuBack'; b.onclick = closeMenu; document.body.appendChild(b); }
+    r.classList.add('ccMenuOpen');
+  }
+  function toggleMenu() { var r = $('ccLoginOpts'); if (r && r.classList.contains('ccMenuOpen')) closeMenu(); else openMenu(); }
+  function ensureBar() {
+    var r = $('ccLoginOpts'); if (!r || $('ccMenuBar')) return;
+    var bar = document.createElement('div'); bar.id = 'ccMenuBar'; bar.style.cssText = 'display:flex;gap:8px;order:-9999';
+    var m = document.createElement('button'); m.type = 'button'; m.textContent = '⚙ क्रम / रंग / छिपाएँ'; m.style.cssText = 'flex:1;border:0;border-radius:10px;padding:9px 10px;font:800 13px system-ui;background:#fff;color:#0f2a4a'; m.onclick = function (ev) { ev.stopPropagation(); openMgr(); };
+    var x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.style.cssText = 'border:0;border-radius:10px;padding:9px 14px;font:800 14px system-ui;background:#ef4444;color:#fff'; x.onclick = function (ev) { ev.stopPropagation(); closeMenu(); };
+    bar.appendChild(m); bar.appendChild(x); r.insertBefore(bar, r.firstChild);
+  }
+  /* auto-close after any item is used */
+  document.addEventListener('click', function (ev) {
+    var r = $('ccLoginOpts'); if (!r || !r.classList.contains('ccMenuOpen')) return;
+    if (!r.contains(ev.target)) return; var bar = $('ccMenuBar'); if (bar && bar.contains(ev.target)) return;
+    if (ev.target.closest && ev.target.closest('button,label,select,a')) setTimeout(closeMenu, 150);
+  }, true);
+  document.addEventListener('click', function (ev) {
+    var t = ev.target; if (t && t.closest && t.closest('#headerSeal')) { ev.stopPropagation(); toggleMenu(); }
+  }, true);
+
+  /* ---------- manager (order / colour / hide) ---------- */
+  function openMgr() {
+    var old = $('ccMenuMgr'); if (old) old.remove();
+    var o = document.createElement('div'); o.id = 'ccMenuMgr'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483300;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px';
+    var box = document.createElement('div'); box.style.cssText = 'background:#fff;color:#0f172a;border-radius:16px;padding:14px;width:100%;max-width:460px;max-height:86vh;overflow:auto;font-family:system-ui,sans-serif'; o.appendChild(box); document.body.appendChild(o);
+    function draw() {
+      var c = getCfg(), s = sortedItems(), h = '<div style="display:flex;align-items:center"><b style="flex:1;font-size:16px">⚙ मेन्यू व्यवस्था</b><button id="mgDone" style="border:0;border-radius:10px;background:#16a34a;color:#fff;padding:8px 14px;font:800 13px system-ui">✔ पूरा</button></div>';
+      h += '<div style="font-size:12px;color:#64748b;margin:6px 0">▲▼ से क्रम बदलें · 🎨 से रंग चुनें · 👁 से छिपाएँ/दिखाएँ</div>';
+      h += '<div style="margin:6px 0;font-size:13px;font-weight:800">🎨 मेन्यू का रंग (थीम)</div><div id="mgTheme" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">' + ['#0f2a4a', '#14532d', '#4c1d95', '#7f1d1d', '#1f2937', '#ffffff'].map(function (t) { return '<button data-t="' + t + '" style="width:34px;height:34px;border-radius:50%;border:2px solid #94a3b8;background:' + t + '"></button>'; }).join('') + '</div>';
+      s.forEach(function (x, i) {
+        var hid = !!c.h[x.k], col = c.c[x.k] || '#6366f1';
+        h += '<div class="ccMgrRow" data-k="' + esc(x.k) + '" style="' + (hid ? 'opacity:.45' : '') + '"><b>' + esc(labelOf(x.e)) + '</b><button data-a="up"' + (i === 0 ? ' disabled' : '') + '>▲</button><button data-a="dn"' + (i === s.length - 1 ? ' disabled' : '') + '>▼</button><input type="color" data-a="col" value="' + col + '"><button data-a="hide">' + (hid ? '🙈' : '👁') + '</button></div>';
+      });
+      h += '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;font-weight:700"><input type="checkbox" id="mgFab"' + (lsGet('advFabExtra', '0') === '1' ? ' checked' : '') + '> बाकी floating बटन दिखाएँ (🎨 थीम, ↕ ऊपर/नीचे) — डिफ़ॉल्ट बंद</label>';
+      h += '<div style="display:flex;gap:8px;margin-top:10px"><button id="mgReset" style="flex:1;border:0;border-radius:10px;background:#fee2e2;color:#991b1b;padding:10px;font:800 13px system-ui">↺ सब रीसेट</button></div>';
+      box.innerHTML = h;
+      $('mgDone').onclick = function () { o.remove(); };
+      $('mgFab').onchange = function () { lsSet('advFabExtra', this.checked ? '1' : '0'); fabExtra(this.checked); };
+      $('mgReset').onclick = function () { setCfg({ o: [], h: {}, c: {} }); lsSet('advHdrMenuBg_' + build(), ''); applyCfg(); draw(); };
+      [].forEach.call(box.querySelectorAll('#mgTheme button'), function (b) { b.onclick = function () { lsSet('advHdrMenuBg_' + build(), b.dataset.t); applyCfg(); }; });
+      [].forEach.call(box.querySelectorAll('.ccMgrRow'), function (row) {
+        var k = row.dataset.k;
+        [].forEach.call(row.querySelectorAll('button'), function (b) {
+          b.onclick = function () {
+            var c2 = getCfg(), keys = sortedItems().map(function (z) { return z.k; }), i = keys.indexOf(k), a = b.dataset.a;
+            if (a === 'up' && i > 0) { keys.splice(i - 1, 0, keys.splice(i, 1)[0]); c2.o = keys; }
+            else if (a === 'dn' && i < keys.length - 1) { keys.splice(i + 1, 0, keys.splice(i, 1)[0]); c2.o = keys; }
+            else if (a === 'hide') { if (c2.h[k]) delete c2.h[k]; else c2.h[k] = 1; }
+            setCfg(c2); applyCfg(); draw();
+          };
+        });
+        var ci = row.querySelector('input[type=color]');
+        ci.oninput = function () { var c2 = getCfg(); c2.c[k] = ci.value; setCfg(c2); applyCfg(); };
+      });
+    }
+    draw();
+  }
+
+  /* ---------- link share ---------- */
+  function getLinks() { var l; try { l = JSON.parse(lsGet('advShareLinks', '{}')); } catch (e) { l = {}; } l = l || {}; return { master: l.master || DEF.master, admin: l.admin || DEF.admin, user: l.user || DEF.user }; }
+  function fallbackCopy(url) {
+    function ok() { toast('✔ लिंक कॉपी हो गया'); }
+    function legacy() { try { var t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;opacity:0;top:0'; document.body.appendChild(t); t.focus(); t.select(); var r = document.execCommand('copy'); t.remove(); if (r) { ok(); return; } } catch (e) { } try { window.prompt('लिंक कॉपी करें:', url); } catch (e) { toast(url); } }
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(ok, legacy); return; } } catch (e) { } legacy();
+  }
+  function shareLink(url, title) {
+    try { if (navigator.share) { navigator.share({ title: title, text: title + '\n' + url, url: url }).catch(function (e) { if (e && e.name === 'AbortError') return; fallbackCopy(url); }); return; } } catch (e) { }
+    try { var cp = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Share; if (cp && cp.share) { cp.share({ title: title, text: title, url: url, dialogTitle: 'Share' }).catch(function () { fallbackCopy(url); }); return; } } catch (e) { }
+    fallbackCopy(url);
+  }
+  function waLink(url, title) { try { location.href = 'whatsapp://send?text=' + encodeURIComponent(title + '\n' + url); } catch (e) { fallbackCopy(url); } }
+  function linkRowsHtml(which) {
+    var L = getLinks();
+    return which.map(function (k) { return '<div class="ccLnkRow" data-k="' + k + '" style="border:1px solid #cbd5e1;border-radius:12px;padding:9px;margin-top:8px;background:#fff"><div style="font-weight:800;font-size:13px">' + NAMES[k] + ' ऐप</div><div style="font-size:11px;color:#64748b;overflow-wrap:anywhere;margin:3px 0 6px">' + esc(L[k]) + '</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-a="sh">📤 शेयर</button><button type="button" data-a="cp">📋 कॉपी</button><button type="button" data-a="wa">💬 WhatsApp</button></div></div>'; }).join('');
+  }
+  function bindLinkRows(root) {
+    [].forEach.call(root.querySelectorAll('.ccLnkRow'), function (row) {
+      [].forEach.call(row.querySelectorAll('button'), function (b) {
+        b.style.cssText = 'border:0;border-radius:9px;background:#e0e7ff;color:#1e1b4b;padding:7px 11px;font:800 12px system-ui;margin:0;width:auto';
+        b.onclick = function (ev) { ev.stopPropagation(); var k = row.dataset.k, u = getLinks()[k], t = 'Advocate Diary — ' + NAMES[k].replace(/^\S+\s/, '') + ' ऐप'; if (b.dataset.a === 'sh') shareLink(u, t); else if (b.dataset.a === 'cp') fallbackCopy(u); else waLink(u, t); };
+      });
+    });
+  }
+  function openEditLinks() {
+    var L = getLinks(), o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2147483400;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px';
+    var b = document.createElement('div'); b.style.cssText = 'background:#fff;color:#0f172a;border-radius:16px;padding:14px;width:100%;max-width:460px;max-height:88vh;overflow:auto;font-family:system-ui,sans-serif';
+    b.innerHTML = '<b style="font-size:16px">✏ लिंक बदलें</b>' + ['master', 'admin', 'user'].map(function (k) { return '<div style="margin-top:10px;font-weight:800;font-size:13px">' + NAMES[k] + ' ऐप का लिंक</div><input data-k="' + k + '" value="' + esc(L[k]) + '" style="width:100%;box-sizing:border-box;border:1px solid #94a3b8;border-radius:9px;padding:9px;font-size:13px">'; }).join('') + '<div style="display:flex;gap:8px;margin-top:12px"><button id="lkSave" style="flex:1;border:0;border-radius:10px;background:#16a34a;color:#fff;padding:10px;font:800 14px system-ui">💾 सेव</button><button id="lkReset" style="border:0;border-radius:10px;background:#fee2e2;color:#991b1b;padding:10px 12px;font:800 13px system-ui">↺ डिफ़ॉल्ट</button><button id="lkX" style="border:0;border-radius:10px;background:#e2e8f0;padding:10px 12px;font:800 13px system-ui">✕</button></div>';
+    o.appendChild(b); document.body.appendChild(o);
+    b.querySelector('#lkX').onclick = function () { o.remove(); };
+    b.querySelector('#lkReset').onclick = function () { lsSet('advShareLinks', '{}'); o.remove(); refreshLinkUi(); toast('डिफ़ॉल्ट लिंक लगा दिए'); };
+    b.querySelector('#lkSave').onclick = function () {
+      var n = {}, bad = false; [].forEach.call(b.querySelectorAll('input[data-k]'), function (i) { var v = i.value.trim(); if (!/^https?:\/\/\S+$/i.test(v)) { bad = true; i.style.borderColor = '#dc2626'; } else { i.style.borderColor = '#94a3b8'; n[i.dataset.k] = v; } });
+      if (bad) { toast('लिंक http:// या https:// से शुरू होना चाहिए'); return; }
+      lsSet('advShareLinks', JSON.stringify(n)); o.remove(); refreshLinkUi(); toast('✔ लिंक सेव हो गए');
+    };
+  }
+  function refreshLinkUi() { var b = $('ccLinkBox'); if (b) b.remove(); var s = $('ccShareSheet'); if (s) { s.remove(); openShareSheet(); } }
+  function whichLinks() { return build() === 'master' ? ['master', 'admin', 'user'] : [build() === 'admin' ? 'admin' : 'user']; }
+  function openShareSheet() {
+    var old = $('ccShareSheet'); if (old) old.remove();
+    var o = document.createElement('div'); o.id = 'ccShareSheet'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483300;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px';
+    var b = document.createElement('div'); b.style.cssText = 'background:#f8fafc;color:#0f172a;border-radius:16px;padding:14px;width:100%;max-width:460px;max-height:88vh;overflow:auto;font-family:system-ui,sans-serif';
+    b.innerHTML = '<div style="display:flex;align-items:center"><b style="flex:1;font-size:16px">🔗 ऐप लिंक शेयर</b><button id="shX" style="border:0;border-radius:9px;background:#e2e8f0;padding:7px 12px;font:800 13px system-ui">✕</button></div><div style="font-size:12px;color:#64748b;margin-top:4px">इंटरनेट न होने पर भी शेयर / कॉपी चलता है। Chrome में खोलने के लिए यही लिंक भेजें।</div>' + linkRowsHtml(whichLinks()) + (build() === 'master' ? '<button id="shEdit" style="margin-top:10px;width:100%;border:0;border-radius:10px;background:#d9a441;color:#1b1405;padding:10px;font:800 13px system-ui">✏ लिंक बदलें</button>' : '');
+    o.appendChild(b); document.body.appendChild(o); bindLinkRows(b);
+    b.querySelector('#shX').onclick = function () { o.remove(); };
+    var e = b.querySelector('#shEdit'); if (e) e.onclick = function () { openEditLinks(); };
+  }
+
+  /* ---------- Master Control: filter button (all user-row buttons) ---------- */
+  function openFilter() {
+    if (!window.advCloud || !advCloud.accounts) { toast('अभी लोड नहीं हुआ'); return; }
+    var o = document.createElement('div'); o.id = 'ccFltPop'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483300;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px';
+    var b = document.createElement('div'); b.style.cssText = 'background:#fff;color:#0f172a;border-radius:16px;padding:14px;width:100%;max-width:460px;max-height:88vh;overflow:auto;font-family:system-ui,sans-serif'; b.innerHTML = '<b>⏳ खाते लोड हो रहे हैं…</b>'; o.appendChild(b); document.body.appendChild(o);
+    advCloud.accounts().then(function (r) {
+      var me = r.me || {}, list = r.list || [], all = [Object.assign({}, me, { _self: 1 })].concat(list.filter(function (x) { return x.role === 'admin'; }), list.filter(function (x) { return x.role === 'user'; }));
+      var byId = {}; all.forEach(function (a) { byId[a.id] = a; });
+      function lab(a) { var ic = a.role === 'master' ? '👑' : a.role === 'admin' ? '🧑‍💼' : '👤'; var par = a.role === 'user' && byId[a.parentId] ? ' · ' + (byId[a.parentId].name || byId[a.parentId].email) + ' की टीम' : ''; return ic + ' ' + (a.name || a.email || 'खाता') + ' (' + (a.role || '') + ')' + par; }
+      b.innerHTML = '<div style="display:flex;align-items:center"><b style="flex:1;font-size:16px">🔽 फ़िल्टर — खाता चुनें</b><button id="fX" style="border:0;border-radius:9px;background:#e2e8f0;padding:7px 12px;font:800 13px system-ui">✕</button></div>' +
+        '<select id="fSel" style="width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border:1px solid #94a3b8;border-radius:9px;font-size:14px">' + all.map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(lab(a)) + '</option>'; }).join('') + '</select>' +
+        '<div id="fInfo" style="margin-top:8px;font-size:13px"></div><div id="fBtns" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px"></div>';
+      function paint() {
+        var a = byId[$('fSel').value] || all[0], team = a.role !== 'user', id = String(a.id).replace(/'/g, '');
+        $('fInfo').innerHTML = '<div style="color:#64748b;overflow-wrap:anywhere">' + esc(a.email || '') + '</div><div style="color:#137547;font-weight:800">कुल केस / डेटा: ' + (a.caseCount != null ? a.caseCount : (a._self && r.ownCount != null ? r.ownCount : '—')) + '</div>';
+        var defs = [['डेटा खोलें', '#4f46e5', function () { advCloud.data(id); }], ['🖨 Print', '#0ea5e9', function () { advCloud.teamExport(id, team, 'print'); }], ['⬇ Backup', '#0284c7', function () { advCloud.teamExport(id, team, 'json'); }], ['🗑 Delete', '#dc2626', function () { advCloud.delCases(id, team); }]];
+        var w = $('fBtns'); w.innerHTML = ''; defs.forEach(function (d) { var bt = document.createElement('button'); bt.type = 'button'; bt.textContent = d[0]; bt.style.cssText = 'border:0;border-radius:10px;padding:10px 14px;font:800 14px system-ui;color:#fff;background:' + d[1]; bt.onclick = function () { o.remove(); try { d[2](); } catch (e) { toast('गड़बड़: ' + (e && e.message || e)); } }; w.appendChild(bt); });
+      }
+      $('fSel').onchange = paint; paint(); $('fX').onclick = function () { o.remove(); };
+    }).catch(function (e) { b.innerHTML = '<b>लोड नहीं हुआ</b><div style="font-size:13px;margin:6px 0">' + esc(e && e.message || e) + '</div><button id="fX" style="border:0;border-radius:9px;background:#e2e8f0;padding:8px 14px;font:800 13px system-ui">✕ बंद</button>'; $('fX').onclick = function () { o.remove(); }; });
+  }
+
+  /* ---------- periodic wiring (UI is drawn dynamically) ---------- */
+  setInterval(function () {
+    try {
+      var r = $('ccLoginOpts');
+      if (r) {
+        ensureBar();
+        /* keep ✏ नाम button visible outside the dropdown + a menu button */
+        var nb = $('ccNameBtn'), ln = $('ccLoginLine');
+        if (ln && !$('ccNameWrap')) { var w = document.createElement('div'); w.id = 'ccNameWrap'; ln.insertBefore(w, r); var mb = document.createElement('button'); mb.type = 'button'; mb.id = 'ccMenuBtn'; mb.textContent = '☰ मेन्यू'; mb.onclick = function (ev) { ev.stopPropagation(); toggleMenu(); }; w.appendChild(mb); }
+        var wrap = $('ccNameWrap'); if (wrap) { if (nb && nb.parentNode !== wrap) wrap.insertBefore(nb, wrap.firstChild); wrap.style.display = loggedIn() ? 'flex' : 'none'; if (nb) nb.style.removeProperty('display'); }
+        if (!$('ccShareLinkBtn')) { var s = document.createElement('button'); s.type = 'button'; s.id = 'ccShareLinkBtn'; s.textContent = '🔗 लिंक शेयर'; s.style.cssText = 'flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:#0d9488;color:#fff'; s.onclick = function () { openShareSheet(); }; r.appendChild(s); }
+        applyCfg();
+        if (!loggedIn()) closeMenu();
+      }
+      /* Master Control top bar: filter button beside केस जाँच */
+      var rep = document.querySelector('#cc-root .cc-top .ccRepBtn');
+      if (rep && (build() === 'master' || build() === 'admin') && !document.querySelector('#cc-root .cc-top .ccFltBtn')) { var f = document.createElement('button'); f.type = 'button'; f.className = 'cc-b sm ccFltBtn'; f.textContent = '🔽 फ़िल्टर'; f.onclick = openFilter; rep.parentNode.insertBefore(f, rep.nextSibling); }
+      /* login page: link-share box under the install-shortcut box */
+      if (!$('ccLinkBox')) {
+        var gb = [].slice.call(document.querySelectorAll('button.ghost')).filter(function (x) { return /Sign in with Google/.test(x.textContent); })[0];
+        if (gb) {
+          var box = document.createElement('div'); box.id = 'ccLinkBox'; box.style.cssText = 'margin-top:10px;padding:10px;border:1px dashed #94a3b8;border-radius:12px;background:#f8fafc;color:#0f172a;text-align:left';
+          box.innerHTML = '<div style="font-weight:800;font-size:13px">🔗 ऐप लिंक शेयर</div><div style="font-size:12px;color:#64748b;margin-top:2px">इंटरनेट न होने पर भी चलता है।</div>' + linkRowsHtml(whichLinks()) + (build() === 'master' ? '<button type="button" id="ccLnkEdit" style="margin-top:8px;border:0;border-radius:9px;background:#d9a441;color:#1b1405;padding:8px 12px;font:800 12px system-ui;width:auto">✏ लिंक बदलें</button>' : '');
+          var anchor = $('ccInstBox') || gb; anchor.parentNode.insertBefore(box, anchor.nextSibling); bindLinkRows(box); var ed = $('ccLnkEdit'); if (ed) ed.onclick = openEditLinks;
+        }
+      } else { var ib = $('ccInstBox'), lb = $('ccLinkBox'); if (ib && lb.previousSibling !== ib && ib.parentNode === lb.parentNode) ib.parentNode.insertBefore(lb, ib.nextSibling); }
+    } catch (e) { }
+  }, 900);
+})();
+
 </script>
