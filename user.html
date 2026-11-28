@@ -14045,13 +14045,13 @@ async function initFb() {
     var capOff = function (k) { try { return role() === 'admin' && S.prof.perms && S.prof.perms[k] === false; } catch (e) { return false; } };
     var row = function (k, t, v) { var cp = capOff(k); return '<label style="display:flex;align-items:center;gap:8px;margin:9px 0;font-weight:700' + (cp ? ';opacity:.5' : '') + '"><input type="checkbox" id="ccp_' + k + '" ' + (v && !cp ? 'checked' : '') + (cp ? ' disabled' : '') + '> ' + t + (cp ? ' <small>(आपके पास यह अधिकार नहीं)</small>' : '') + '</label>'; };
     modalBox('ccPerms', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔑 अधिकार — ' + esc(a.name || a.email) + '</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccPerms\').remove()">✕</button></div>' +
-      '<div style="margin-top:8px">' + row('date', '📅 तारीख़, समय और नोट बदल सकता है', p.date) + row('edit', '✏ बाकी सारे फ़ील्ड बदल सकता है (नाम, कोर्ट, मोबाइल…)', p.edit) + row('create', '➕ नया केस बना सकता है', p.create) + row('del', '🗑 केस हटा सकता है', p.del) + row('notif', '🔔 ग्रुप के अपडेट के नोटिफिकेशन मिलें', (a.perms && a.perms.notif) !== false) + row('nNew', '🆕 नया केस जुड़ने की Notification', (a.perms && a.perms.nNew) !== false) + row('nUpd', '✏ केस अपडेट होने की Notification', (a.perms && a.perms.nUpd) !== false) + row('nDel', '🗑 केस हटने की Notification', (a.perms && a.perms.nDel) !== false) + row('nMail', '✉ डेटा अपडेट होने पर Email', (a.perms && a.perms.nMail) !== false) + row('appr', '🔐 हर बदलाव पर मेरी मंज़ूरी चाहिए', a.needsApproval === true) + '</div>' +
+      '<div style="margin-top:8px">' + row('date', '📅 तारीख़, समय और नोट बदल सकता है', p.date) + row('edit', '✏ बाकी सारे फ़ील्ड बदल सकता है (नाम, कोर्ट, मोबाइल…)', p.edit) + row('create', '➕ नया केस बना सकता है', p.create) + row('del', '🗑 केस हटा सकता है', p.del) + row('noSrv', '🚫 नया केस सर्वर पर न रखे (Not allowed for server) — पुराने केस भी सर्वर से हट जाएँगे', (a.perms && a.perms.noSrv) === true) + row('notif', '🔔 ग्रुप के अपडेट के नोटिफिकेशन मिलें', (a.perms && a.perms.notif) !== false) + row('nNew', '🆕 नया केस जुड़ने की Notification', (a.perms && a.perms.nNew) !== false) + row('nUpd', '✏ केस अपडेट होने की Notification', (a.perms && a.perms.nUpd) !== false) + row('nDel', '🗑 केस हटने की Notification', (a.perms && a.perms.nDel) !== false) + row('nMail', '✉ डेटा अपडेट होने पर Email', (a.perms && a.perms.nMail) !== false) + row('appr', '🔐 हर बदलाव पर मेरी मंज़ूरी चाहिए', a.needsApproval === true) + '</div>' +
       '<div style="font-size:12px;color:#64748b;margin:6px 0">नया यूज़र डिफ़ॉल्ट में सिर्फ़ तारीख़/समय/नोट बदल सकता है। बदलाव यूज़र के अगले लॉगिन या रिफ़्रेश पर लागू होता है।</div>' +
       '<button style="width:100%;border:0;border-radius:10px;padding:12px;font:800 14px system-ui;background:#137547;color:#fff" onclick="advCloud.permsSave(\'' + esc(id).replace(/\'/g, '') + '\')">💾 सेव करें</button>');
   }
   async function permsSave(id) {
     var g = function (k) { var e = document.getElementById('ccp_' + k); return !!(e && e.checked); };
-    try { await S.fb.updateDoc(ref('users/' + id), { perms: { create: g('create'), date: g('date'), edit: g('edit'), del: g('del'), notif: g('notif'), nNew: g('nNew'), nUpd: g('nUpd'), nDel: g('nDel'), nMail: g('nMail') }, needsApproval: g('appr'), updatedAt: S.fb.serverTimestamp() }); var m = document.getElementById('ccPerms'); if (m) m.remove(); toast('✔ अधिकार सेव हो गए'); S.listAt = 0; draw(); } catch (e) { toast(errText(e)); }
+    try { await S.fb.updateDoc(ref('users/' + id), { perms: { create: g('create'), date: g('date'), edit: g('edit'), del: g('del'), noSrv: g('noSrv'), notif: g('notif'), nNew: g('nNew'), nUpd: g('nUpd'), nDel: g('nDel'), nMail: g('nMail') }, needsApproval: g('appr'), updatedAt: S.fb.serverTimestamp() }); var m = document.getElementById('ccPerms'); if (m) m.remove(); toast('✔ अधिकार सेव हो गए'); try { if (g('noSrv') && api.srvPurgeUser) api.srvPurgeUser(id); } catch (x) { } S.listAt = 0; draw(); } catch (e) { toast(errText(e)); }
   }
 
   /* ---------- Part 3 source filter ---------- */
@@ -14447,7 +14447,7 @@ async function initFb() {
     if (S.pub && S.pub.logo) logo = '<img src="' + S.pub.logo + '" alt="" style="width:92px;height:92px;border-radius:26px;object-fit:cover;border:2.5px solid #d9a441;box-shadow:0 6px 14px rgba(0,0,0,.35)">';
     if (!S._pubT && S.fb) { S._pubT = 1; S.fb.getDoc(ref('config/app')).then(function (d) { S.pub = d.exists() ? d.data() : {}; if (S.screen === 'login') draw(); }).catch(function () { }); }
     var css = '<style>.advl{min-height:100%;padding:26px 16px 30px;background:linear-gradient(180deg,' + TH[0] + ' 0,' + TH[1] + ' ' + GL + 'px,#eef2f8 ' + GL + 'px)}.advl .top{text-align:center;color:#fff}.advl .top svg{filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}.advl h1{margin:10px 0 2px;font-size:26px;letter-spacing:.3px}.advl .wel{font-size:14px;opacity:.92}.advl .tag{font-size:12px;opacity:.75;margin-top:2px}.advl .card{max-width:420px;margin:26px auto 0;background:#fff;border-radius:18px;padding:20px 18px;box-shadow:0 10px 30px rgba(15,42,74,.18)}.advl .card h2{margin:0 0 12px;font-size:22px;color:#0f2a4a}.advl label{font-size:13px;font-weight:700;color:#334155}.advl .gold{width:100%;border:0;border-radius:10px;padding:13px;margin-top:4px;font:inherit;font-size:16px;font-weight:800;color:#1b1405;background:linear-gradient(180deg,#f9dc83,#e0a932);box-shadow:0 2px 0 #b98516;cursor:pointer}.advl .ghost{width:100%;border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:12px;margin-top:10px;font:inherit;font-size:15px;font-weight:700;color:#0f2a4a;cursor:pointer}.advl .or{display:flex;align-items:center;gap:10px;margin:14px 0 4px;color:#94a3b8;font-size:12px}.advl .or:before,.advl .or:after{content:"";flex:1;height:1px;background:#e2e8f0}.advl .ft{text-align:center;color:#64748b;font-size:12px;margin-top:18px}</style>';
-    return css + '<div class="cc-main"><div class="advl"><div class="top">' + logo + '<h1>' + esc(BR.name || 'Advocate Diary') + '</h1><div class="wel">' + esc(BR.wel || 'Welcome to Advocate Diary') + '</div><div class="tag">' + esc(BR.tag || 'Your case diary — secure, simple, always with you') + '</div>' + brandLines(BR) + '</div>' +
+    return css + '<div class="cc-main"><div class="advl" style="position:relative">' + (S.pub && S.pub.bg ? '<style>.advl .card{position:relative;z-index:1}</style><div style="position:absolute;left:0;right:0;top:0;height:' + GL + 'px;background:url(' + S.pub.bg + ') center/cover no-repeat;opacity:' + (Math.max(0, Math.min(100, Number(S.pub.bgPct) || 0)) / 100) + ';pointer-events:none"></div>' : '') + '<div class="top" style="position:relative">' + logo + '<h1>' + esc(BR.name || 'Advocate Diary') + '</h1><div class="wel">' + esc(BR.wel || 'Welcome to Advocate Diary') + '</div><div class="tag">' + esc(BR.tag || 'Your case diary — secure, simple, always with you') + '</div>' + brandLines(BR) + '</div>' +
       '<div class="card"><h2>' + T + '</h2>' +
       '<label>Sign in as</label><select id="cc-as" class="cc-in" onchange="advCloud.setAs(this.value)">' + [['auto', 'Detect automatically'], ['master', 'Sign in as Master Admin'], ['admin', 'Sign in as Admin'], ['user', 'Sign in as User']].map(function (o) { return '<option value="' + o[0] + '"' + ((S.asRole || 'auto') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
       '<label>User ID / Email</label><input id="cc-em" class="cc-in" type="text" name="username" list="ccIds" autocomplete="username" autocapitalize="none" value="' + esc(S.em || lastEmail()) + '" placeholder="Your email">' + idList() +
@@ -14655,7 +14655,7 @@ async function initFb() {
       f('cc-bn', 'Heading (name)', B.name, 'Advocate Diary') + f('cc-bw', 'Welcome line', B.wel, 'Welcome to Advocate Diary') + f('cc-bt', 'Tagline', B.tag, 'Your case diary — secure, simple, always with you') +
       f('cc-bs', 'Website', B.site, 'www.example.com') + f('cc-be', 'Email', B.email, 'name@gmail.com') + f('cc-bm', 'Mobile number', B.mobile, '+91 …') + f('cc-ba', 'Address', B.addr, 'Office address') +
       '<label>Theme</label><select id="cc-bth" class="cc-in">' + th.map(function (t) { return '<option value="' + t[0] + '"' + ((B.theme || 'navy') === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>' +
-      '<button class="cc-b grn wide" style="margin-top:8px" onclick="advCloud.brandSave()">💾 Save</button><button class="cc-b gray wide" style="margin-top:6px" onclick="advCloud.brandReset()">↺ Restore default</button></div>';
+      (api.bgBox ? api.bgBox() : '') + '<button class="cc-b grn wide" style="margin-top:8px" onclick="advCloud.brandSave()">💾 Save</button><button class="cc-b gray wide" style="margin-top:6px" onclick="advCloud.brandReset()">↺ Restore default</button></div>';
   }
   function vAcct() {
     var p = S.prof, h = '<div class="cc-box"><b>' + esc(p.name || '') + '</b> ' + badgeOf(p) + '<div class="cc-muted">' + esc(p.email) + ' · ' + esc(p.role) + '</div><div>Expires: <b>' + fmt(p.expiresAt) + '</b> (' + Math.max(0, daysLeft(p.expiresAt)) + ' days left)</div>';
@@ -14901,10 +14901,9 @@ async function initFb() {
     function capAsk() {
       return new Promise(function (res) {
         function ask() {
-          var a = 10 + Math.floor(Math.random() * 90), b = 10 + Math.floor(Math.random() * 90), plus = Math.random() < 0.5;
-          if (!plus && b > a) { var t = a; a = b; b = t; }
+          var plus = Math.random() < 0.5, a = 1 + Math.floor(Math.random() * 8), b = plus ? 1 + Math.floor(Math.random() * (9 - a)) : Math.floor(Math.random() * (a + 1));
           var ans = plus ? a + b : a - b, done = false;
-          var p = pop('<b style="font-size:16px">🔒 Verification / सत्यापन</b><div style="margin:10px 0 4px">सही उत्तर भरें / Solve this:</div><div style="font-size:26px;font-weight:800;text-align:center;margin:6px 0;color:#0f2a4a">' + a + (plus ? ' + ' : ' − ') + b + ' = ?</div><input id="ccCapIn" inputmode="numeric" autocomplete="off" placeholder="उत्तर / Answer" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font-size:18px;text-align:center"><div id="ccCapMsg" style="color:#b91c1c;font-size:12px;min-height:16px;margin-top:4px"></div><div style="text-align:right;margin-top:8px"></div>');
+          var p = pop('<b style="font-size:16px">🔒 Verification / सत्यापन</b><div style="margin:10px 0 4px">सही उत्तर भरें / Solve this:</div><div style="font-size:26px;font-weight:800;text-align:center;margin:6px 0;color:#0f2a4a">' + a + (plus ? ' + ' : ' − ') + b + ' = ?</div><input id="ccCapIn" maxlength="1" inputmode="numeric" autocomplete="off" placeholder="उत्तर / Answer" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font-size:18px;text-align:center"><div id="ccCapMsg" style="color:#b91c1c;font-size:12px;min-height:16px;margin-top:4px"></div><div style="text-align:right;margin-top:8px"></div>');
           var row = p.b.lastChild;
           function fin(v) { if (done) return; done = true; p.o.remove(); res(v); }
           row.appendChild(mk('Cancel', '#e2e8f0', function () { fin(false); }));
@@ -15875,6 +15874,103 @@ async function initFb() {
         if (sig !== VC.sig) { VC.sig = sig; verOpen(); }
       } catch (e) { }
     }, 6000);
+
+    /* ===== final-20261128c: server viewer, no-server-cases permission, auto-refresh timer, watermark photo ===== */
+    var _tpOrig = teamPush;
+    teamPush = function () { try { if (role() === 'user' && S.prof && S.prof.perms && S.prof.perms.noSrv === true) return Promise.resolve(); } catch (e) { } return _tpOrig.apply(this, arguments); };
+    api.srvPurgeUser = async function (id) {
+      try {
+        var a = acctById(id); if (!a) return; var tid = a.parentId || TS.id, sn = await S.fb.getDocs(col('teams/' + tid + '/cases')), n = 0;
+        for (var i = 0; i < sn.docs.length; i++) { var x = sn.docs[i].data(); if (x && x.cid && x.owner === id) { await S.fb.deleteDoc(sn.docs[i].ref); n++; } }
+        toast('🚫 ' + (a.name || a.email) + ' के ' + n + ' केस सर्वर से हटाए');
+      } catch (e) { toast(errText(e)); }
+    };
+    setInterval(async function () {
+      try {
+        if (role() !== 'user' || !S.fb || !TS.id || TS.first || !(S.prof.perms && S.prof.perms.noSrv === true)) return;
+        var me = S.prof.id, ks = Object.keys(TS.docs || {}).filter(function (k) { var x = TS.docs[k]; return x && x.cid && x.owner === me; });
+        for (var i = 0; i < ks.length && i < 40; i++) { await S.fb.deleteDoc(ref('teams/' + TS.id + '/cases/' + ks[i])); delete TS.docs[ks[i]]; }
+      } catch (e) { }
+    }, 60000);
+
+    async function srvOpen() {
+      if (role() !== 'master' && role() !== 'admin') return;
+      var gs = role() === 'master' ? heads() : [S.prof], cur = S.prof.id, sel = {}, items = [];
+      var p = pop('<b>⏳ सर्वर का डेटा लोड हो रहा है…</b>'); p.o.id = 'ccSrvPop';
+      var kk = function (z) { return z.tid + '/' + z.key; };
+      async function load() {
+        items = []; var use = cur === '__all' ? gs : gs.filter(function (g) { return g.id === cur; });
+        for (var i = 0; i < use.length; i++) { try { var sn = await S.fb.getDocs(col('teams/' + use[i].id + '/cases')); sn.docs.forEach(function (d) { var x = d.data(); if (d.id === '__ctl_notify' || !x || !x.cid) return; var c = {}; try { c = JSON.parse(x.c || '{}'); } catch (e) { } items.push({ tid: use[i].id, g: use[i].name || use[i].email, key: d.id, ref: d.ref, x: x, c: c }); }); } catch (e) { toast(errText(e)); } }
+        items.sort(function (a, b) { return (a.g + String(a.c.caseNo || '')).localeCompare(b.g + String(b.c.caseNo || '')); });
+      }
+      await load();
+      (function draw() {
+        p.b.innerHTML = '';
+        var h = document.createElement('div'); h.style.cssText = 'display:flex;align-items:center;gap:6px'; h.innerHTML = '<b style="flex:1;font-size:15px">☁ सर्वर पर केस (' + items.length + ')</b>'; h.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); })); p.b.appendChild(h);
+        if (gs.length > 1) { var s = document.createElement('select'); s.style.cssText = 'width:100%;margin:8px 0;padding:8px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:14px'; s.innerHTML = '<option value="__all">👥 सभी ग्रुप</option>' + gs.map(function (g) { return '<option value="' + esc(g.id) + '"' + (cur === g.id ? ' selected' : '') + '>' + (g.id === S.prof.id ? '👑 मेरा ग्रुप — ' : '🧑‍💼 ') + esc(g.name || g.email) + '</option>'; }).join(''); if (cur === '__all') s.value = '__all'; s.onchange = async function () { cur = s.value; sel = {}; p.b.innerHTML = '<b>⏳ लोड हो रहा है…</b>'; await load(); draw(); }; p.b.appendChild(s); }
+        var chosen = items.filter(function (z) { return sel[kk(z)]; });
+        var bar = document.createElement('div'); bar.style.cssText = 'position:sticky;top:-14px;background:#fff;padding:4px 0;z-index:2';
+        bar.appendChild(mk(items.length && chosen.length === items.length ? '☐ चयन हटाएँ' : '☑ सब चुनें', '#0f2a4a', function () { if (chosen.length === items.length) sel = {}; else items.forEach(function (z) { sel[kk(z)] = 1; }); draw(); }));
+        bar.appendChild(mk('🗑 सर्वर से हटाएँ (' + chosen.length + ')', chosen.length ? '#991b1b' : '#94a3b8', async function () {
+          if (!chosen.length) return toast('पहले केस चुनें'); if (!confirm(chosen.length + ' केस सर्वर से हमेशा के लिए हटाएँ?\n(यूज़र के फ़ोन की कॉपी रहेगी)')) return;
+          var n = 0; for (var i = 0; i < chosen.length; i++) { try { await S.fb.deleteDoc(chosen[i].ref); if (chosen[i].tid === TS.id) delete TS.docs[chosen[i].key]; n++; } catch (e) { toast(errText(e)); break; } }
+          items = items.filter(function (z) { return !sel[kk(z)]; }); sel = {}; toast('🗑 ' + n + ' केस सर्वर से हटे'); draw();
+        }));
+        bar.appendChild(mk('🗑 सर्वर + यूज़र के फ़ोन से भी (' + chosen.length + ')', chosen.length ? '#7f1d1d' : '#94a3b8', async function () {
+          if (!chosen.length) return toast('पहले केस चुनें'); if (!confirm(chosen.length + ' केस सर्वर से और यूज़र के फ़ोन से भी हटाएँ?')) return;
+          var me = S.prof, n = 0; for (var i = 0; i < chosen.length; i++) { var z = chosen[i]; try { await S.fb.setDoc(z.ref, { del: true, merged: true, dupDel: true, delBy: 'हटाया (' + (me.name || me.email || '') + ')', delByUid: me.id, delAt: S.fb.serverTimestamp(), mergedAt: S.fb.serverTimestamp() }, { merge: true }); if (z.x.owner === me.id) dupLocalDrop(z.x.cid); if (z.tid === TS.id && TS.docs[z.key]) TS.docs[z.key].del = true; n++; } catch (e) { toast(errText(e)); break; } }
+          items = items.filter(function (z) { return !sel[kk(z)]; }); sel = {}; toast('🗑 ' + n + ' केस हटे — यूज़र के फ़ोन से भी हट जाएँगे'); draw();
+        }));
+        p.b.appendChild(bar);
+        if (!items.length) p.b.insertAdjacentHTML('beforeend', '<div style="padding:12px;color:#64748b">सर्वर पर कोई केस नहीं है।</div>');
+        items.forEach(function (z) {
+          var st = z.x.del === true ? ((z.x.merged || z.x.dupDel) ? '🔀 हटाया (डुप्लिकेट/मास्टर)' : '🗑 हटाया (Dustbin)') : '✔ चालू';
+          var r = document.createElement('label'); r.style.cssText = 'display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid #e2e8f0;padding:8px 2px';
+          r.innerHTML = '<input type="checkbox"' + (sel[kk(z)] ? ' checked' : '') + ' style="width:20px;height:20px;margin-top:2px"><div style="flex:1;min-width:0"><div style="font-weight:800">' + esc(z.c.caseNo || '(बिना नंबर)') + (z.c.type ? ' · ' + esc(z.c.type) : '') + '</div><div style="font-size:13px">' + esc((z.c.vadiName || '—') + ' बनाम ' + (z.c.prativadiName || '—')) + '</div><div style="font-size:12px;color:#64748b">👤 ' + esc(z.x.ownerName || '') + ' · 👥 ' + esc(z.g) + ' · 📅 अगली: ' + esc(z.c.nextDate || '—') + ' · ' + st + '</div></div>';
+          r.firstChild.onchange = function () { if (r.firstChild.checked) sel[kk(z)] = 1; else delete sel[kk(z)]; draw(); }; p.b.appendChild(r);
+        });
+      })();
+    }
+    api.srvList = srvOpen;
+
+    /* Auto-refresh timer (minutes), set next to the Refresh button — all roles */
+    var AR = { last: Date.now() };
+    function arMin() { var v = parseFloat(lsGet('advAutoRefMin', '0')); return v > 0 ? v : 0; }
+    function arOpen() {
+      var p = pop('<b style="font-size:15px">⏱ Auto Refresh</b><div style="font-size:12px;color:#64748b;margin:6px 0">ऐप कितने मिनट बाद अपने-आप रिफ्रेश हो? (0 = बंद)</div><input id="ccArIn" type="number" min="0" step="1" value="' + arMin() + '" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font-size:18px;text-align:center"><div style="margin-top:8px"></div>');
+      var row = p.b.lastChild;
+      [1, 2, 5, 10].forEach(function (m) { row.appendChild(mk(m + ' मि', '#e2e8f0', function () { document.getElementById('ccArIn').value = m; })); });
+      row.appendChild(mk('💾 सेव', '#0f766e', function () { var v = parseFloat(document.getElementById('ccArIn').value); if (!(v >= 0)) v = 0; lsSet('advAutoRefMin', String(v)); AR.last = Date.now(); p.o.remove(); toast(v ? '⏱ अब हर ' + v + ' मिनट में अपने-आप रिफ्रेश होगा' : '⏱ Auto Refresh बंद'); }));
+      row.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); }));
+    }
+    setInterval(function () {
+      try {
+        if (!S.prof) return; var row = $('ccLoginOpts'), m = arMin();
+        if (row && !$('ccArBtn')) { var b = document.createElement('button'); b.type = 'button'; b.id = 'ccArBtn'; b.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:99'; b.onclick = arOpen; row.appendChild(b); }
+        var ab = $('ccArBtn'); if (ab) ab.textContent = '⏱ Auto: ' + (m ? m + ' मि' : 'बंद');
+        if (row && (role() === 'master' || role() === 'admin') && !$('ccSrvBtn')) { var sb = document.createElement('button'); sb.type = 'button'; sb.id = 'ccSrvBtn'; sb.textContent = '☁ सर्वर के केस'; sb.style.cssText = btnStyle('#0f766e', '#fff') + ';order:9'; sb.onclick = srvOpen; row.appendChild(sb); }
+        if (m && !document.hidden && Date.now() - AR.last >= m * 60000) { AR.last = Date.now(); doRefresh(); }
+      } catch (e) { }
+    }, 5000);
+
+    /* Login screen: watermark photo + % */
+    api.bgBox = function () {
+      var B = S.pub || {}, pc = B.bgPct == null ? 30 : B.bgPct;
+      return '<div style="margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1"><b>🖼 हरे हिस्से की फ़ोटो (Watermark)</b><div class="cc-muted">फ़ोटो चुनें और नीचे % सेट करें (0 = दिखे ही नहीं, 100 = पूरी साफ़)।</div><input type="file" accept="image/*" onchange="advCloud.bgPick(this)" style="margin:8px 0"><img id="cc-bgprev" alt="" src="' + (B.bg || '') + '" style="' + (B.bg ? '' : 'display:none;') + 'width:100%;max-height:120px;object-fit:cover;border-radius:10px"><label>Watermark: <b id="cc-bgpv">' + pc + '%</b></label><input type="range" id="cc-bgp" min="0" max="100" step="5" value="' + pc + '" oninput="document.getElementById(\'cc-bgpv\').textContent=this.value+\'%\'" style="width:100%"><button class="cc-b grn wide" style="margin-top:6px" onclick="advCloud.bgSave()">💾 फ़ोटो + % सेव</button><button class="cc-b gray wide" style="margin-top:6px" onclick="advCloud.bgDel()">🗑 फ़ोटो हटाएँ</button></div>';
+    };
+    api.bgPick = function (inp) {
+      var f = inp.files && inp.files[0]; if (!f) return; var im = new Image();
+      im.onload = function () { var w = Math.min(900, im.width), h = Math.round(im.height * w / im.width), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h); S.bgTmp = c.toDataURL('image/jpeg', 0.6); var pv = $('cc-bgprev'); if (pv) { pv.src = S.bgTmp; pv.style.display = 'block'; } toast('✔ फ़ोटो चुनी — नीचे 💾 सेव दबाएँ'); };
+      im.src = URL.createObjectURL(f);
+    };
+    api.bgSave = function () {
+      var d = S.bgTmp || (S.pub && S.pub.bg) || ''; if (!d) return toast('पहले फ़ोटो चुनें'); var pe = $('cc-bgp'), pc = pe ? parseInt(pe.value, 10) : 30;
+      S.fb.setDoc(ref('config/app'), { bg: d, bgPct: pc }, { merge: true }).then(function () { S.pub = Object.assign(S.pub || {}, { bg: d, bgPct: pc }); S.bgTmp = null; toast('✅ सेव हो गया — Login स्क्रीन पर दिखेगा'); }).catch(function (e) { toast(errText(e)); });
+    };
+    api.bgDel = function () {
+      if (!confirm('Login की फ़ोटो हटाएँ?')) return;
+      S.fb.setDoc(ref('config/app'), { bg: '', bgPct: 0 }, { merge: true }).then(function () { S.pub = Object.assign(S.pub || {}, { bg: '', bgPct: 0 }); S.bgTmp = null; var pv = $('cc-bgprev'); if (pv) pv.style.display = 'none'; toast('🗑 फ़ोटो हट गई'); }).catch(function (e) { toast(errText(e)); });
+    };
 
   })();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
