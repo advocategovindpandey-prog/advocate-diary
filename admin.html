@@ -4973,6 +4973,65 @@ body.nav-movable-off #appBottomScrollBtn{display:none!important}
 })();
 </script>
 
+<style id="adv-fix-20261129">
+/* 7: Part 3 / Part 2 case cards must never be wider than the screen */
+.case-list{grid-template-columns:minmax(0,1fr)!important}
+.case-card{min-width:0!important;max-width:100%!important;box-sizing:border-box}
+.case-card .case-file-watermark{white-space:normal!important;overflow-wrap:anywhere;max-width:100%}
+/* 4: menu button hidden by default (tap the photo to open the menu) */
+html:not(.adv-menubtn-on) #ccMenuBtn{display:none!important}
+#ccNameBtn{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 3: header menu - fixed, tidy 2-column tiles */
+#ccLoginOpts.ccMenuOpen{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;padding:10px!important;background:var(--ccMenuBg,#0f2a4a)!important;border-radius:18px!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:0 18px 44px rgba(0,0,0,.55)!important;max-height:76vh!important;align-content:start;-webkit-overflow-scrolling:touch}
+#ccLoginOpts.ccMenuOpen>*{grid-column:span 1;min-height:48px;display:flex!important;align-items:center;gap:8px;box-sizing:border-box!important;width:100%!important;padding:10px 12px!important;border-radius:12px!important;font:700 14px/1.25 system-ui,"Noto Sans Devanagari",sans-serif!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere;margin:0!important;border:1px solid rgba(255,255,255,.14)!important;background:rgba(255,255,255,.10)!important;color:#f1f5f9!important;box-shadow:none!important;transition:background .15s}
+#ccLoginOpts.ccMenuOpen>button:active,#ccLoginOpts.ccMenuOpen>label:active{background:rgba(255,255,255,.22)!important}
+#ccLoginOpts.ccMenuOpen>label{grid-column:1/-1;min-height:44px;background:rgba(255,255,255,.07)!important;cursor:pointer}
+#ccLoginOpts.ccMenuOpen>label input{width:20px;height:20px;flex:0 0 auto;accent-color:#d9a441}
+#ccLoginOpts.ccMenuOpen>#ccMenuBar{grid-column:1/-1;min-height:0;padding:0!important;border:0!important;background:transparent!important;position:sticky;top:-10px;z-index:2;display:flex!important;gap:8px}
+#ccLoginOpts.ccMenuOpen>#ccMenuBar button{min-height:44px}
+#ccLoginOpts.ccMenuOpen>button[data-acc="warn"]{background:rgba(220,38,38,.22)!important;border-color:rgba(248,113,113,.55)!important;color:#fecaca!important}
+#ccLoginOpts.ccMenuOpen>button[data-acc="out"]{background:#dc2626!important;border-color:#dc2626!important;color:#fff!important}
+#ccLoginOpts.ccMenuOpen>button[data-acc="gold"]{background:rgba(217,164,65,.25)!important;border-color:rgba(217,164,65,.6)!important;color:#fde68a!important}
+/* 6: Sync check panel - one standard colour and size */
+#ccSync button.ccStd{width:100%!important;box-sizing:border-box;min-height:46px;margin:10px 0 0!important;padding:11px 14px!important;border:0!important;border-radius:12px!important;background:#0f2a4a!important;color:#fff!important;font:700 14px/1.3 system-ui,"Noto Sans Devanagari",sans-serif!important;box-shadow:none!important}
+#ccSync button.ccStd:active{background:#1d4573!important}
+#ccSync button.ccStdSm{width:auto!important;min-width:96px;min-height:38px;margin:0!important;padding:8px 14px!important;border:0!important;border-radius:10px!important;background:#0f2a4a!important;color:#fff!important;font:700 13px system-ui,"Noto Sans Devanagari",sans-serif!important}
+#ccSync .ccStdNote{font:600 12px/1.4 system-ui,"Noto Sans Devanagari",sans-serif!important;color:#475569!important;margin:5px 2px 0!important}
+#ccSync input[type=number]{height:38px;box-sizing:border-box;font-size:14px}
+/* 5: Master Control - Data / Print / Backup / Delete in one row */
+#cc-root .ccAct{display:flex!important;flex-wrap:nowrap!important;gap:4px!important}
+#cc-root .ccAct>.cc-b{flex:1 1 0!important;min-width:0!important;padding:9px 2px!important;font-size:11.5px!important;white-space:nowrap!important;text-align:center;overflow:hidden;text-overflow:ellipsis}
+</style>
+<script id="adv-fix-20261129-js">
+(function(){
+  try{if(localStorage.getItem('advMenuBtnShow')==='1')document.documentElement.classList.add('adv-menubtn-on')}catch(e){}
+  function tick(){try{
+    var r=document.getElementById('ccLoginOpts');
+    if(r){[].forEach.call(r.children,function(el){
+      if(el.tagName!=='BUTTON'||el.id==='ccMenuBar')return;
+      var t=(el.textContent||'').trim(),a='';
+      if(/Logout/i.test(t))a='out';else if(/Delete/i.test(t))a='warn';else if(/Updates/i.test(t))a='gold';
+      if(a)el.dataset.acc=a;else delete el.dataset.acc;
+    })}
+    var m=document.getElementById('ccSync');
+    if(m){
+      var head=m.querySelector('div');
+      [].forEach.call(m.querySelectorAll('button'),function(b){
+        if(b.classList.contains('ccStd')||b.classList.contains('ccStdSm'))return;
+        var tx=(b.textContent||'').trim();
+        if(tx==='✕'||/^\s*✕\s*$/.test(tx))return;
+        if(/बदलें/.test(tx))b.classList.add('ccStdSm');
+        else if(/(फ़ोन|सर्वर|खाली|कंसोल|APK|ऐप)/.test(tx))b.classList.add('ccStd');
+      });
+      [].forEach.call(m.querySelectorAll('div'),function(d){
+        if(d.classList.contains('ccStdNote'))return;
+        if(/^⏱/.test((d.textContent||'').trim())&&d.children.length===0)d.classList.add('ccStdNote');
+      });
+    }
+  }catch(e){}}
+  setInterval(tick,500);
+})();
+</script>
 </body></html>
 <script id="final-user-fix-20260927">
 (function(){
@@ -14234,7 +14293,7 @@ async function initFb() {
         try {
           var n = ccName(c), col = (colorOn() && (role() === 'master' || role() === 'admin')) ? ucolor(n) : '#7a5a00';
           var cnt = (c.hist && c.hist.length) ? ' (' + c.hist.length + ')' : '', hs0 = histOf(c), la = hs0.length ? hs0[hs0.length - 1] : null, lname = la ? la.by : (c.createdByName || ''), lcol = (colorOn() && (role() === 'master' || role() === 'admin')) ? ucolor(lname) : '#334155';
-          var tag = '<div style="display:flex;flex-wrap:nowrap;gap:6px;align-items:center;margin:0 0 6px;overflow:hidden">' + (n ? '<span style="flex:0 1 auto;min-width:0;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 11px/1.3 system-ui,sans-serif;color:#fff;background:' + col + ';border-radius:8px;padding:3px 8px">👤 ' + esc(n) + '</span>' : '') + '<button type="button" style="flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;border-radius:8px;padding:2px 8px;font:700 11px system-ui;background:#fff;color:' + lcol + ';border:1.5px solid ' + lcol + '" onclick="event.stopPropagation();advCloud.hist(\'' + esc(String(c.id)).replace(/'/g, '') + '\')">✏ ' + esc(lname || '—') + (la ? ' · ' + fdt(la.at) : '') + '</button></div>';
+          var tag = '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px">' + (n ? '<span style="flex:0 1 auto;min-width:0;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 11px/1.3 system-ui,sans-serif;color:#fff;background:' + col + ';border-radius:8px;padding:3px 8px">👤 ' + esc(n) + '</span>' : '') + '<button type="button" style="flex:1 1 auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35;text-align:left;border-radius:8px;padding:2px 8px;font:700 11px system-ui;background:#fff;color:' + lcol + ';border:1.5px solid ' + lcol + '" onclick="event.stopPropagation();advCloud.hist(\'' + esc(String(c.id)).replace(/'/g, '') + '\')">✏ ' + esc(lname || '—') + (la ? ' · ' + fdt(la.at) : '') + '</button></div>';
           h = h.replace(/(<article)([^>]*>)/, function (m, a1, a2) { return a1 + (n && /style=/.test(a2) === false ? ' style="border-left:6px solid ' + col + '"' : '') + a2 + tag; });
         } catch (e) { }
         return h;
@@ -14253,7 +14312,7 @@ async function initFb() {
     var el = $('ccLoginLine'); if (!el) return;
     if (!S.prof) { el.style.display = 'none'; return; }
     el.style.display = 'block'; window.__advMe = S.prof.name || S.prof.email || ''; window.__advRole = role(); window.__advUid = S.prof.id || ''; window.__advEmail = S.prof.email || ''; window.__advActor = { name: window.__advMe, role: window.__advRole, uid: window.__advUid, email: window.__advEmail }; window.__advPerms = (role() === 'user' && S.prof.perms) ? { create: !!S.prof.perms.create, date: !!S.prof.perms.date, edit: !!S.prof.perms.edit, del: !!S.prof.perms.del } : null;
-    var nameBtn = $('ccNameBtn'); if (nameBtn) { nameBtn.textContent = '✏ नाम: ' + (S.prof.name || 'नाम नहीं'); nameBtn.title = 'अपना नाम बदलें'; }
+    var nameBtn = $('ccNameBtn'); if (nameBtn) { nameBtn.textContent = '✏ ' + (String(S.prof.name || '').trim().toLowerCase().replace(/(^|[\s.])(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }) || 'नाम नहीं'); nameBtn.title = 'अपना नाम बदलें'; }
     var mergeToggle = $('ccOvMerge'); if (mergeToggle && mergeToggle.parentNode) mergeToggle.parentNode.style.display = 'none';
     var pub = ''; try { pub = (localStorage.getItem('advCloudPubAt') || '').split(', ').pop(); } catch (e) { }
     var t = $('ccLoginTxt'); if (t) t.textContent = '☁ ' + titleRole() + ' · ' + (S.prof.email || '') + (S.prevLogin ? ' · Last login: ' + S.prevLogin : '') + (S.syncErr ? ' · ⚠ सिंक: ' + S.syncErr : (pub ? ' · ✓ सर्वर पर आख़िरी अपडेट: ' + pub : '')) + tsStatus();
@@ -14672,7 +14731,7 @@ async function initFb() {
     var isM = role() === 'master', isA = role() === 'admin';
     if (!S.listAt) { setTimeout(function () { fetchList().catch(function (e) { toast(errText(e)); }); }, 0); return '<div class="cc-box">Loading team data…</div>'; }
     var countText = function (a) { return a.caseCount == null ? 'डेटा संख्या सर्वर से नहीं मिली' : 'कुल केस / डेटा: ' + a.caseCount; };
-    var actions = function(a, team){ return '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px"><button class="cc-b sm" onclick="advCloud.data(\''+String(a.id).replace(/'/g,'')+'\')">डेटा खोलें</button><button class="cc-b sm gray" onclick="advCloud.teamExport(\''+String(a.id).replace(/'/g,'')+'\','+(team?'true':'false')+',\'print\')">🖨 Print</button><button class="cc-b sm gray" onclick="advCloud.teamExport(\''+String(a.id).replace(/'/g,'')+'\','+(team?'true':'false')+',\'json\')">⬇ Backup</button></div>'; };
+    var actions = function(a, team){ return '<div style="display:flex;gap:4px;flex-wrap:nowrap;margin-top:7px" class="ccAct"><button class="cc-b sm" onclick="advCloud.data(\''+String(a.id).replace(/'/g,'')+'\')">डेटा खोलें</button><button class="cc-b sm gray" onclick="advCloud.teamExport(\''+String(a.id).replace(/'/g,'')+'\','+(team?'true':'false')+',\'print\')">🖨 Print</button><button class="cc-b sm gray" onclick="advCloud.teamExport(\''+String(a.id).replace(/'/g,'')+'\','+(team?'true':'false')+',\'json\')">⬇ Backup</button></div>'; };
     var row = function (a, roleText, indent, team) { return '<div class="cc-box" style="margin:' + (indent ? '5px 0 5px 18px' : '7px 0') + ';padding:10px 12px"><div style="display:flex;flex-direction:column;align-items:stretch"><div style="min-width:0"><b>' + esc(a.name || a.email || 'नाम उपलब्ध नहीं') + '</b> <span class="cc-muted">(' + roleText + ')</span><div class="cc-muted" style="overflow-wrap:anywhere">' + esc(a.email || '') + '</div><div style="font-size:12px;color:#137547;font-weight:800">' + countText(a) + '</div></div>' + actions(a,team) + '</div></div>'; };
     var sortName = function(a,b){ return (a.name || a.email || '').localeCompare(b.name || b.email || ''); };
     var usersOf = function (parentId) { return S.list.filter(function (x) { return x.role === 'user' && x.parentId === parentId; }).sort(sortName); };
@@ -16137,7 +16196,7 @@ body.chat-sidebar-open{overflow:hidden}
     document.querySelectorAll('button').forEach(function(bt){if(bt.dataset.sy||bt.textContent.trim()!=='\uD83D\uDD0D \u0938\u093F\u0902\u0915 \u091C\u093E\u0901\u091A')return;bt.dataset.sy='1';bt.style.cssText+=';padding:3px 12px!important;font:800 12px system-ui!important;background:rgba(253,230,138,.16)!important;color:#fde68a!important;box-shadow:none!important;border:1px solid rgba(253,230,138,.45)!important'})
     if(window.ADV_BUILD!=='master'){['pcMob','pcMail','pcMin'].forEach(function(id){var e=document.getElementById(id);if(!e)return;e.style.display='none';var l=e.previousElementSibling;if(l&&l.tagName==='LABEL')l.style.display='none'});['pcCs','pcCw','pcCm'].forEach(function(id){var e=document.getElementById(id);if(!e)return;var l=e.closest('label')||e.parentNode;l.style.display='none'});document.querySelectorAll('#pinCard *').forEach(function(n){if(n.children.length===0&&/^\s*Forgot PIN/.test(n.textContent))n.style.display='none'})}
     document.body.classList.remove('nav-movable-off');
-    Object.keys(ORD).forEach(function(id){var e=document.getElementById(id);if(!e)return;if(e.tagName==='INPUT'&&e.parentNode)e=e.parentNode;e.style.order=ORD[id];});
+    
     var d=document.getElementById('floatAiSec');
     if(d&&!d.querySelector('#floatLiteShow')){
       var box=d.querySelector('.actions'),sv=d.querySelector('#floatAiSave');
@@ -16276,10 +16335,12 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
         var hid = !!c.h[x.k], col = c.c[x.k] || '#6366f1';
         h += '<div class="ccMgrRow" data-k="' + esc(x.k) + '" style="' + (hid ? 'opacity:.45' : '') + '"><b>' + esc(labelOf(x.e)) + '</b><button data-a="up"' + (i === 0 ? ' disabled' : '') + '>▲</button><button data-a="dn"' + (i === s.length - 1 ? ' disabled' : '') + '>▼</button><input type="color" data-a="col" value="' + col + '"><button data-a="hide">' + (hid ? '🙈' : '👁') + '</button></div>';
       });
+      h += '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;font-weight:700"><input type="checkbox" id="mgMenuBtn"' + (lsGet('advMenuBtnShow', '0') === '1' ? ' checked' : '') + '> ☰ मेन्यू बटन दिखाएँ (डिफ़ॉल्ट बंद — फ़ोटो दबाने से भी मेन्यू खुलता है)</label>';
       h += '<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;font-weight:700"><input type="checkbox" id="mgFab"' + (lsGet('advFabExtra', '0') === '1' ? ' checked' : '') + '> बाकी floating बटन दिखाएँ (🎨 थीम, ↕ ऊपर/नीचे) — डिफ़ॉल्ट बंद</label>';
       h += '<div style="display:flex;gap:8px;margin-top:10px"><button id="mgReset" style="flex:1;border:0;border-radius:10px;background:#fee2e2;color:#991b1b;padding:10px;font:800 13px system-ui">↺ सब रीसेट</button></div>';
       box.innerHTML = h;
       $('mgDone').onclick = function () { o.remove(); };
+      $('mgMenuBtn').onchange = function () { lsSet('advMenuBtnShow', this.checked ? '1' : '0'); document.documentElement.classList.toggle('adv-menubtn-on', this.checked); };
       $('mgFab').onchange = function () { lsSet('advFabExtra', this.checked ? '1' : '0'); fabExtra(this.checked); };
       $('mgReset').onclick = function () { setCfg({ o: [], h: {}, c: {} }); lsSet('advHdrMenuBg_' + build(), ''); applyCfg(); draw(); };
       [].forEach.call(box.querySelectorAll('#mgTheme button'), function (b) { b.onclick = function () { lsSet('advHdrMenuBg_' + build(), b.dataset.t); applyCfg(); }; });
@@ -16315,10 +16376,13 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
   }
   function waLink(url, title) { try { location.href = 'whatsapp://send?text=' + encodeURIComponent(title + '\n' + url); } catch (e) { fallbackCopy(url); } }
   function linkRowsHtml(which) {
-    var L = getLinks();
-    return which.map(function (k) { return '<div class="ccLnkRow" data-k="' + k + '" style="border:1px solid #cbd5e1;border-radius:12px;padding:9px;margin-top:8px;background:#fff"><div style="font-weight:800;font-size:13px">' + NAMES[k] + ' ऐप</div><div style="font-size:11px;color:#64748b;overflow-wrap:anywhere;margin:3px 0 6px">' + esc(L[k]) + '</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-a="sh">📤 शेयर</button><button type="button" data-a="cp">📋 कॉपी</button><button type="button" data-a="wa">💬 WhatsApp</button></div></div>'; }).join('');
+    var L = getLinks(), sel = '';
+    if (which.length > 1) sel = '<select class="ccLnkSel" style="width:100%;box-sizing:border-box;margin-top:8px;padding:11px 12px;border:1.5px solid #94a3b8;border-radius:11px;font:700 14px system-ui;background:#fff;color:#0f172a">' + which.map(function (k) { return '<option value="' + k + '">' + NAMES[k] + ' ऐप</option>'; }).join('') + '</select>';
+    return sel + which.map(function (k, ix) { return '<div class="ccLnkRow" data-k="' + k + '" style="border:1px solid #cbd5e1;border-radius:12px;padding:9px;margin-top:8px;background:#fff;' + (ix ? 'display:none' : '') + '"><div style="font-weight:800;font-size:13px">' + NAMES[k] + ' ऐप</div><div style="font-size:11px;color:#64748b;overflow-wrap:anywhere;margin:3px 0 6px">' + esc(L[k]) + '</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-a="sh">📤 शेयर</button><button type="button" data-a="cp">📋 कॉपी</button><button type="button" data-a="wa">💬 WhatsApp</button></div></div>'; }).join('');
   }
   function bindLinkRows(root) {
+    var sl = root.querySelector('.ccLnkSel');
+    if (sl) sl.onchange = function () { [].forEach.call(root.querySelectorAll('.ccLnkRow'), function (r) { r.style.display = r.dataset.k === sl.value ? '' : 'none'; }); };
     [].forEach.call(root.querySelectorAll('.ccLnkRow'), function (row) {
       [].forEach.call(row.querySelectorAll('button'), function (b) {
         b.style.cssText = 'border:0;border-radius:9px;background:#e0e7ff;color:#1e1b4b;padding:7px 11px;font:800 12px system-ui;margin:0;width:auto';
@@ -16395,7 +16459,7 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
         var gb = [].slice.call(document.querySelectorAll('button.ghost')).filter(function (x) { return /Sign in with Google/.test(x.textContent); })[0];
         if (gb) {
           var box = document.createElement('div'); box.id = 'ccLinkBox'; box.style.cssText = 'margin-top:10px;padding:10px;border:1px dashed #94a3b8;border-radius:12px;background:#f8fafc;color:#0f172a;text-align:left';
-          box.innerHTML = '<div style="font-weight:800;font-size:13px">🔗 ऐप लिंक शेयर</div><div style="font-size:12px;color:#64748b;margin-top:2px">इंटरनेट न होने पर भी चलता है।</div>' + linkRowsHtml(whichLinks()) + (build() === 'master' ? '<button type="button" id="ccLnkEdit" style="margin-top:8px;border:0;border-radius:9px;background:#d9a441;color:#1b1405;padding:8px 12px;font:800 12px system-ui;width:auto">✏ लिंक बदलें</button>' : '');
+          box.innerHTML = '<button type="button" id="ccLnkTgl" style="width:100%;display:flex;align-items:center;justify-content:space-between;border:0;background:transparent;padding:2px 0;font:800 14px system-ui;color:#0f172a;text-align:left"><span>🔗 ऐप लिंक शेयर</span><span id="ccLnkArr">▾</span></button><div id="ccLnkBody" style="display:none"><div style="font-size:12px;color:#64748b;margin-top:2px">इंटरनेट न होने पर भी चलता है।</div>' + linkRowsHtml(whichLinks()) + (build() === 'master' ? '<button type="button" id="ccLnkEdit" style="margin-top:8px;border:0;border-radius:9px;background:#d9a441;color:#1b1405;padding:8px 12px;font:800 12px system-ui;width:auto">✏ लिंक बदलें</button>' : '') + '</div>'; box.querySelector('#ccLnkTgl').onclick = function () { var bd = box.querySelector('#ccLnkBody'), op = bd.style.display === 'none'; bd.style.display = op ? 'block' : 'none'; box.querySelector('#ccLnkArr').textContent = op ? '▴' : '▾'; };
           var anchor = $('ccInstBox') || gb; anchor.parentNode.insertBefore(box, anchor.nextSibling); bindLinkRows(box); var ed = $('ccLnkEdit'); if (ed) ed.onclick = openEditLinks;
         }
       } else { var ib = $('ccInstBox'), lb = $('ccLinkBox'); if (ib && lb.previousSibling !== ib && ib.parentNode === lb.parentNode) ib.parentNode.insertBefore(lb, ib.nextSibling); }
