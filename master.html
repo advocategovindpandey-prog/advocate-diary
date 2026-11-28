@@ -9499,7 +9499,7 @@ function partyText(c){
 }
 function inScope(c){
   if(c.inactive||c.disposed||!c.nextDate)return false;
-  var sel=selAdv();if(!sel.length)return false;
+  var sel=selAdv();if(!sel.length)return true; /* कोई Advocate टिक नहीं = सभी Advocate के केस */
   try{if(!caseAdvIds(c).some(function(i){return sel.indexOf(i)>=0}))return false}catch(e){return false}
   return true;
 }
@@ -9574,7 +9574,7 @@ async function schedule(opts){
     });
     if(arr.length)await ln.schedule({notifications:arr});
     localStorage.setItem('advPushIds',JSON.stringify(ids));
-    if(!selAdv().length)setStatus('⚠️ कोई Advocate नहीं चुना — Settings > Notification Alerts में Advocate चुनें।',true);
+    if(!selAdv().length)setStatus('✅ '+arr.length+' notification schedule हो गए — कोई Advocate टिक नहीं है, इसलिए सभी Advocate के केस शामिल हैं।');
     else setStatus('✅ '+arr.length+' notification schedule हो गए (Auto) — App बंद होने पर भी Lock-screen पर आएँगे।');
     return true;
   }catch(e){setStatus('❌ Schedule नहीं हुआ: '+(e&&e.message||e),true);return false}
@@ -13739,6 +13739,7 @@ async function initFb() {
     if (!EDL.pinned) EDL.hideT = setTimeout(edHide, 5000);
   }
   function edNotify(d, n) {
+    return; /* 'Advocate Diary' नाम की Notification हमेशा के लिए बंद */
     var t = 'Advocate Diary', body = (d.byName || 'User') + ' ने केस में बदलाव भेजा है' + (n > 1 ? ' (+' + (n - 1) + ' और)' : '');
     try { if (window.Notification && Notification.permission === 'granted') new __advNoNotif(t, { body: body }); } catch (e) { }
     try {
@@ -14265,6 +14266,17 @@ async function initFb() {
 
 
   /* ---------- Sync check: shows exactly what is on the phone vs the server ---------- */
+  function infoRows() {
+    var pub = ''; try { pub = (localStorage.getItem('advCloudPubAt') || '').split(', ').pop(); } catch (e) { }
+    var row = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding:6px 0"><span style="flex:0 0 auto">' + a + '</span><b style="text-align:right;overflow-wrap:anywhere">' + b + '</b></div>'; };
+    var h = '';
+    if (S.prof && S.prof.email) h += row('ईमेल', esc(S.prof.email));
+    if (S.prevLogin) h += row('Last login', esc(S.prevLogin));
+    if (S.syncErr) h += row('सिंक', '<span style="color:#b91c1c">⚠ ' + esc(String(S.syncErr)) + '</span>');
+    else if (pub) h += row('सर्वर पर आख़िरी अपडेट', esc(pub));
+    if (TS && TS.lastPushAt) h += row('अंतिम सेव', esc(new Date(TS.lastPushAt).toLocaleTimeString()));
+    return h;
+  }
   async function syncCheck() {
     if (!S.prof) return; var F = S.fb, rows = [], stored = [];
     try { stored = JSON.parse(localStorage.getItem('advDiaryCases') || '[]'); } catch (e) { }
@@ -14279,12 +14291,12 @@ async function initFb() {
     var validRow = '<div style="border-bottom:1px solid #e2e8f0;padding:6px 0">' + (exOk && stOk ? '✔ खाता चालू' + (exMs ? ' · वैधता ' + fmt(exMs) + ' तक' : '') : '<b style="color:#b91c1c">⚠ खाता बंद या वैधता ख़त्म (' + esc(String(S.prof.status || '')) + (exMs ? ' · ' + fmt(exMs) : '') + ') — इस वजह से सर्वर पढ़ना-लिखना रुका रहता है। Master से वैधता बढ़वाइए।</b>') + '</div>';
     var line = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding:6px 0"><span>' + a + '</span><b>' + b + '</b></div>'; };
     modalBox('ccSync', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔍 सिंक जाँच</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSync\').remove()">✕</button></div>' +
-      line('खाता', esc(role() + ' · ' + (S.prof.name || S.prof.email))) + validRow + line('टीम', esc(TS.id || '—')) + line('सर्वर से पढ़ना', rd) + line('सर्वर पर लिखना', wr) +
+      line('खाता', esc(role() + ' · ' + (S.prof.name || S.prof.email))) + infoRows() + validRow + line('टीम', esc(TS.id || '—')) + line('सर्वर से पढ़ना', rd) + line('सर्वर पर लिखना', wr) +
       line('इस फ़ोन में मेरे केस', own.length) + line('खाली केस (नाम नहीं)', blankOwnIds().length) + line('सर्वर पर मेरे केस', mine.length) + line('दोनों में एक जैसे', same) + line('फ़ोन नया — सर्वर पर भेजना बाकी', pend + lNew) + line('सर्वर नया — फ़ोन पुराना', sNew) +
       '<div style="font-size:12px;color:#64748b;margin:8px 0">"लिखना ❌" दिखे तो Rules publish नहीं हुए हैं। "फ़ोन नया" की संख्या बनी रहे तो नीचे वाला पहला बटन दबाइए।</div>' +
       '<button style="width:100%;margin-top:6px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#137547;color:#fff" onclick="advCloud.syncPush()">⬆ फ़ोन का डेटा अभी सर्वर पर भेजो</button>' +
       '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#142b4a;color:#fff" onclick="advCloud.syncPull()">⬇ सर्वर का डेटा अभी फ़ोन में लो</button>' +
-      '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#7f1d1d;color:#fff" onclick="advCloud.cleanBlank()">🧹 खाली केस हटाओ (फ़ोन से)</button>' + (role() === 'master' ? '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#7c3aed;color:#fff" onclick="window.open(\'server.html\',\'_blank\')">🗄 सर्वर कंसोल खोलो (सीधे सर्वर पर केस हटाओ)</button><button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#0e7490;color:#fff" onclick="advCloud.pushRefresh()">📲 सभी यूज़र/एडमिन ऐप (APK) अपडेट करवाओ</button>' : ''));
+      '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#7f1d1d;color:#fff" onclick="advCloud.cleanBlank()">🧹 खाली केस हटाओ (फ़ोन से)</button>' + (role() === 'master' ? '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#7c3aed;color:#fff" onclick="window.open(\'server.html\',\'_blank\')">🗄 सर्वर कंसोल खोलो (सीधे सर्वर पर केस हटाओ)</button><button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#0e7490;color:#fff" onclick="advCloud.pushRefresh()">📲 सभी यूज़र/एडमिन ऐप (APK) अपडेट करवाओ</button>' : '') + '<div style="text-align:right;margin-top:12px"><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSync\').remove()">✕</button></div>');
   }
   async function syncPush() { TS.pushed = {}; TS.force = 1; try { await teamPush(); } finally { TS.force = 0; } toast(S.tsErr ? '❌ ' + S.tsErr : '⬆ फ़ोन का डेटा सर्वर पर भेज दिया'); var m = document.getElementById('ccSync'); if (m) m.remove(); }
   function syncPull() {
@@ -14550,8 +14562,8 @@ async function initFb() {
   function lineUpdate() {
     var el = $('ccLoginLine'); if (!el) return;
     if (!S.prof) { el.style.display = 'none'; return; }
-    el.style.display = 'block'; window.__advMe = S.prof.name || S.prof.email || ''; window.__advRole = role(); window.__advUid = S.prof.id || ''; window.__advEmail = S.prof.email || ''; window.__advActor = { name: window.__advMe, role: window.__advRole, uid: window.__advUid, email: window.__advEmail }; window.__advPerms = (role() === 'user' && S.prof.perms) ? { create: !!S.prof.perms.create, date: !!S.prof.perms.date, edit: !!S.prof.perms.edit, del: !!S.prof.perms.del } : null;
-    var nameBtn = $('ccNameBtn'); if (nameBtn) { nameBtn.textContent = '✏ ' + (String(S.prof.name || '').trim().toLowerCase().replace(/(^|[\s.])(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }) || 'नाम नहीं'); nameBtn.title = 'अपना नाम बदलें'; }
+    el.style.display = 'flex'; window.__advMe = S.prof.name || S.prof.email || ''; window.__advRole = role(); window.__advUid = S.prof.id || ''; window.__advEmail = S.prof.email || ''; window.__advActor = { name: window.__advMe, role: window.__advRole, uid: window.__advUid, email: window.__advEmail }; window.__advPerms = (role() === 'user' && S.prof.perms) ? { create: !!S.prof.perms.create, date: !!S.prof.perms.date, edit: !!S.prof.perms.edit, del: !!S.prof.perms.del } : null;
+    var nameBtn = $('ccNameBtn'); if (nameBtn) { nameBtn.textContent = '✏ ' + (String(S.prof.name || '').trim().toLowerCase().replace(/(^|[\s.])(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }) || 'नाम नहीं'); nameBtn.title = 'अपना नाम बदलें'; try { var _t = nameBtn.textContent.replace(/^✏\s*/, ''), _i = _t.split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase(); nameBtn.innerHTML = '<span class="ccAv">' + esc(_i) + '</span>✏ ' + esc(_t); } catch (e) { } }
     var mergeToggle = $('ccOvMerge'); if (mergeToggle && mergeToggle.parentNode) mergeToggle.parentNode.style.display = 'none';
     var pub = ''; try { pub = (localStorage.getItem('advCloudPubAt') || '').split(', ').pop(); } catch (e) { }
     var t = $('ccLoginTxt'); if (t) t.textContent = '☁ ' + titleRole() + ' · ' + (S.prof.email || '') + (S.prevLogin ? ' · Last login: ' + S.prevLogin : '') + (S.syncErr ? ' · ⚠ सिंक: ' + S.syncErr : (pub ? ' · ✓ सर्वर पर आख़िरी अपडेट: ' + pub : '')) + tsStatus();
@@ -16588,7 +16600,7 @@ setTimeout(function(){var d=Math.abs(first.getBoundingClientRect().top-off);if(d
       var el;
       if (e.tagName === 'LABEL') {
         var cb = e.querySelector('input[type=checkbox]'); if (!cb) return;
-        el = document.createElement('label'); el.style.cssText = base + 'grid-column:1/-1;background:#fdf3dc;color:#0f2a4a;border:1px solid #f0dfb5;cursor:pointer';
+        el = document.createElement('label'); el.style.cssText = base + 'grid-column:span 1;background:#fdf3dc;color:#0f2a4a;border:1px solid #f0dfb5;cursor:pointer';
         var ni = document.createElement('input'); ni.type = 'checkbox'; ni.checked = cb.checked; ni.style.cssText = 'width:20px;height:20px;flex:0 0 auto;accent-color:#d9a441;margin:0';
         ni.onchange = function () { cb.click(); ni.checked = cb.checked; };
         el.appendChild(ni); el.appendChild(document.createTextNode(t));
@@ -16598,6 +16610,7 @@ setTimeout(function(){var d=Math.abs(first.getBoundingClientRect().top-off);if(d
       } else return;
       pan.appendChild(el);
     });
+    { var kids = [].slice.call(pan.children).slice(1); kids.forEach(function (k) { k.style.gridColumn = 'span 1'; }); if (kids.length % 2 === 1) kids[kids.length - 1].style.gridColumn = '1/-1'; }
     document.body.appendChild(pan);
   }
   function toggleMenu(a) { if ($('ccMenuPanel')) closeMenu(); else openMenu(a); }
@@ -16765,6 +16778,15 @@ setTimeout(function(){var d=Math.abs(first.getBoundingClientRect().top-off);if(d
 })();
 
 </script>
+
+<style id="adv-header-compact-20261129">
+#ccLoginTxt{display:none!important}
+#ccLoginLine{align-items:center;gap:8px;flex-wrap:wrap}
+#ccNameWrap{order:-1;margin-top:0!important;gap:6px!important}
+#ccNameBtn{background:linear-gradient(135deg,#fff8e6,#f1d995)!important;color:#142b4a!important;border:1.5px solid #d9a441!important;border-radius:12px!important;padding:7px 14px!important;font:800 14px/1.2 system-ui,"Noto Sans Devanagari",sans-serif!important;max-width:200px!important;box-shadow:0 2px 8px rgba(0,0,0,.28)!important}
+#ccLoginLine>button{padding:7px 12px!important;font:800 12px system-ui,"Noto Sans Devanagari",sans-serif!important;border-radius:10px!important;border:1px solid rgba(217,164,65,.75)!important;background:#1e3a5f!important;color:#ffe08a!important;margin-left:0!important}
+#ccNameBtn .ccAv{display:inline-block;width:26px;height:26px;line-height:26px;border-radius:50%;background:#142b4a;color:#ffe08a;font:800 11px/26px system-ui,sans-serif;text-align:center;margin-right:8px;vertical-align:middle}
+</style>
 
 <style id="adv-menu-calm-20261129">
 html body #ccLoginOpts.ccMenuOpen{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;align-content:start!important;overflow-y:auto!important;overscroll-behavior:contain}
