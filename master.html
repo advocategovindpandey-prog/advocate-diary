@@ -13214,7 +13214,7 @@ function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)
       'auth/invalid-credential': 'Incorrect email or password. अगर आप पहली बार आए हैं तो नीचे "New Registration" से पहले रजिस्ट्रेशन करें।', 'auth/wrong-password': 'Incorrect password. पहली बार आए हैं तो नीचे "New Registration" से रजिस्ट्रेशन करें।', 'auth/user-not-found': 'This email is not registered — नीचे "New Registration" से रजिस्ट्रेशन करें।',
       'auth/invalid-email': 'Invalid email address', 'auth/too-many-requests': 'Too many attempts — please try again later', 'auth/network-request-failed': 'No internet connection',
       'auth/email-already-in-use': 'This email is already registered', 'auth/weak-password': 'Password must be at least 6 characters', 'auth/popup-closed-by-user': 'Google sign-in is disabled',
-      'permission-denied': 'Not permitted (account paused or expired, or limit reached)' + (window.__advDeniedPath ? ' — ' + window.__advDeniedPath : ''), 'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'Invalid apiKey', 'auth/operation-not-allowed': 'यह sign-in तरीका Firebase में चालू नहीं है (Firebase Console → Authentication → Sign-in method → Email/Password चालू करें)।', 'auth/unauthorized-continue-uri': 'Verification link का पता Firebase में Authorized domain नहीं है।', 'auth/missing-email': 'Email लिखें'
+      'permission-denied': 'Not permitted (account paused or expired, or limit reached)', 'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'Invalid apiKey', 'auth/operation-not-allowed': 'यह sign-in तरीका Firebase में चालू नहीं है (Firebase Console → Authentication → Sign-in method → Email/Password चालू करें)।', 'auth/unauthorized-continue-uri': 'Verification link का पता Firebase में Authorized domain नहीं है।', 'auth/missing-email': 'Email लिखें'
     };
     return map[c] || (e && e.message) || String(e);
   }
@@ -13244,7 +13244,7 @@ async function initFb() {
     var cfg = cfgGet(); if (!cfg) return false;
     var base = 'https://www.gstatic.com/firebasejs/' + FB_VER + '/';
     var m = await tmo(Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]), 20, 'Firebase library failed to load (internet or blocked). Open the file from an https link in Chrome.');
-    S.fb = Object.assign({}, m[0], m[1], m[2]); ['setDoc', 'updateDoc', 'deleteDoc'].forEach(function (nm) { var o0 = S.fb[nm]; if (typeof o0 !== 'function') return; S.fb[nm] = function (r) { var p = ''; try { p = (r && r.path) || ''; } catch (e) { } var pr = o0.apply(this, arguments); try { pr.catch(function (e) { if (e && e.code === 'permission-denied') window.__advDeniedPath = nm + ' → ' + p; }); } catch (e) { } return pr; }; });
+    S.fb = Object.assign({}, m[0], m[1], m[2]);
     S.app = S.fb.initializeApp(cfg); S.auth = S.fb.getAuth(S.app); S.db = S.fb.initializeFirestore ? S.fb.initializeFirestore(S.app, { experimentalAutoDetectLongPolling: true }) : S.fb.getFirestore(S.app); S.cfg = cfg;
     try { S.auth.languageCode = 'hi'; } catch (e) { }
     return true;
@@ -13766,16 +13766,9 @@ async function initFb() {
     return inGroup(uid);
   }
 
-  function permFilter(ch) {
-    if (role() !== 'user' || !S.prof || !S.prof.perms) return ch;
-    var pp = S.prof.perms;
-    if (pp.edit) return ch;
-    var ok = pp.date ? ['nextDate', 'time', 'notes'] : [];
-    var o = {};
-    Object.keys(ch).forEach(function (k) {
-      if (k === 'caseNo' || ok.indexOf(k) > -1) o[k] = ch[k];
-    });
-    return o;
+  function permFilter(ch) { return ch;
+    if (role() !== 'user' || !S.prof || !S.prof.perms) return ch; var pp = S.prof.perms; if (pp.edit) return ch;
+    var ok = pp.date ? ['nextDate', 'time', 'notes'] : [], o = {}; Object.keys(ch).forEach(function (k) { if (k === 'caseNo' || ok.indexOf(k) > -1) o[k] = ch[k]; }); return o;
   }
   function ovDiffNow() {
     try {
@@ -13826,7 +13819,7 @@ async function initFb() {
   /* ---------- Accept / Reject / Undo for edits sent by users ---------- */
   var EDL = { q: [], undo: [], first: true };
   try { EDL.undo = JSON.parse(localStorage.getItem('advEditUndo') || '[]'); } catch (e) { }
-  var ED_LAB = { caseNo: 'केस नं.', type: 'प्रकार', court: 'कोर्ट', vadiName: 'वादी', prativadiName: 'प्रतिवादी', caseDate: 'दाखिल तिथि', nextDate: 'अगली तारीख़', time: 'कोर्ट रूम', vadiMobile: 'मोबाइल', notes: 'नोट' };
+  var ED_LAB = { caseNo: 'केस नं.', type: 'प्रकार', court: 'कोर्ट', vadiName: 'वादी', prativadiName: 'प्रतिवादी', caseDate: 'दाखिल तिथि', nextDate: 'अगली तारीख़', time: 'समय', vadiMobile: 'मोबाइल', notes: 'नोट' };
   function edSaveUndo() { try { EDL.undo = EDL.undo.slice(-15); localStorage.setItem('advEditUndo', JSON.stringify(EDL.undo)); } catch (e) { } }
   function edFindOld(d) {
     var c = d.case || {}, item = null;
@@ -14018,7 +14011,7 @@ async function initFb() {
 
   /* ---------- Colors, History, Updates tab ---------- */
   var PAL = ['#2563eb', '#16a34a', '#d97706', '#9333ea', '#dc2626', '#0891b2', '#be185d', '#65a30d', '#7c3aed', '#ea580c'];
-  var HLAB = { caseNo: 'केस नं.', type: 'प्रकार', court: 'कोर्ट', vadiName: 'वादी', prativadiName: 'प्रतिवादी', caseDate: 'दाखिल तिथि', nextDate: 'अगली तारीख़', time: 'कोर्ट रूम', vadiMobile: 'मोबाइल', notes: 'नोट', 'new': 'नया केस' };
+  var HLAB = { caseNo: 'केस नं.', type: 'प्रकार', court: 'कोर्ट', vadiName: 'वादी', prativadiName: 'प्रतिवादी', caseDate: 'दाखिल तिथि', nextDate: 'अगली तारीख़', time: 'समय', vadiMobile: 'मोबाइल', notes: 'नोट', 'new': 'नया केस' };
   function colorOn() { try { return localStorage.getItem('advColorOn') !== '0'; } catch (e) { return true; } }
   function userColors() { try { return JSON.parse(localStorage.getItem('advUserColors') || '{}'); } catch (e) { return {}; } }
   function ucolor(n) { if (!n) return '#7a5a00'; var m = userColors(); if (m[n]) return m[n]; var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return PAL[h % PAL.length]; }
@@ -14181,7 +14174,6 @@ async function initFb() {
   /* what changed, shown as a popup until it is tapped */
   function chgDiff(a, b) { var out = []; ED_KEYS.forEach(function (k) { var o = String((a && a[k]) || ''), n = String((b && b[k]) || ''); if (o !== n && (o || n)) out.push({ f: k, o: o, n: n }); }); return out; }
   function chgPush(it) {
-    try { var _k = (it.caseNo || '') + '|' + (it.kind || '') + '|' + JSON.stringify(it.changes || []), _n = Date.now(); TS._cs = TS._cs || {}; if (TS._cs[_k] && _n - TS._cs[_k] < 60000) return; TS._cs[_k] = _n; } catch (e) { }
     TS.pop = TS.pop || []; TS.pop.unshift(it); TS.pop = TS.pop.slice(0, 8);
     clearTimeout(TS.popT); TS.popT = setTimeout(chgRender, 300);
   }
@@ -14192,7 +14184,7 @@ async function initFb() {
     var rows = L.map(function (it) {
       var tm = ''; try { var d = it.at && it.at.toDate ? it.at.toDate() : new Date(it.ts || Date.now()); tm = fdt(d); } catch (e) { }
       var head = '<b style="color:' + ucolor(it.by) + '">' + esc(it.by || 'User') + '</b> · ' + tm + ' — ' + (it.kind === 'del' ? '🗑 केस हटाया' : it.kind === 'new' ? '＋ नया केस' : '✏ बदलाव') + ' <b>' + esc(it.caseNo || '') + '</b> <span style="color:#64748b">(' + esc(it.names || '') + ')</span>';
-      var ch = (it.changes || []).map(function (c) { return '<div style="margin-left:10px">' + esc(HLAB[c.f] || c.f) + ': ' + ((it.noPrev && (c.f === 'nextDate' || c.f === 'caseDate')) ? '' : '<span style="color:#64748b;text-decoration:line-through;text-decoration-color:#64748b;text-decoration-thickness:1px">' + esc(dv(c.f, c.o) || '—') + '</span> → ') + '<span style="color:#15803d;font-weight:800">' + esc(dv(c.f, c.n) || '—') + '</span></div>'; }).join('');
+      var ch = (it.changes || []).map(function (c) { return '<div style="margin-left:10px">' + esc(HLAB[c.f] || c.f) + ': <span style="color:#64748b;text-decoration:line-through;text-decoration-color:#64748b;text-decoration-thickness:1px">' + esc(dv(c.f, c.o) || '—') + '</span> → <span style="color:#15803d;font-weight:800">' + esc(dv(c.f, c.n) || '—') + '</span></div>'; }).join('');
       return '<div style="padding:6px 0;border-bottom:1px solid #e2e8f0">' + head + ch + '</div>';
     }).join('');
     o.innerHTML = '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:14px">🔔 नए अपडेट (' + L.length + ')</b><button style="border:0;border-radius:8px;padding:6px 14px;font:800 13px system-ui;background:#142b4a;color:#fff" onclick="advCloud.chgOk()">ठीक है</button></div>' + rows;
@@ -14346,8 +14338,8 @@ async function initFb() {
   var TX = { offs: {}, docs: {} };
   function txChosen() { try { return JSON.parse(localStorage.getItem('advMasterTeams') || '[]'); } catch (e) { return []; } }
   function txApplyTeam(tid, snap) {
-    var owners = {}, docs = {}; var prevD = TX.docs[tid]; snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; if (x && x.cid && x.del !== true) (owners[x.owner] = owners[x.owner] || { name: x.ownerName || 'User', cases: [] }).cases.push(JSON.parse(x.c || '{}')); });
-    TX.docs[tid] = docs; try { if (window.__advGrpDiff) window.__advGrpDiff(tid, prevD, docs); } catch (e) { }
+    var owners = {}, docs = {}; snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; if (x && x.cid && x.del !== true) (owners[x.owner] = owners[x.owner] || { name: x.ownerName || 'User', cases: [] }).cases.push(JSON.parse(x.c || '{}')); });
+    TX.docs[tid] = docs;
     Object.keys(OV.srcs).forEach(function (u) { if (OV.srcs[u].tid === tid && !owners[u]) delete OV.srcs[u]; });
     Object.keys(owners).forEach(function (u) { var pv = OV.srcs[u]; OV.srcs[u] = { name: owners[u].name, cases: owners[u].cases, noLWW: pv && pv.noLWW, team: true, tid: tid }; });
     clearTimeout(TS.tmA); TS.tmA = setTimeout(function () { try { ovApply(); } catch (e) { } }, 80);
@@ -15343,7 +15335,7 @@ async function initFb() {
     pushRefresh: async function () { if (role() !== 'master') return; if (!confirm('सभी यूज़र/एडमिन ऐप अगली बार खुलते ही अपना पुराना cache हटाकर GitHub की नई फ़ाइल लोड करेंगे। जारी रखें?')) return; try { await S.fb.setDoc(ref('config/app'), { refreshAt: Date.now() }, { merge: true }); toast('📲 अपडेट का आदेश भेज दिया'); } catch (e) { toast(errText(e)); } },
 
     cleanBlank: function () { cleanBlank(); }, mdBlank: function () { mdList().forEach(function (x) { if (isBlankCase(x.c)) S._md.sel[x.id] = true; }); mdOpen(); },
-    chgOk: function () { TS.pop = []; chgRender(); }, chgPushExt: function (it) { chgPush(it); },
+    chgOk: function () { TS.pop = []; chgRender(); },
     syncCheck: function () { syncCheck(); }, syncPush: function () { syncPush(); }, syncPull: function () { syncPull(); },
     perms: function (id) { permsOpen(id); }, permsSave: function (id) { permsSave(id); },
     hist: function (id) { histOpen(id); }, histRevert: function (i) { histRevert(i); }, actor: function (i) { actorOpen(i); }, teamTog: function (id) { S._teamOpen = S._teamOpen || {}; S._teamOpen[id] = !S._teamOpen[id]; draw(); }, teamFilter: function (v) { S._teamFilter = v || 'all'; if (S._teamFilter !== 'all') { S._teamOpen = S._teamOpen || {}; if (S._teamFilter === 'master') S._teamOpen[S.prof.id] = true; else S._teamOpen[S._teamFilter] = true; } draw(); }, teamAll: function (on) { S._teamOpen = S._teamOpen || {}; if (role() === 'master') { S._teamOpen[S.prof.id] = !!on; (S.list || []).forEach(function(a){ if(a.role === 'admin') S._teamOpen[a.id] = !!on; }); } else if (role() === 'admin') S._teamOpen[S.prof.id] = !!on; draw(); },
@@ -15630,9 +15622,7 @@ async function initFb() {
     function gnOp(k, d) { var v = (GN.opts || {})[k]; return v === undefined ? d : v === true; }
     function gnDays() { var a = []; if (gnOp('d0', false)) a.push(0); if (gnOp('d1', false)) a.push(1); if (gnOp('d3', false)) a.push(3); return a; }
     function fdw(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v || '')); if (!m) return v || '—'; var d = new Date(v + 'T00:00:00'); return window.advDmonPlain(d) + ' (' + ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'][d.getDay()] + ')'; }
-    function body(c) { var adv = ''; try { adv = typeof caseAdvNames === 'function' ? caseAdvNames(c) : ''; } catch (e) { } var F = function (k) { return (GN.bodyF || {})[k] !== false }, T = function (h, e) { return GN.lang === 'en' ? e : h; }; var pn = (c.vadiName || c.prativadiName) ? (c.vadiName || '') + T(' बनाम ', ' vs ') + (c.prativadiName || '') : '', cn = F('caseNo') && c.caseNo ? String(c.caseNo) : '';
-      /* क्रम: 1 वादी बनाम प्रतिवादी (केस नंबर) · 2 केस प्रकार · 3 कोर्ट रूम · 4 वकील · 5 अगली तारीख (हरी, bold) · 6 नोट */
-      return [F('parties') && pn ? '⚖️ ' + pn + (cn ? ' (' + cn + ')' : '') : (cn ? '⚖️ ' + cn : ''), F('caseNo') && c.type ? '📁 ' + T('केस प्रकार: ', 'Case type: ') + c.type : '', F('court') && (c.court || c.time) ? '🏛️ ' + [c.court ? T('कोर्ट: ', 'Court: ') + c.court : '', c.time ? T('कोर्ट रूम: ', 'Court room: ') + c.time : ''].filter(Boolean).join(' · ') : '', F('advocate') && adv ? '👨‍⚖️ ' + T('वकील: ', 'Advocate: ') + adv : '', F('dates') && c.nextDate ? '📅 ' + T('अगली तारीख: ', 'Next date: ') + gnGreen(c.nextDate) : '', F('notes') && c.notes ? '📝 ' + T('नोट: ', 'Note: ') + c.notes : ''].filter(Boolean).join('\n'); }
+    function body(c) { var adv = ''; try { adv = typeof caseAdvNames === 'function' ? caseAdvNames(c) : ''; } catch (e) { } var F = function (k) { return (GN.bodyF || {})[k] !== false; }, T = function (h, e) { return GN.lang === 'en' ? e : h; }; return [F('caseNo') && c.caseNo ? '📁 ' + T('केस: ', 'Case: ') + c.caseNo + (c.type ? ' (' + c.type + ')' : '') : '', F('parties') && (c.vadiName || c.prativadiName) ? '👤 ' + (c.vadiName || '') + T(' बनाम ', ' vs ') + (c.prativadiName || '') : '', F('court') && c.court ? '🏛 ' + T('कोर्ट: ', 'Court: ') + c.court + (c.time ? ' · ' + T('कोर्ट रूम: ', 'Court room: ') + c.time : '') : '', F('advocate') && adv ? '⚖️ ' + T('वकील: ', 'Advocate: ') + adv : '', F('dates') && c.nextDate ? '📅 ' + T('अगली तारीख: ', 'Next date: ') + gnWd(c.nextDate) : '', F('notes') && c.notes ? '📝 ' + T('नोट: ', 'Note: ') + c.notes : ''].filter(Boolean).join('\n'); }
     async function gnSchedule() {
       if (GN.busy || !S.prof || !TS.id) return; GN.busy = true;
       try {
@@ -15648,32 +15638,13 @@ async function initFb() {
         if (arr.length) await ln.schedule({ notifications: arr }); lsSet('advGrpNotifIds', JSON.stringify(ids));
       } catch (e) { } finally { GN.busy = false; }
     }
-    async function gnAnnounce(list, nmX, ctlX) {
-      var sv = null; if (ctlX) { sv = { o: GN.opts, l: GN.lang, b: GN.bodyF, u: GN.users }; GN.opts = ctlX.opts || {}; GN.lang = ctlX.lang || 'hi'; GN.bodyF = ctlX.bodyF || {}; GN.users = ctlX.users || {}; }
-      try {
-        list = list.filter(function (n) { return gnEvOn(n); }); if (gnCtl().off || gnUserOff() || !list.length || (S.prof && S.prof.perms && S.prof.perms.notif === false)) return; var ln = getLNc(), nm = nmX || gname();
-        /* पॉपअप: बदला हुआ हिस्सा (पुरानी तारीख कटी, नई तारीख हरी) — Master / Admin / User सभी को */
-        try { var X = window.advCloud; if (X && X.chgPushExt) list.slice(0, 5).forEach(function (n) { var c = n.c || {}; X.chgPushExt({ kind: n.t === 'del' ? 'del' : n.t === 'new' ? 'new' : 'upd', by: n.by || '', ts: n.at, caseNo: c.caseNo || '', names: (c.vadiName || '—') + ' vs ' + (c.prativadiName || '—'), changes: n.changes || [], noPrev: (GN.bodyF || {}).prev === false }); }); } catch (e) { }
-        list.slice(0, 5).forEach(function (n) {
-          var t = gnTitle(n) + ' — ' + nm, b = gnBody(n);
-          if (ln) { ln.schedule({ notifications: [{ id: 960000 + Math.floor(Math.random() * 30000), title: t, body: b, largeBody: b, summaryText: nm, channelId: 'advdiary_group', schedule: { at: new Date(Date.now() + 1200), allowWhileIdle: true } }] }).catch(function () { }); }
-          else if (n.t !== 'upd') { try { if (window.Notification && Notification.permission === 'granted') { if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (r) { r.showNotification(t, { body: b, tag: 'adv-' + n.k }); }).catch(function () { }); } } catch (e) { } }
-        });
-      } finally { if (sv) { GN.opts = sv.o; GN.lang = sv.l; GN.bodyF = sv.b; GN.users = sv.u; } }
-    }
-    /* Master: चुनी हुई दूसरी टीमों (Admin/User ग्रुप) के बदलाव भी — पॉपअप + Notification */
-    window.__advGrpDiff = function (tid, prev, docs) {
-      try {
-        if (!prev || !S.prof || role() !== 'master') return; var me = S.prof.id, ch = [];
-        Object.keys(docs).forEach(function (k) { var x = docs[k], o = prev[k]; if (!x || !x.cid) return; if (o && o.h === x.h && o.del === x.del) return; if (x.byUid === me && x.del !== true) return; var c = {}, oc = {}; try { c = JSON.parse(x.c || '{}'); } catch (e) { } try { if (o) oc = JSON.parse(o.c || '{}'); } catch (e) { } var lh = (c.hist || []).slice(-1)[0] || {}; ch.push({ k: k + (x.h || ''), t: x.del === true ? 'del' : (o ? 'upd' : 'new'), c: c, by: lh.by || x.by || x.ownerName || '', byEmail: lh.byEmail || x.byEmail || '', at: lh.at || Date.now(), changes: o ? diffC(oc, c) : [] }); });
-        if (!ch.length) return; var a = acctById(tid); gnAnnounce(ch, (a && (a.name || a.email)) || 'Group', docs['__ctl_notify'] || {});
-      } catch (e) { }
-    };
-    function gnMo(k) { var v = (GN.mailOpts || {})[k]; return v === undefined ? true : v === true; }
-    function gnMailOn(n) {
-      if (n.t === 'del') return false; if (n.t === 'new') return gnMo('newc'); if (gnMo('upd')) return true;
-      var fs = (n.changes || []).map(function (x) { return x.f; });
-      return (gnMo('dt') && fs.some(function (f) { return f === 'nextDate' || f === 'caseDate' || f === 'time'; })) || (gnMo('pn') && fs.some(function (f) { return f === 'vadiName' || f === 'prativadiName'; })) || (gnMo('cn') && fs.some(function (f) { return f === 'caseNo' || f === 'court' || f === 'type'; }));
+    async function gnAnnounce(list) {
+      list = list.filter(function (n) { return gnEvOn(n); }); if (gnCtl().off || gnUserOff() || !list.length || (S.prof && S.prof.perms && S.prof.perms.notif === false)) return; var ln = getLNc(), nm = gname();
+      list.slice(0, 5).forEach(function (n) {
+        var t = gnTitle(n) + ' — ' + nm, b = gnBody(n);
+        if (ln) { ln.schedule({ notifications: [{ id: 960000 + Math.floor(Math.random() * 30000), title: t, body: b, largeBody: b, channelId: 'advdiary_group', schedule: { at: new Date(Date.now() + 1200), allowWhileIdle: true } }] }).catch(function () { }); }
+        else if (n.t !== 'upd') { try { if (window.Notification && Notification.permission === 'granted') { if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (r) { r.showNotification(t, { body: b, tag: 'adv-' + n.k }); }).catch(function () { }); } } catch (e) { } }
+      });
     }
     function gnWatch() {
       if (!S.fb || !S.prof || !TS.id || GN.w === TS.id) return; GN.w = TS.id;
@@ -15694,7 +15665,7 @@ async function initFb() {
         if (GN.sig === null) { GN.sig = sig; GN.prev = map; gnSchedule(); return; }
         if (sig === GN.sig) return;
         var ch = [], me = S.prof.id; Object.keys(map).forEach(function (k) { var x = map[k], o = GN.prev[k]; if (o && o.h === x.h && o.del === x.del) return; if (x.byUid === me && x.del !== true) return; var c = {}, oc = {}; try { c = JSON.parse(x.c || '{}'); } catch (e) { } try { if (o) oc = JSON.parse(o.c || '{}'); } catch (e) { } var lh = (c.hist || []).slice(-1)[0] || {}; ch.push({ k: k + (x.h || ''), t: x.del === true ? 'del' : (o ? 'upd' : 'new'), c: c, by: lh.by || x.by || x.ownerName || '', byEmail: lh.byEmail || x.byEmail || '', at: lh.at || Date.now(), changes: o ? diffC(oc, c) : [] }); });
-        GN.sig = sig; GN.prev = map; gnSchedule(); gnAnnounce(ch); if (ch.length && !(S.prof.perms && S.prof.perms.notif === false)) { topBanner('🔄 ' + (ch[0].by || 'ग्रुप के सदस्य') + ' ने केस ' + ((ch[0].c && ch[0].c.caseNo) || '') + (ch[0].t === 'new' ? ' जोड़ा' : ' अपडेट किया') + (ch.length > 1 ? ' (+' + (ch.length - 1) + ' और)' : '') + ' — डेटा अपडेट हो गया'); try { ovApply(); } catch (e) { } } if (GN.mail && (role() === 'master' || role() === 'admin') && !(S.prof.perms && S.prof.perms.nMail === false)) ch.filter(gnMailOn).slice(0, 1).forEach(mailAsk);
+        GN.sig = sig; GN.prev = map; gnSchedule(); gnAnnounce(ch); if (ch.length && !(S.prof.perms && S.prof.perms.notif === false)) { topBanner('🔄 ' + (ch[0].by || 'ग्रुप के सदस्य') + ' ने केस ' + ((ch[0].c && ch[0].c.caseNo) || '') + (ch[0].t === 'new' ? ' जोड़ा' : ' अपडेट किया') + (ch.length > 1 ? ' (+' + (ch.length - 1) + ' और)' : '') + ' — डेटा अपडेट हो गया'); try { ovApply(); } catch (e) { } } if (GN.mail && (role() === 'master' || role() === 'admin') && !(S.prof.perms && S.prof.perms.nMail === false)) ch.filter(function (n) { return n.t !== 'del' && ((GN.mailOpts || {})[n.t === 'new' ? 'newc' : 'upd'] !== false); }).slice(0, 1).forEach(mailAsk);
       } catch (e) { }
     }
     document.addEventListener('click', function f() { try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { } document.removeEventListener('click', f, true); }, true);
@@ -15741,10 +15712,10 @@ async function initFb() {
       var dt = document.createElement('details'); dt.style.cssText = 'margin-top:8px;border-top:1px dashed #cbd5e1;padding-top:6px'; dt.innerHTML = '<summary style="font-weight:800;font-size:13px;cursor:pointer">⚙ क्या-क्या जाए (टिक से चुनें)</summary>';
       function grp(title, field, list, defOn) {
         var w = document.createElement('div'); w.style.cssText = 'margin:6px 0'; w.innerHTML = '<div style="font-weight:700;font-size:12px;color:#0f2a4a;margin-bottom:2px">' + title + '</div>';
-        list.forEach(function (it) { var cur = (r.ctl[field] || {})[it[0]], on = cur === undefined ? ((field === 'opts' && it[0] === 'dt') ? true : defOn) : cur === true; var l = document.createElement('label'); l.style.cssText = 'display:flex;gap:8px;align-items:center;font-size:13px;padding:2px 0'; l.innerHTML = '<input type="checkbox"' + (on ? ' checked' : '') + '> ' + it[1]; l.firstChild.onchange = async function () { var o = {}, f = {}; o[it[0]] = l.firstChild.checked; f[field] = o; try { await S.fb.setDoc(ctlRef(r.g.id), f, { merge: true }); r.ctl[field] = Object.assign({}, r.ctl[field], o); toast('✔ सेव हुआ'); try { ntfNote(l.firstChild.checked, it[1], r, field); } catch (e2) { } } catch (e) { l.firstChild.checked = !l.firstChild.checked; toast(errText(e)); } }; w.appendChild(l); });
+        list.forEach(function (it) { var cur = (r.ctl[field] || {})[it[0]], on = cur === undefined ? defOn : cur === true; var l = document.createElement('label'); l.style.cssText = 'display:flex;gap:8px;align-items:center;font-size:13px;padding:2px 0'; l.innerHTML = '<input type="checkbox"' + (on ? ' checked' : '') + '> ' + it[1]; l.firstChild.onchange = async function () { var o = {}, f = {}; o[it[0]] = l.firstChild.checked; f[field] = o; try { await S.fb.setDoc(ctlRef(r.g.id), f, { merge: true }); r.ctl[field] = Object.assign({}, r.ctl[field], o); toast('✔ सेव हुआ'); try { ntfNote(l.firstChild.checked, it[1], r, field); } catch (e2) { } } catch (e) { l.firstChild.checked = !l.firstChild.checked; toast(errText(e)); } }; w.appendChild(l); });
         dt.appendChild(w);
       }
-      grp('🔔 Notification में जाएगा (डिफ़ॉल्ट बंद)', 'opts', OPT_N, false); grp('✉ Email में भी भेजना (ऊपर Email चालू हो तभी)', 'mailOpts', OPT_N, true); grp('📧 Email / JPG में कौन सी जानकारी रहे', 'mailF', OPT_M, true); grp('🔔 Notification में कौन सी जानकारी रहे', 'bodyF', OPT_M.slice(0, 6).concat([['prev', '📅 बदलाव में पिछली तारीख (कटी हुई) भी दिखे']]), true); langBox(dt, r); usersBox(dt, r);
+      grp('🔔 Notification में जाएगा (डिफ़ॉल्ट बंद)', 'opts', OPT_N, false); grp('✉ Email में भी भेजना (ऊपर Email चालू हो तभी)', 'mailOpts', OPT_N, true); grp('📧 Email / JPG में कौन सी जानकारी रहे', 'mailF', OPT_M, true); grp('🔔 Notification में कौन सी जानकारी रहे', 'bodyF', OPT_M.slice(0, 6), true); langBox(dt, r); usersBox(dt, r);
       return dt;
     }
     function dDays() { var v = parseInt(lsGet('advDustDays', '30'), 10); return v > 0 ? v : 30; }
@@ -15979,7 +15950,7 @@ async function initFb() {
     var AS = { busy: false, blank: {}, did: '' };
     function silentPull() {
       var me = S.prof.id, n = 0; window.__advSys = 1;
-      try { edOwn(function () { Object.keys(TS.docs).forEach(function (k) { var x = TS.docs[k]; if (!x || x.owner !== me || x.del !== false || !x.c || TS.pushed[x.cid] === x.h) return; var rc; try { rc = JSON.parse(x.c); } catch (e) { return; } var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(x.cid); }); if (i > -1) { /* फ़ोन में सेव न हुआ नया बदलाव हो और सर्वर उससे नया न हो तो पुराना सर्वर डेटा वापस न डालें */ try { var _lc = cases[i]; if (TS.pushed[x.cid] !== undefined && fnv(tsJs(_lc)) !== TS.pushed[x.cid] && !(tsAtMs(x) > tsLastAt(_lc))) return; } catch (e) { } cases[i] = Object.assign({}, cases[i], rc); } else { if (TS.pushed[x.cid] !== undefined) return; cases.push(rc); } TS.pushed[x.cid] = x.h; n++; }); }); } finally { window.__advSys = 0; }
+      try { edOwn(function () { Object.keys(TS.docs).forEach(function (k) { var x = TS.docs[k]; if (!x || x.owner !== me || x.del !== false || !x.c || TS.pushed[x.cid] === x.h) return; var rc; try { rc = JSON.parse(x.c); } catch (e) { return; } var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(x.cid); }); if (i > -1) cases[i] = Object.assign({}, cases[i], rc); else cases.push(rc); TS.pushed[x.cid] = x.h; n++; }); }); } finally { window.__advSys = 0; }
       if (n) tsSavePushed(); return n;
     }
     async function silentClean() {
@@ -16444,14 +16415,10 @@ async function initFb() {
       return (gnOp('dt', true) && fs.some(function (f) { return f === 'nextDate' || f === 'caseDate' || f === 'time'; })) || (gnOp('pn', false) && fs.some(function (f) { return f === 'vadiName' || f === 'prativadiName'; })) || (gnOp('cn', false) && fs.some(function (f) { return f === 'caseNo' || f === 'court' || f === 'type'; }));
     }
     function gnTitle(n) { return n.t === 'new' ? gnT('🆕 नया केस जुड़ा', '🆕 New case added') : n.t === 'del' ? gnT('🗑 केस हटाया गया', '🗑 Case deleted') : gnT('✏ केस अपडेट हुआ', '✏ Case updated'); }
-    function gnStrike(t) { return String(t).replace(/[0-9A-Za-z\-]/g, function (m) { return m + '\u0336'; }); }
-    function gnBold(t) { return String(t).replace(/[0-9A-Za-z]/g, function (ch) { var c = ch.charCodeAt(0); return String.fromCodePoint(c < 58 ? 0x1D7EC + c - 48 : c < 91 ? 0x1D5D4 + c - 65 : 0x1D5EE + c - 97); }); }
-    function gnGreen(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v || '')); if (!m) return '🟢 ' + (v || '—'); var d = new Date(v + 'T00:00:00'); return '🟢 ' + gnBold(window.advDmonPlain(d)) + ' (' + (gnEn() ? WD_EN : WD_HI)[d.getDay()] + ')'; }
     function gnBody(n) {
-      var lab = { nextDate: gnT('अगली तारीख', 'Next date'), caseDate: gnT('तारीख', 'Date'), vadiName: gnT('वादी', 'Plaintiff'), prativadiName: gnT('प्रतिवादी', 'Defendant'), caseNo: gnT('केस नंबर', 'Case no'), court: gnT('कोर्ट', 'Court'), type: gnT('प्रकार', 'Type'), time: gnT('कोर्ट रूम', 'Court room') }, top = [];
-      /* सबसे ऊपर: बदला हुआ हिस्सा — पुरानी तारीख कटी हुई, नई तारीख हरी + bold */
-      (n.changes || []).forEach(function (x) { var dt = (x.f === 'nextDate' || x.f === 'caseDate'); top.push(dt ? '📅 ' + (lab[x.f] || x.f) + ': ' + ((GN.bodyF || {}).prev === false ? '' : gnStrike(gnWd(x.o)) + ' → ') + gnGreen(x.n) : '✏ ' + (lab[x.f] || x.f) + ': ' + gnStrike(x.o || '—') + ' → ' + (x.n || '—')); });
-      var b = body(n.c); return top.length ? top.join('\n') + (b ? '\n' + b : '') : b;
+      var s = body(n.c), lab = { nextDate: gnT('अगली तारीख', 'Next date'), caseDate: gnT('तारीख', 'Date'), vadiName: gnT('वादी', 'Plaintiff'), prativadiName: gnT('प्रतिवादी', 'Defendant'), caseNo: gnT('केस नंबर', 'Case no'), court: gnT('कोर्ट', 'Court'), type: gnT('प्रकार', 'Type'), time: gnT('कोर्ट रूम', 'Court room') };
+      (n.changes || []).forEach(function (x) { var dt = (x.f === 'nextDate' || x.f === 'caseDate'); s += '\n' + (dt ? '📅 ' : '✏ ') + (lab[x.f] || x.f) + ': ' + (dt ? gnWd(x.o) : (x.o || '—')) + ' → ' + (dt ? gnWd(x.n) : (x.n || '—')); });
+      return s + (n.by ? '\n' + gnT('द्वारा: ', 'By: ') + n.by : '');
     }
     function langBox(dt, r) {
       var w = document.createElement('div'); w.style.cssText = 'margin:6px 0'; var cur = r.ctl.lang || 'hi';
@@ -16460,11 +16427,10 @@ async function initFb() {
       dt.appendChild(w);
     }
     function usersBox(dt, r) {
-      var us = (S.list || []).filter(function (x) { return x.role === 'user' && x.parentId === r.g.id; }), w = document.createElement('div'); w.style.cssText = 'margin:6px 0';
-      w.innerHTML = '<div style="font-weight:700;font-size:12px;color:#0f2a4a;margin-bottom:2px">👤 ये Notification किस-किस को जाएँ (टिक = मिलेंगे, टिक हटाया = बंद)</div>';
-      var all = [{ id: r.g.id, name: (r.g.id === S.prof.id ? '👑 मैं स्वयं (' : '🧑‍💼 ग्रुप हेड (') + (r.g.name || r.g.email) + ')' }]; if (S.prof.id !== r.g.id) all.push({ id: S.prof.id, name: '👑 मैं (Master) — इस ग्रुप की Notification' }); us.forEach(function (u) { all.push({ id: u.id, name: u.name || u.email }); });
+      var us = (S.list || []).filter(function (x) { return x.role === 'user' && x.parentId === r.g.id; }); var w = document.createElement('div'); w.style.cssText = 'margin:6px 0';
+      w.innerHTML = '<div style="font-weight:700;font-size:12px;color:#0f2a4a;margin-bottom:2px">👤 ये Notification किस-किस यूज़र को जाएँ (टिक = मिलेंगे)</div>';
       if (!us.length) w.insertAdjacentHTML('beforeend', '<div style="font-size:12px;color:#64748b">इस ग्रुप में कोई यूज़र नहीं।</div>');
-      all.forEach(function (u) { var on = (r.ctl.users || {})[u.id] !== false, l = document.createElement('label'); l.style.cssText = 'display:flex;gap:8px;align-items:center;font-size:13px;padding:2px 0'; l.innerHTML = '<input type="checkbox"' + (on ? ' checked' : '') + '> ' + esc(u.name); l.firstChild.onchange = async function () { var o = {}; o[u.id] = l.firstChild.checked; try { await S.fb.setDoc(ctlRef(r.g.id), { users: o }, { merge: true }); r.ctl.users = Object.assign({}, r.ctl.users, o); toast('✔ सेव हुआ'); } catch (e) { l.firstChild.checked = !l.firstChild.checked; toast(errText(e)); } }; w.appendChild(l); });
+      us.forEach(function (u) { var on = (r.ctl.users || {})[u.id] !== false, l = document.createElement('label'); l.style.cssText = 'display:flex;gap:8px;align-items:center;font-size:13px;padding:2px 0'; l.innerHTML = '<input type="checkbox"' + (on ? ' checked' : '') + '> ' + esc(u.name || u.email); l.firstChild.onchange = async function () { var o = {}; o[u.id] = l.firstChild.checked; try { await S.fb.setDoc(ctlRef(r.g.id), { users: o }, { merge: true }); r.ctl.users = Object.assign({}, r.ctl.users, o); toast('✔ सेव हुआ'); } catch (e) { l.firstChild.checked = !l.firstChild.checked; toast(errText(e)); } }; w.appendChild(l); });
       dt.appendChild(w);
     }
     function dupUpdNote() { }
