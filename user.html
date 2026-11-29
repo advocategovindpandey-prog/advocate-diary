@@ -13103,7 +13103,7 @@ async function initFb() {
     startServices();
   }
 
-  function stopServices() { S.unsub.forEach(function (f) { try { f(); } catch (e) { } }); S.unsub = []; clearInterval(S.syncTimer); clearInterval(S.chk); S.syncTimer = null; window.ADV_ROLE = ''; if (S.mwOff) { try { S.mwOff(); } catch (e) { } S.mwOff = null; } if (S.edOff) { try { S.edOff(); } catch (e) { } S.edOff = null; } }
+  function stopServices() { try { if (TS.off) TS.off(); } catch (e) { } TS.off = null; TS.first = true; TS.docs = {}; TS.seenH = {}; TS.prevC = {}; TS.base = true; TS.retry = 0; TS.nextTry = 0; S.unsub.forEach(function (f) { try { f(); } catch (e) { } }); S.unsub = []; clearInterval(S.syncTimer); clearInterval(S.chk); S.syncTimer = null; window.ADV_ROLE = ''; if (S.mwOff) { try { S.mwOff(); } catch (e) { } S.mwOff = null; } if (S.edOff) { try { S.edOff(); } catch (e) { } S.edOff = null; } }
   function startServices() {
     stopServices(); var F = S.fb; window.ADV_ROLE = S.prof ? S.prof.role : '';
     // real-time: own profile + parent profile -> instant block/expiry
@@ -14004,6 +14004,7 @@ async function initFb() {
   }
   function sendChange(uid, rawId, ch) {
     var src = OV.srcs[uid];
+    if (src && src.team && role() === 'user' && String(uid) !== String(S.prof.id) && !(S.prof.perms && S.prof.perms.grpEdit === true)) { toast('🔒 ग्रुप के दूसरे केस में बदलाव का अधिकार Master ने नहीं दिया'); try { ovApply(); } catch (e) { } return Promise.resolve(); }
     if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return tsEditDoc(uid, rawId, ch).then(function () { toast('✔ अपडेट हो गया'); }).catch(function (e) { toast(errText(e)); });
     return sendEdit('update', rawId, ch, uid);
   }
@@ -14063,10 +14064,20 @@ async function initFb() {
     clearTimeout(TS.tmA); TS.tmA = setTimeout(function () { try { ovApply(); } catch (e) { } }, 80);
   }
   function teamStart() {
-    if (TS.off || !S.prof || !S.fb) return; TS.id = teamId(); if (!TS.id) return; tsLoadPushed();
+    if (TS.off || !S.prof || !S.fb) return; if (TS.nextTry && Date.now() < TS.nextTry) return; TS.id = teamId(); if (!TS.id) return; tsLoadPushed();
     try {
-      TS.off = S.fb.onSnapshot(col('teams/' + TS.id + '/cases'), function (snap) { TS.okAt = Date.now(); S.tsErr = ''; try { tsApply(snap); } catch (e) { } if (TS.first) { TS.first = false; teamPush(); } }, function (e) { S.tsErr = (e && e.code) || 'error'; });
+      TS.off = S.fb.onSnapshot(col('teams/' + TS.id + '/cases'), function (snap) { TS.retry = 0; TS.nextTry = 0; TS.okAt = Date.now(); S.tsErr = ''; try { tsApply(snap); } catch (e) { } if (TS.first) { TS.first = false; teamPush(); } }, function (e) {
+        /* error aane par listener band ho jata hai -> pehle yahi ruka reh jata tha. Ab token refresh karke dobara jodta hai (5s,20s,45s,60s...) */
+        S.tsErr = (e && e.code) || 'error'; try { if (TS.off) TS.off(); } catch (x) { } TS.off = null;
+        TS.retry = Math.min((TS.retry || 0) + 1, 6); TS.nextTry = Date.now() + Math.min(60000, 5000 * TS.retry * TS.retry);
+        try { var u = S.auth && S.auth.currentUser; if (u && u.getIdToken) u.getIdToken(true).catch(function () { }); } catch (x) { }
+      });
     } catch (e) { }
+  }
+  function teamRestart() {
+    try { if (TS.off) TS.off(); } catch (e) { } TS.off = null; TS.first = true; TS.retry = 0; TS.nextTry = 0; S.tsErr = '';
+    var u = S.auth && S.auth.currentUser; (u && u.getIdToken ? u.getIdToken(true) : Promise.resolve()).catch(function () { }).then(function () { teamStart(); toast('🔄 सर्वर से दोबारा जुड़ रहे हैं'); });
+    var m = document.getElementById('ccSync'); if (m) m.remove();
   }
   function canDelSrc(uid) { return !!(S.prof && OV.srcs[uid] && OV.srcs[uid].team && ((TS.id && TS.id === S.prof.id) || role() === 'master')); }
   async function tsDel(id) {
@@ -14177,11 +14188,17 @@ async function initFb() {
     var wr = '—';
     if (mine.length) { try { await F.setDoc(ref('teams/' + TS.id + '/cases/' + mine[0]), { ping: F.serverTimestamp() }, { merge: true }); wr = '✔ चल रहा है'; } catch (e) { wr = '❌ ' + (e.code || e.message) + (/permission/i.test(e.code || e.message || '') ? ' (Rules publish नहीं हुए)' : ''); } }
     var rd = S.tsErr ? '❌ ' + S.tsErr : (TS.okAt ? '✔ चल रहा है' : '⏳ अभी जुड़ा नहीं');
+    var dl = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding:6px 0"><span>' + a + '</span><b style="text-align:right;overflow-wrap:anywhere">' + b + '</b></div>'; }, dg = '';
+    try { var au = S.auth && S.auth.currentUser; dg += dl('Firebase लॉगिन', au ? (au.uid === me ? '✔ UID मेल खाता है' : '❌ UID अलग है') : '❌ लॉगिन नहीं (सिर्फ़ ऑफ़लाइन कैश)'); } catch (e) { }
+    try { if (role() === 'user' && S.prof.parentId) { var pdoc = await F.getDoc(ref('users/' + S.prof.parentId)); dg += dl('एडमिन/मास्टर प्रोफ़ाइल', pdoc.exists() ? '✔ दिख रही है' : '❌ नहीं मिली'); } } catch (e) { dg += dl('एडमिन/मास्टर प्रोफ़ाइल', '❌ ' + (e.code || e.message)); }
+    try { await F.getDocs(F.query(col('teams/' + TS.id + '/cases'), F.limit(1))); dg += dl('टीम पढ़ने की जाँच', '✔ चल गई'); } catch (e) { dg += dl('टीम पढ़ने की जाँच', '❌ ' + (e.code || e.message)); }
+    if (role() === 'user') dg += dl('ग्रुप में अपडेट का अधिकार', (S.prof.perms && S.prof.perms.grpEdit === true) ? '✔ मिला' : '— Master ने नहीं दिया');
+    dg += '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#0e7490;color:#fff" onclick="advCloud.teamRestart()">🔄 सर्वर से दोबारा जुड़ो</button>';
     var ex = S.prof.expiresAt, exMs = ex && ex.toMillis ? ex.toMillis() : (ex && ex.seconds ? ex.seconds * 1000 : (+ex || 0)), exOk = !exMs || exMs > Date.now(), stOk = (S.prof.status || 'active') === 'active';
     var validRow = '<div style="border-bottom:1px solid #e2e8f0;padding:6px 0">' + (exOk && stOk ? '✔ खाता चालू' + (exMs ? ' · वैधता ' + fmt(exMs) + ' तक' : '') : '<b style="color:#b91c1c">⚠ खाता बंद या वैधता ख़त्म (' + esc(String(S.prof.status || '')) + (exMs ? ' · ' + fmt(exMs) : '') + ') — इस वजह से सर्वर पढ़ना-लिखना रुका रहता है। Master से वैधता बढ़वाइए।</b>') + '</div>';
     var line = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding:6px 0"><span>' + a + '</span><b>' + b + '</b></div>'; };
     modalBox('ccSync', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔍 सिंक जाँच</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSync\').remove()">✕</button></div>' +
-      line('खाता', esc(role() + ' · ' + (S.prof.name || S.prof.email))) + infoRows() + validRow + line('टीम', esc(TS.id || '—')) + line('सर्वर से पढ़ना', rd) + line('सर्वर पर लिखना', wr) +
+      line('खाता', esc(role() + ' · ' + (S.prof.name || S.prof.email))) + infoRows() + validRow + line('टीम', esc(TS.id || '—')) + line('सर्वर से पढ़ना', rd) + line('सर्वर पर लिखना', wr) + dg +
       line('इस फ़ोन में मेरे केस', own.length) + line('खाली केस (नाम नहीं)', blankOwnIds().length) + line('सर्वर पर मेरे केस', mine.length) + line('दोनों में एक जैसे', same) + line('फ़ोन नया — सर्वर पर भेजना बाकी', pend + lNew) + line('सर्वर नया — फ़ोन पुराना', sNew) +
       '<div style="font-size:12px;color:#64748b;margin:8px 0">"लिखना ❌" दिखे तो Rules publish नहीं हुए हैं। "फ़ोन नया" की संख्या बनी रहे तो नीचे वाला पहला बटन दबाइए।</div>' +
       '<button style="width:100%;margin-top:6px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#137547;color:#fff" onclick="advCloud.syncPush()">⬆ फ़ोन का डेटा अभी सर्वर पर भेजो</button>' +
@@ -14304,13 +14321,13 @@ async function initFb() {
     var capOff = function (k) { try { return role() === 'admin' && S.prof.perms && S.prof.perms[k] === false; } catch (e) { return false; } };
     var row = function (k, t, v) { var cp = capOff(k); return '<label style="display:flex;align-items:center;gap:8px;margin:9px 0;font-weight:700' + (cp ? ';opacity:.5' : '') + '"><input type="checkbox" id="ccp_' + k + '" ' + (v && !cp ? 'checked' : '') + (cp ? ' disabled' : '') + '> ' + t + (cp ? ' <small>(आपके पास यह अधिकार नहीं)</small>' : '') + '</label>'; };
     modalBox('ccPerms', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔑 अधिकार — ' + esc(a.name || a.email) + '</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccPerms\').remove()">✕</button></div>' +
-      '<div style="margin-top:8px">' + row('date', '📅 तारीख़, समय और नोट बदल सकता है', p.date) + row('edit', '✏ बाकी सारे फ़ील्ड बदल सकता है (नाम, कोर्ट, मोबाइल…)', p.edit) + row('create', '➕ नया केस बना सकता है', p.create) + row('del', '🗑 केस हटा सकता है', p.del) + row('noSrv', '🚫 नया केस सर्वर पर न रखे (Not allowed for server) — पुराने केस भी सर्वर से हट जाएँगे', (a.perms && a.perms.noSrv) === true) + row('notif', '🔔 ग्रुप के अपडेट के नोटिफिकेशन मिलें', (a.perms && a.perms.notif) !== false) + row('nNew', '🆕 नया केस जुड़ने की Notification', (a.perms && a.perms.nNew) !== false) + row('nUpd', '✏ केस अपडेट होने की Notification', (a.perms && a.perms.nUpd) !== false) + row('nDel', '🗑 केस हटने की Notification', (a.perms && a.perms.nDel) !== false) + row('nMail', '✉ डेटा अपडेट होने पर Email', (a.perms && a.perms.nMail) !== false) + row('appr', '🔐 हर बदलाव पर मेरी मंज़ूरी चाहिए', a.needsApproval === true) + '</div>' +
+      '<div style="margin-top:8px">' + row('date', '📅 तारीख़, समय और नोट बदल सकता है', p.date) + row('edit', '✏ बाकी सारे फ़ील्ड बदल सकता है (नाम, कोर्ट, मोबाइल…)', p.edit) + row('create', '➕ नया केस बना सकता है', p.create) + row('del', '🗑 केस हटा सकता है', p.del) + row('grpEdit', '👥 ग्रुप के सभी केस/यूज़र का डेटा अपडेट कर सकता है (Master की मंज़ूरी)', (a.perms && a.perms.grpEdit) === true) + row('noSrv', '🚫 नया केस सर्वर पर न रखे (Not allowed for server) — पुराने केस भी सर्वर से हट जाएँगे', (a.perms && a.perms.noSrv) === true) + row('notif', '🔔 ग्रुप के अपडेट के नोटिफिकेशन मिलें', (a.perms && a.perms.notif) !== false) + row('nNew', '🆕 नया केस जुड़ने की Notification', (a.perms && a.perms.nNew) !== false) + row('nUpd', '✏ केस अपडेट होने की Notification', (a.perms && a.perms.nUpd) !== false) + row('nDel', '🗑 केस हटने की Notification', (a.perms && a.perms.nDel) !== false) + row('nMail', '✉ डेटा अपडेट होने पर Email', (a.perms && a.perms.nMail) !== false) + row('appr', '🔐 हर बदलाव पर मेरी मंज़ूरी चाहिए', a.needsApproval === true) + '</div>' +
       '<div style="font-size:12px;color:#64748b;margin:6px 0">नया यूज़र डिफ़ॉल्ट में सिर्फ़ तारीख़/समय/नोट बदल सकता है। बदलाव यूज़र के अगले लॉगिन या रिफ़्रेश पर लागू होता है।</div>' +
       '<button style="width:100%;border:0;border-radius:10px;padding:12px;font:800 14px system-ui;background:#137547;color:#fff" onclick="advCloud.permsSave(\'' + esc(id).replace(/\'/g, '') + '\')">💾 सेव करें</button>');
   }
   async function permsSave(id) {
     var g = function (k) { var e = document.getElementById('ccp_' + k); return !!(e && e.checked); };
-    try { await S.fb.updateDoc(ref('users/' + id), { perms: { create: g('create'), date: g('date'), edit: g('edit'), del: g('del'), noSrv: g('noSrv'), notif: g('notif'), nNew: g('nNew'), nUpd: g('nUpd'), nDel: g('nDel'), nMail: g('nMail') }, needsApproval: g('appr'), updatedAt: S.fb.serverTimestamp() }); var m = document.getElementById('ccPerms'); if (m) m.remove(); toast('✔ अधिकार सेव हो गए'); try { if (g('noSrv') && api.srvPurgeUser) api.srvPurgeUser(id); } catch (x) { } S.listAt = 0; draw(); } catch (e) { toast(errText(e)); }
+    try { await S.fb.updateDoc(ref('users/' + id), { perms: { create: g('create'), date: g('date'), edit: g('edit'), del: g('del'), grpEdit: g('grpEdit'), noSrv: g('noSrv'), notif: g('notif'), nNew: g('nNew'), nUpd: g('nUpd'), nDel: g('nDel'), nMail: g('nMail') }, needsApproval: g('appr'), updatedAt: S.fb.serverTimestamp() }); var m = document.getElementById('ccPerms'); if (m) m.remove(); toast('✔ अधिकार सेव हो गए'); try { if (g('noSrv') && api.srvPurgeUser) api.srvPurgeUser(id); } catch (x) { } S.listAt = 0; draw(); } catch (e) { toast(errText(e)); }
   }
 
   /* ---------- Part 3 source filter ---------- */
@@ -15098,7 +15115,7 @@ async function initFb() {
 
     cleanBlank: function () { cleanBlank(); }, mdBlank: function () { mdList().forEach(function (x) { if (isBlankCase(x.c)) S._md.sel[x.id] = true; }); mdOpen(); },
     chgOk: function () { TS.pop = []; chgRender(); },
-    syncCheck: function () { syncCheck(); }, syncPush: function () { syncPush(); }, syncPull: function () { syncPull(); },
+    syncCheck: function () { syncCheck(); }, syncPush: function () { syncPush(); }, syncPull: function () { syncPull(); }, teamRestart: function () { teamRestart(); },
     perms: function (id) { permsOpen(id); }, permsSave: function (id) { permsSave(id); },
     hist: function (id) { histOpen(id); }, histRevert: function (i) { histRevert(i); }, actor: function (i) { actorOpen(i); }, teamTog: function (id) { S._teamOpen = S._teamOpen || {}; S._teamOpen[id] = !S._teamOpen[id]; draw(); }, teamFilter: function (v) { S._teamFilter = v || 'all'; if (S._teamFilter !== 'all') { S._teamOpen = S._teamOpen || {}; if (S._teamFilter === 'master') S._teamOpen[S.prof.id] = true; else S._teamOpen[S._teamFilter] = true; } draw(); }, teamAll: function (on) { S._teamOpen = S._teamOpen || {}; if (role() === 'master') { S._teamOpen[S.prof.id] = !!on; (S.list || []).forEach(function(a){ if(a.role === 'admin') S._teamOpen[a.id] = !!on; }); } else if (role() === 'admin') S._teamOpen[S.prof.id] = !!on; draw(); },
     fOpen: fOpen, fTog: fTog, fPick: fPick,
