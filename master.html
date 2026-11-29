@@ -13766,9 +13766,16 @@ async function initFb() {
     return inGroup(uid);
   }
 
-  function permFilter(ch) { return ch;
-    if (role() !== 'user' || !S.prof || !S.prof.perms) return ch; var pp = S.prof.perms; if (pp.edit) return ch;
-    var ok = pp.date ? ['nextDate', 'time', 'notes'] : [], o = {}; Object.keys(ch).forEach(function (k) { if (k === 'caseNo' || ok.indexOf(k) > -1) o[k] = ch[k]; }); return o;
+  function permFilter(ch) {
+    if (role() !== 'user' || !S.prof || !S.prof.perms) return ch;
+    var pp = S.prof.perms;
+    if (pp.edit) return ch;
+    var ok = pp.date ? ['nextDate', 'time', 'notes'] : [];
+    var o = {};
+    Object.keys(ch).forEach(function (k) {
+      if (k === 'caseNo' || ok.indexOf(k) > -1) o[k] = ch[k];
+    });
+    return o;
   }
   function ovDiffNow() {
     try {
@@ -15972,7 +15979,7 @@ async function initFb() {
     var AS = { busy: false, blank: {}, did: '' };
     function silentPull() {
       var me = S.prof.id, n = 0; window.__advSys = 1;
-      try { edOwn(function () { Object.keys(TS.docs).forEach(function (k) { var x = TS.docs[k]; if (!x || x.owner !== me || x.del !== false || !x.c || TS.pushed[x.cid] === x.h) return; var rc; try { rc = JSON.parse(x.c); } catch (e) { return; } var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(x.cid); }); if (i > -1) cases[i] = Object.assign({}, cases[i], rc); else cases.push(rc); TS.pushed[x.cid] = x.h; n++; }); }); } finally { window.__advSys = 0; }
+      try { edOwn(function () { Object.keys(TS.docs).forEach(function (k) { var x = TS.docs[k]; if (!x || x.owner !== me || x.del !== false || !x.c || TS.pushed[x.cid] === x.h) return; var rc; try { rc = JSON.parse(x.c); } catch (e) { return; } var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(x.cid); }); if (i > -1) { /* फ़ोन में सेव न हुआ नया बदलाव हो और सर्वर उससे नया न हो तो पुराना सर्वर डेटा वापस न डालें */ try { var _lc = cases[i]; if (TS.pushed[x.cid] !== undefined && fnv(tsJs(_lc)) !== TS.pushed[x.cid] && !(tsAtMs(x) > tsLastAt(_lc))) return; } catch (e) { } cases[i] = Object.assign({}, cases[i], rc); } else { if (TS.pushed[x.cid] !== undefined) return; cases.push(rc); } TS.pushed[x.cid] = x.h; n++; }); }); } finally { window.__advSys = 0; }
       if (n) tsSavePushed(); return n;
     }
     async function silentClean() {
