@@ -14026,7 +14026,21 @@ async function initFb() {
     Object.keys(CF.offs).forEach(function (t) { try { if (typeof CF.offs[t] === 'function') CF.offs[t](); } catch (e) { } });
     CF.offs = {}; CF.docs = {}; CF.seen = {}; CF.first = {}; CF.uid = ''; try { cfBadge(); } catch (e) { }
   }
+  /* user build: load the people of my group (head + other users) so the group panel lists everybody */
+  async function grpLoad() {
+    if (!S.prof || !S.fb || !S.db || role() !== 'user') return;
+    if (S._grpAt && Date.now() - S._grpAt < 60000) return; S._grpAt = Date.now();
+    try {
+      var g = S.prof.gid || S.prof.parentId; if (!g) return; var F = S.fb, map = {};
+      var q1 = await F.getDocs(F.query(col('users'), F.where('parentId', '==', g)));
+      q1.docs.forEach(function (d) { map[d.id] = Object.assign({ id: d.id }, d.data()); });
+      try { var q2 = await F.getDocs(F.query(col('users'), F.where('gid', '==', g))); q2.docs.forEach(function (d) { map[d.id] = Object.assign({ id: d.id }, d.data()); }); } catch (e) { }
+      try { var hd = await F.getDoc(ref('users/' + g)); if (hd.exists()) map[g] = Object.assign({ id: g }, hd.data()); } catch (e) { }
+      S.grpMembers = Object.keys(map).map(function (k) { return map[k]; }); S._grpErr = '';
+    } catch (e) { S._grpErr = (e && e.code) || 'error'; }
+  }
   function cfTick() {
+    try { grpLoad(); } catch (e) { }
     if (!S.prof || !S.fb || !S.db || (role() !== 'master' && role() !== 'admin')) return;
     if (CF.uid !== S.prof.id) { cfStop(); CF.uid = S.prof.id; S.unsub.push(cfStop); }
     var tids = [S.prof.id];
@@ -15503,6 +15517,7 @@ async function teamPush() {
       if (role() === 'admin') (S.list || []).filter(function (x) { return x.role === 'user' && x.parentId === me.id; }).forEach(function (k) { seen[k.id] = 1; out.push({ id: k.id, n: '👤 ' + (k.name || k.email), c: fcnt(k.id) }); });
       else Object.keys(OV.srcs).filter(inGroup).forEach(function (u) { seen[u] = 1; out.push({ id: u, n: (u === TS.id ? '🧑‍💼 ' : '👤 ') + (OV.srcs[u].name || 'User'), c: fcnt(u) }); });
       (S.list || []).forEach(function (x) { if (!seen[x.id] && x.id !== me.id && (x.id === TS.id || x.parentId === TS.id) && role() !== 'master') { seen[x.id] = 1; out.push({ id: x.id, n: (x.role === 'user' ? '👤 ' : '🧑‍💼 ') + (x.name || x.email), c: fcnt(x.id) }); } });
+      (S.grpMembers || []).forEach(function (x) { if (!seen[x.id] && x.id !== me.id) { seen[x.id] = 1; out.push({ id: x.id, n: (x.role === 'user' ? '👤 ' : '🧑‍💼 ') + (x.name || x.email), c: fcnt(x.id) }); } });
       return out;
     }
     function fRenderFlat() {
@@ -15511,6 +15526,7 @@ async function teamPush() {
       var box = document.createElement('div'); box.style.cssText = 'background:#fff;color:#142b4a;border-radius:14px;width:calc(100% - 20px);max-width:460px;max-height:80vh;overflow:auto;font:14px/1.4 system-ui,sans-serif';
       var hd = document.createElement('div'); hd.style.cssText = 'position:sticky;top:0;z-index:2;background:#0f2a4a;color:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px'; hd.innerHTML = '<b style="flex:1">👥 मेरे ग्रुप के सदस्य</b>'; hd.appendChild(mk('✕', '#e2e8f0', function () { o.remove(); })); box.appendChild(hd);
       box.insertAdjacentHTML('beforeend', '<div style="padding:8px 12px;font-size:12px;color:#64748b;background:#f1f5f9">सब सदस्य अपने-आप चुने रहते हैं और पूरे ग्रुप का डेटा एक साथ दिखता है। किसी को हटाकर या चुनकर अलग-अलग भी देख सकते हैं। नाम के आगे = उसने कितने केस बनाए।</div>');
+      if (S.tsErr || S._grpErr) box.insertAdjacentHTML('beforeend', '<div style="padding:8px 12px;font-size:12px;color:#991b1b;background:#fee2e2">⚠ सर्वर त्रुटि: ' + esc(String(S.tsErr || S._grpErr)) + ' — नया user.html, नए Rules और Master का Migration जाँचें</div>');
       var tot = 0; M.forEach(function (m) { tot += m.c || 0; });
       M.forEach(function (m) {
         var l = document.createElement('label'); l.style.cssText = 'display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid #eef2f7;font-weight:700';
