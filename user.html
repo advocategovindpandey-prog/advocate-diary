@@ -13406,7 +13406,7 @@ async function initFb() {
     var F = S.fb, s = null;
     try { s = await F.getDocs(F.query(col('users'), F.where('gid', '==', gid))); } catch (e) { S.grpErr = (e && e.code) || 'error'; return; }
     S.grpErr = '';
-    S.list = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.id !== S.prof.id && x.status !== 'blocked'; });
+    S.list = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.id !== S.prof.id && x.status !== 'blocked' && (x.id === gid || x.role === 'user'); });
     S.listAt = Date.now(); S.grpAt = Date.now();
     try { ovFixNames(); } catch (e) { } try { ovApply(); } catch (e) { } try { fillFilter(); } catch (e) { }
   }
@@ -13875,16 +13875,18 @@ async function initFb() {
   }
   async function renameMe() {
     var old = document.getElementById('ccNameCard'); if (old) old.remove(); if (!S.prof) return;
-    var o = document.createElement('div'); o.id = 'ccNameCard'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(15,23,42,.4);display:flex;align-items:flex-start;justify-content:center;padding:96px 16px 0';
+    var o = document.createElement('div'); o.id = 'ccNameCard'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(10,22,40,.55);display:flex;align-items:flex-start;justify-content:center;padding:90px 16px 0;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)';
     o.addEventListener('click', function (e) { if (e.target === o) o.remove(); });
-    var box = document.createElement('div'); box.style.cssText = 'background:#fff;color:#142b4a;border-radius:14px;padding:10px;width:max-content;max-width:100%;box-sizing:border-box;box-shadow:0 12px 34px rgba(0,0,0,.35);font:14px/1.3 system-ui,sans-serif';
-    var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:8px';
+    var box = document.createElement('div'); box.style.cssText = 'background:linear-gradient(160deg,#ffffff 0%,#fff6dc 100%);color:#142b4a;border:1.5px solid #e6c15a;border-radius:20px;padding:14px;width:max-content;min-width:250px;max-width:100%;box-sizing:border-box;box-shadow:0 16px 40px rgba(0,0,0,.4);font:14px/1.3 system-ui,sans-serif';
+    var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:10px';
+    function initials(n) { return String(n || '').trim().split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?'; }
+    var av = document.createElement('div'); av.textContent = initials(S.prof.name || S.prof.email); av.style.cssText = 'flex:0 0 auto;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#142b4a,#27508a);color:#ffe08a;font:800 15px/42px system-ui;text-align:center;box-shadow:0 3px 8px rgba(20,43,74,.35)';
     var inp = document.createElement('input'); inp.type = 'text'; inp.readOnly = true; inp.maxLength = 60; inp.value = S.prof.name || '';
-    function fit() { inp.style.width = Math.min(30, Math.max(8, (inp.value || '').length + 2)) + 'ch'; }
-    inp.style.cssText = 'border:1.5px solid transparent;border-radius:8px;padding:7px 8px;font:800 15px system-ui,"Noto Sans Devanagari",sans-serif;color:#142b4a;background:#f1f5f9;min-width:0;max-width:100%;outline:none'; fit(); inp.oninput = fit;
-    var eb = document.createElement('button'); eb.type = 'button'; eb.textContent = '✏'; eb.title = 'नाम बदलें'; eb.style.cssText = 'border:0;border-radius:8px;padding:8px 12px;font:800 14px system-ui;background:#d9a441;color:#1b1405;flex:0 0 auto';
+    function fit() { inp.style.width = Math.min(26, Math.max(8, (inp.value || '').length + 2)) + 'ch'; av.textContent = initials(inp.value); }
+    inp.style.cssText = 'border:1.5px solid transparent;border-radius:10px;padding:9px 10px;font:800 16px system-ui,"Noto Sans Devanagari",sans-serif;color:#142b4a;background:rgba(255,255,255,.75);min-width:0;max-width:100%;outline:none'; fit(); inp.oninput = fit;
+    var eb = document.createElement('button'); eb.type = 'button'; eb.textContent = '✏'; eb.title = 'नाम बदलें'; eb.style.cssText = 'flex:0 0 auto;border:0;border-radius:50%;width:40px;height:40px;font:800 17px system-ui;background:linear-gradient(135deg,#f3cf70,#d9a441);color:#3b2a05;box-shadow:0 3px 8px rgba(217,164,65,.5)';
     var busy = false;
-    function lock() { inp.readOnly = true; inp.style.background = '#f1f5f9'; inp.style.borderColor = 'transparent'; eb.textContent = '✏'; eb.title = 'नाम बदलें'; busy = false; }
+    function lock() { inp.readOnly = true; inp.style.background = 'rgba(255,255,255,.75)'; inp.style.borderColor = 'transparent'; eb.textContent = '✏'; eb.title = 'नाम बदलें'; busy = false; }
     async function save() {
       var n = (inp.value || '').trim(); if (!n) { toast('नाम खाली नहीं हो सकता'); return; } if (busy) return; busy = true;
       if (n !== (S.prof.name || '')) {
@@ -13893,10 +13895,10 @@ async function initFb() {
       }
       inp.value = S.prof.name || n; fit(); lock();
     }
-    eb.onclick = function () { if (inp.readOnly) { inp.readOnly = false; inp.style.background = '#fff'; inp.style.borderColor = '#d9a441'; eb.textContent = '✔'; eb.title = 'सेव करें'; inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) { } } else save(); };
-    inp.onkeydown = function (e) { if (e.key === 'Enter' && !inp.readOnly) { e.preventDefault(); save(); } };
-    row.appendChild(inp); row.appendChild(eb); box.appendChild(row);
-    var lo = document.createElement('button'); lo.type = 'button'; lo.textContent = '🚪 Logout'; lo.style.cssText = 'display:block;width:100%;margin-top:10px;border:0;border-radius:10px;padding:10px 14px;font:800 14px system-ui;background:#dc2626;color:#fff';
+    eb.onclick = function () { if (inp.readOnly) { inp.readOnly = false; inp.style.background = '#fff'; inp.style.borderColor = '#d9a441'; eb.textContent = '✔'; eb.title = 'सेव करें'; eb.style.background = 'linear-gradient(135deg,#34d399,#059669)'; eb.style.color = '#fff'; inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) { } } else { save().then(function () { eb.style.background = 'linear-gradient(135deg,#f3cf70,#d9a441)'; eb.style.color = '#3b2a05'; }); } };
+    inp.onkeydown = function (e) { if (e.key === 'Enter' && !inp.readOnly) { e.preventDefault(); eb.onclick(); } };
+    row.appendChild(av); row.appendChild(inp); row.appendChild(eb); box.appendChild(row);
+    var lo = document.createElement('button'); lo.type = 'button'; lo.textContent = '🚪 Logout'; lo.style.cssText = 'display:block;width:100%;margin-top:14px;border:0;border-radius:12px;padding:12px 14px;font:800 15px system-ui;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;box-shadow:0 4px 12px rgba(185,28,28,.4)';
     lo.onclick = function () { if (confirm('लॉग आउट करें?')) { o.remove(); doLogout(); } };
     box.appendChild(lo); o.appendChild(box); document.body.appendChild(o);
   }
@@ -14266,6 +14268,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     clearTimeout(TS.tmA); TS.tmA = setTimeout(function () { try { ovApply(); } catch (e) { } }, 80);
   }
   function teamStart() {
+    try { if (S.prof) { window.__advMe = S.prof.name || S.prof.email || ''; window.__advRole = role(); window.__advUid = S.prof.id || ''; window.__advEmail = S.prof.email || ''; window.__advActor = actorMe(); } } catch (e) { }
     if (TS.off || !S.prof || !S.fb) return; if (TS.nextTry && Date.now() < TS.nextTry) return; TS.id = teamId(); if (!TS.id) return; tsLoadPushed(); if (role() === 'user' && (!S.grpAt || Date.now() - S.grpAt > 300000)) { S.grpAt = Date.now(); fetchGroup(); }
     try {
       TS.off = tsListen(TS.id, function (snap) { TS.retry = 0; TS.nextTry = 0; TS.okAt = Date.now(); S.tsErr = ''; try { tsApply(snap); } catch (e) { } if (TS.first) { TS.first = false; teamPush(); } }, function (e) {
@@ -14588,7 +14591,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
   function nno(v) { return String(v || '').toLowerCase().replace(/\s+/g, ''); }
   function ckey(c) { return nno(c.type) + '|' + nno(c.caseNo) + '|' + nno(c.court); }
   function teq(a, b) { a = nno(a); b = nno(b); return !a || !b || a === b; }
-  function inGroup(u) { if (role() === 'master') return true; var sc = OV.srcs[u]; if (!sc) return false; if (srcTid(u) !== TS.id) return false; var a = (S.list || []).filter(function (x) { return x.id === u; })[0]; if (a && ((a.role !== 'user' && u !== TS.id) || (a.role === 'user' && a.parentId !== TS.id))) return false; return true; }
+  function inGroup(u) { if (role() === 'master') return true; var sc = OV.srcs[u]; if (!sc) return false; if (srcTid(u) !== TS.id) return false; var a = (S.list || []).filter(function (x) { return x.id === u; })[0]; if (a && ((a.role !== 'user' && u !== TS.id) || (a.role === 'user' && (a.gid || a.parentId) !== TS.id))) return false; return true; }
   function grpSrc(u) { var sc = OV.srcs[u]; if (!sc) return false; if (sc.team && srcTid(u) === TS.id) return true; var ac = acctById(u); return !!(ac && S.prof && ac.role === 'user' && ac.parentId === S.prof.id); }
   function lastAtOf(c) { var h = (c && c.hist) || [], t = 0; for (var i = 0; i < h.length; i++) if (h[i].at > t) t = h[i].at; return t; }
   function dupUpd(x, c, sc) {
@@ -15537,7 +15540,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
       var me = S.prof, out = [{ id: '__me', n: '🙋 मैं (' + (me.name || me.email || '') + ')', c: (OV.own || []).length }], seen = {};
       if (role() === 'admin') (S.list || []).filter(function (x) { return x.role === 'user' && x.parentId === me.id; }).forEach(function (k) { seen[k.id] = 1; out.push({ id: k.id, n: '👤 ' + (k.name || k.email), c: fcnt(k.id) }); });
       else Object.keys(OV.srcs).filter(inGroup).forEach(function (u) { seen[u] = 1; out.push({ id: u, n: (u === TS.id ? '🧑‍💼 ' : '👤 ') + (OV.srcs[u].name || 'User'), c: fcnt(u) }); });
-      (S.list || []).forEach(function (x) { if (!seen[x.id] && x.id !== me.id && (x.id === TS.id || x.parentId === TS.id) && role() !== 'master') { seen[x.id] = 1; out.push({ id: x.id, n: (x.role === 'user' ? '👤 ' : '🧑‍💼 ') + (x.name || x.email), c: fcnt(x.id) }); } });
+      (S.list || []).forEach(function (x) { if (!seen[x.id] && x.id !== me.id && (x.id === TS.id || (x.role === 'user' && (x.gid || x.parentId) === TS.id)) && role() !== 'master') { seen[x.id] = 1; out.push({ id: x.id, n: (x.role === 'user' ? '👤 ' : '🧑‍💼 ') + (x.name || x.email), c: fcnt(x.id) }); } });
       return out;
     }
     function fRenderFlat() {
