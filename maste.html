@@ -16311,6 +16311,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
           ls.firstChild.onchange = function () { if (this.checked) pick[key] = -1; else delete pick[key]; draw4(); };
           box.appendChild(ls); p.b.appendChild(box);
         });
+        p.b.appendChild(mk('✕ बंद करें', '#e2e8f0', function () { p.o.remove(); }));
         p.b.scrollTop = keep;
       })();
     }
@@ -17031,7 +17032,7 @@ setTimeout(function(){var d=Math.abs(first.getBoundingClientRect().top-off);if(d
 (function () {
   if (window.__advHdrMenu) return; window.__advHdrMenu = 1;
   var BASE = 'https://advocategovindpandey-prog.github.io/advocate-diary/';
-  var DEF = { master: BASE + 'master.html?v=15', admin: BASE + 'admin.html?v=15', user: BASE + 'user.html?v=15' };
+  var DEF = { master: BASE + 'master.html?v=17', admin: BASE + 'admin.html?v=17', user: BASE + 'user.html?v=17' };
   var NAMES = { master: '👑 Master', admin: '🧑‍💼 Admin', user: '👤 User' };
   function $(id) { return document.getElementById(id); }
   function build() { try { return (window.advCloud && advCloud.build) || 'app'; } catch (e) { return 'app'; } }
