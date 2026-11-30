@@ -13044,7 +13044,7 @@ async function initFb() {
     if (!d.exists()) {
       if (isMasterEmail() && S.user.emailVerified) {
         await F.setDoc(ref('users/' + S.user.uid), {
-          email: S.user.email.toLowerCase(), name: S.user.displayName || 'Master', role: 'master', parentId: null, status: 'active',
+          email: S.user.email.toLowerCase(), name: S.user.displayName || 'Master', role: 'master', parentId: null, gid: S.user.uid, shareOn: true, status: 'active',
           expiresAt: F.Timestamp.fromDate(new Date('2099-12-31T23:59:59')), userCount: 0, maxUsers: 0, masterCanView: false, adminCanView: false,
           createdAt: F.serverTimestamp()
         });
@@ -13226,7 +13226,7 @@ async function initFb() {
     if (!a.emailVerified && !confirm('इस यूज़र का Email अभी verify नहीं हुआ है। फिर भी Approve करें?')) return;
     if (me.maxUsers !== -1 && (me.userCount || 0) >= (me.maxUsers || 0)) throw new Error('आपकी यूज़र सीमा (' + (me.userCount || 0) + '/' + (me.maxUsers || 0) + ') पूरी है — Master से सीमा बढ़वाएँ, या Master से Approve करवाएँ।');
     var b = F.writeBatch(S.db);
-    b.update(ref('users/' + a.id), { role: 'user', parentId: me.id, requestStatus: 'approved', trial: false, status: 'active', expiresAt: me.expiresAt, maxUsers: 0, perms: { create: true, date: true, edit: true, del: false }, approvedBy: me.id, updatedAt: F.serverTimestamp() });
+    b.update(ref('users/' + a.id), { role: 'user', parentId: me.id, gid: me.id, shareOn: true, requestStatus: 'approved', trial: false, status: 'active', expiresAt: me.expiresAt, maxUsers: 0, perms: { create: true, date: true, edit: true, del: false }, approvedBy: me.id, updatedAt: F.serverTimestamp() });
     b.update(ref('users/' + me.id), { userCount: F.increment(1) });
     await b.commit(); toast('✅ Approved — ' + (a.name || a.email) + ' अब आपके ग्रुप में है'); try { fetchList(); } catch (e) { }
   }
@@ -13244,7 +13244,7 @@ async function initFb() {
   function regData(u, r) {
     var F = S.fb;
     return {
-      email: (u.email || r.em || '').toLowerCase(), name: r.name, mobile: r.mob, role: 'admin', parentId: r.mu || (S.pub && S.pub.masterUid), status: 'active',
+      email: (u.email || r.em || '').toLowerCase(), name: r.name, mobile: r.mob, role: 'admin', parentId: r.mu || (S.pub && S.pub.masterUid), gid: u.uid, shareOn: true, status: 'active',
       expiresAt: F.Timestamp.fromDate(new Date(Date.now() + 7 * 86400000)), maxUsers: 2, userCount: 0, masterCanView: false, adminCanView: false,
       trial: true, requestStatus: 'pending', createdAt: F.serverTimestamp(), createdBy: u.uid, notes: 'Self sign-up', emailVerified: !!u.emailVerified
     };
@@ -13299,7 +13299,7 @@ async function initFb() {
     try {
       await F.updatePassword(S.user, pw);
       await F.setDoc(ref('users/' + S.user.uid), {
-        email: S.user.email.toLowerCase(), name: name, mobile: mob, role: 'admin', parentId: S.pub.masterUid, status: 'active',
+        email: S.user.email.toLowerCase(), name: name, mobile: mob, role: 'admin', parentId: S.pub.masterUid, gid: S.user.uid, shareOn: true, status: 'active',
         expiresAt: F.Timestamp.fromDate(new Date(Date.now() + 7 * 86400000)), maxUsers: 2, userCount: 0, masterCanView: false, adminCanView: false,
         trial: true, requestStatus: 'pending', createdAt: F.serverTimestamp(), createdBy: S.user.uid, notes: 'Self sign-up', emailVerified: true
       });
@@ -13315,7 +13315,7 @@ async function initFb() {
       var key = String(a.applyAdmin || '').trim().toLowerCase(); if (!S.list || !S.list.length) { try { await fetchList(); } catch (e) { } }
       var ad = a.applyAdminUid === S.prof.id ? S.prof : (S.list || []).filter(function (x) { return x.role === 'admin' && x.id !== a.id && (a.applyAdminUid ? x.id === a.applyAdminUid : (String(x.groupCode || '').toLowerCase() === key || String(x.email || '').toLowerCase() === key || String(x.userId || '').toLowerCase() === key || String(x.name || '').trim().toLowerCase() === key)); })[0];
       if (!ad) throw new Error('ग्रुप ' + (a.applyGroup || a.applyAdmin || '') + ' का Admin नहीं मिला (शायद हटा दिया गया) — टिक हटाकर Admin के रूप में Accept करें, या Reject करें');
-      var bt = F.writeBatch(S.db); bt.update(ref('users/' + a.id), { role: 'user', parentId: ad.id, requestStatus: 'approved', trial: false, status: 'active', expiresAt: F.Timestamp.fromDate(new Date(v.exp + 'T23:59:59')), maxUsers: 0, perms: { create: true, date: true, edit: true, del: false }, masterCanView: !!v.mview, updatedAt: F.serverTimestamp() }); if (ad.role === 'admin') bt.update(ref('users/' + ad.id), { userCount: F.increment(1) }); await bt.commit();
+      var bt = F.writeBatch(S.db); bt.update(ref('users/' + a.id), { role: 'user', parentId: ad.id, gid: ad.id, shareOn: true, requestStatus: 'approved', trial: false, status: 'active', expiresAt: F.Timestamp.fromDate(new Date(v.exp + 'T23:59:59')), maxUsers: 0, perms: { create: true, date: true, edit: true, del: false }, masterCanView: !!v.mview, updatedAt: F.serverTimestamp() }); if (ad.role === 'admin') bt.update(ref('users/' + ad.id), { userCount: F.increment(1) }); await bt.commit();
       toast('Approved as User under ' + (ad.name || ad.email) + ': ' + (a.name || a.email)); return;
     }
     try { setTimeout(function () { syncGroups().catch(function () { }); }, 1500); } catch (e) { }
@@ -13368,7 +13368,7 @@ async function initFb() {
     var lid = (v.uid || '').trim().toLowerCase(); if (lid) { if (!/^[a-z0-9._-]{3,30}$/.test(lid)) throw new Error('User ID: 3-30 अक्षर, केवल a-z 0-9 . _ -'); if ((await F.getDoc(ref('ids/' + lid))).exists()) throw new Error('यह User ID पहले से है'); }
     var uid = await authCreate(v.email.trim(), v.pass);
     var data = {
-      email: v.email.trim().toLowerCase(), name: v.name.trim(), mobile: (v.mobile || '').trim(), role: r, parentId: me.id, status: 'active',
+      email: v.email.trim().toLowerCase(), name: v.name.trim(), mobile: (v.mobile || '').trim(), role: r, parentId: me.id, gid: (r === 'admin' ? uid : me.id), shareOn: true, status: 'active',
       expiresAt: F.Timestamp.fromDate(exp), masterCanView: isM ? !!v.mview : false, adminCanView: !!v.aview, perms: { create: true, date: true, edit: true, del: false }, createdAt: F.serverTimestamp(), createdBy: me.id, notes: v.notes || '', offlineDays: og, userId: lid
     };
     if (r === 'admin') { data.maxUsers = v.unl ? -1 : (parseInt(v.max, 10) || 0); data.userCount = 0; data.canCreateUsers = v.cu !== false; data.peerView = !!v.pv; }
@@ -13964,7 +13964,172 @@ async function initFb() {
   function tsLastAt(c) { var h = (c && c.hist) || [], t = 0; for (var i = 0; i < h.length; i++) if (h[i].at > t) t = h[i].at; return t; }
   function tsAtMs(x) { try { return x && x.at && x.at.toMillis ? x.at.toMillis() : 0; } catch (e) { return 0; } }
   function LH(c) { var h = (c && c.hist) || []; return h[h.length - 1] || {}; }
-  async function teamPush() {
+    /* ===== v2: case versions, version conflicts, share switch (Master / Admin / User groups) ===== */
+  var CF = { uid: '', offs: {}, docs: {}, seen: {}, first: {} };
+  function shareFlag() { return !(S.prof && S.prof.shareOn === false); }
+
+  /* members read: own cases + cases shared by others (rules need these two constrained queries); Master reads the whole folder */
+  function tsListen(tid, cb, eb) {
+    var c = col('teams/' + tid + '/cases');
+    if (role() === 'master') return S.fb.onSnapshot(c, cb, eb);
+    var me = S.prof.id, parts = { own: null, sh: null }, offs = [];
+    function fire() {
+      if (!parts.own || (shareFlag() && !parts.sh)) return; var map = {};
+      [parts.sh, parts.own].forEach(function (s) { if (s) s.forEach(function (d) { map[d.id] = d; }); });
+      cb({ forEach: function (f) { Object.keys(map).forEach(function (k) { f(map[k]); }); } });
+    }
+    offs.push(S.fb.onSnapshot(S.fb.query(c, S.fb.where('owner', '==', me)), function (s) { parts.own = s; fire(); }, eb));
+    if (shareFlag()) offs.push(S.fb.onSnapshot(S.fb.query(c, S.fb.where('sh', '==', true)), function (s) { parts.sh = s; fire(); }, eb));
+    return function () { offs.forEach(function (f) { try { f(); } catch (e) { } }); };
+  }
+
+  /* two people edited the same base version: keep the late copy in conflicts, the group head decides */
+  async function tsConflict(tid, key, cid, baseVer, js, nm) {
+    try {
+      var F = S.fb;
+      await F.addDoc(col('teams/' + tid + '/conflicts'), { caseKey: key, cid: String(cid), baseVer: baseVer || 0, c: js, byUid: S.prof.id, byName: nm || S.prof.name || S.prof.email || '', at: F.serverTimestamp(), status: 'open' });
+      toast('⚠ इस केस पर वर्जन टकराव हुआ — आपकी कॉपी ग्रुप के मुखिया को भेज दी गई है');
+      return true;
+    } catch (e) { return false; }
+  }
+  async function tsSetDoc(tid, key, x, nm, data, opt) {
+    try { await S.fb.setDoc(ref('teams/' + tid + '/cases/' + key), data, opt); }
+    catch (e) {
+      if (e && e.code === 'permission-denied') {
+        var ok = await tsConflict(tid, key, key.split('__').slice(1).join('__'), (data.ver || 1) - 1, data.c, nm);
+        if (ok) throw new Error('⚠ किसी और ने पहले बदलाव कर दिया — आपकी कॉपी ग्रुप के मुखिया को भेज दी गई है');
+      }
+      throw e;
+    }
+  }
+  async function tsSplit(chunk, me, nm) {
+    var F = S.fb;
+    for (var k = 0; k < chunk.length; k++) {
+      var o = chunk[k];
+      try { await F.setDoc(ref(tsPath(me, o.id)), o.data, { merge: true }); }
+      catch (e) {
+        if (!(e && e.code === 'permission-denied')) throw e;
+        if (!o.del) await tsConflict(TS.id, me + '__' + o.id, o.id, (o.data.ver || 1) - 1, o.data.c, nm);
+      }
+    }
+  }
+
+  /* ----- group head: conflict inbox ----- */
+  function cfTotal() { var n = 0; Object.keys(CF.docs).forEach(function (t) { n += Object.keys(CF.docs[t]).length; }); return n; }
+  function cfBadge() {
+    var n = cfTotal(), b = document.getElementById('ccCfBadge');
+    if (!n) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('button'); b.id = 'ccCfBadge'; b.type = 'button'; b.style.cssText = 'position:fixed;left:12px;bottom:84px;z-index:2147483000;border:0;border-radius:999px;padding:11px 16px;font:800 14px system-ui;background:#dc2626;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)'; b.onclick = cfOpen; document.body.appendChild(b); }
+    b.textContent = '⚠ टकराव (' + n + ')';
+  }
+  function cfStop() {
+    Object.keys(CF.offs).forEach(function (t) { try { if (typeof CF.offs[t] === 'function') CF.offs[t](); } catch (e) { } });
+    CF.offs = {}; CF.docs = {}; CF.seen = {}; CF.first = {}; CF.uid = ''; try { cfBadge(); } catch (e) { }
+  }
+  function cfTick() {
+    if (!S.prof || !S.fb || !S.db || (role() !== 'master' && role() !== 'admin')) return;
+    if (CF.uid !== S.prof.id) { cfStop(); CF.uid = S.prof.id; S.unsub.push(cfStop); }
+    var tids = [S.prof.id];
+    if (role() === 'master') (S.list || []).forEach(function (a) { if (a.role === 'admin' && tids.indexOf(a.id) < 0) tids.push(a.id); });
+    tids.forEach(function (t) {
+      if (CF.offs[t]) return; CF.offs[t] = function () { };
+      try {
+        CF.offs[t] = S.fb.onSnapshot(S.fb.query(col('teams/' + t + '/conflicts'), S.fb.where('status', '==', 'open')), function (snap) {
+          var map = {}, fresh = 0;
+          snap.forEach(function (d) { map[d.id] = d.data(); if (!CF.seen[t + '/' + d.id]) { CF.seen[t + '/' + d.id] = 1; if (CF.first[t]) fresh++; } });
+          CF.first[t] = true; CF.docs[t] = map; cfBadge();
+          if (fresh) toast('⚠ ' + fresh + ' केस पर वर्जन टकराव — चुनें कौन-सी कॉपी रखनी है');
+          if (document.getElementById('ccCf')) cfOpen();
+        }, function () { });
+      } catch (e) { }
+    });
+  }
+  function cfOpen() {
+    var rows = '';
+    Object.keys(CF.docs).forEach(function (t) {
+      Object.keys(CF.docs[t]).forEach(function (id) {
+        var d = CF.docs[t][id], mine = {}, srv = {}, sx = ((t === TS.id ? TS.docs : (TX.docs[t] || {})) || {})[d.caseKey];
+        try { mine = JSON.parse(d.c || '{}'); } catch (e) { }
+        try { srv = JSON.parse((sx && sx.c) || '{}'); } catch (e) { }
+        var when = ''; try { when = d.at && d.at.toDate ? d.at.toDate().toLocaleString() : ''; } catch (e) { }
+        var line = function (c, lab) { return '<div style="font-size:12px;color:#334155;margin-top:4px"><b>' + lab + '</b> · अगली तारीख: ' + esc(c.nextDate || '—') + ' · ' + esc(String(c.notes || '').slice(0, 60)) + '</div>'; };
+        rows += '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:8px 0"><div style="font-weight:800">' + esc(mine.caseNo || d.cid || '') + ' · ' + esc((mine.vadiName || '—') + ' बनाम ' + (mine.prativadiName || '—')) + '</div><div style="font-size:12px;color:#64748b">' + esc(d.byName || '') + ' · आधार v' + esc(String(d.baseVer || 0)) + (sx && sx.ver ? ' → सर्वर पर v' + esc(String(sx.ver)) : '') + ' · ' + esc(when) + '</div>' + line(srv, 'सर्वर वाली') + line(mine, 'टकराने वाली') + '<div style="display:flex;gap:8px;margin-top:8px"><button style="flex:1;border:0;border-radius:8px;padding:10px;font:800 13px system-ui;background:#137547;color:#fff" onclick="advCloud.cfPick(\'' + t + '\',\'' + id + '\',\'mine\')">इस कॉपी को रखें</button><button style="flex:1;border:0;border-radius:8px;padding:10px;font:800 13px system-ui;background:#e2e8f0;color:#0f2a4a" onclick="advCloud.cfPick(\'' + t + '\',\'' + id + '\',\'server\')">सर्वर वाली रखें</button></div></div>';
+      });
+    });
+    modalBox('ccCf', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">⚠ वर्जन टकराव</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccCf\').remove()">✕</button></div>' + (rows || '<div style="color:#64748b;margin:10px 0">कोई टकराव नहीं है।</div>'));
+  }
+  async function cfPick(tid, id, choice) {
+    var d = (CF.docs[tid] || {})[id]; if (!d) return; var F = S.fb;
+    try {
+      if (choice === 'mine') {
+        var cr = ref('teams/' + tid + '/cases/' + d.caseKey), sn = await F.getDoc(cr);
+        if (!sn.exists()) throw new Error('केस अब सर्वर पर नहीं है');
+        await F.setDoc(cr, { c: d.c, h: fnv(d.c), ver: (sn.data().ver || 0) + 1, by: d.byName || '', byUid: S.prof.id, role: role(), at: F.serverTimestamp(), del: false, rest: false }, { merge: true });
+      }
+      await F.updateDoc(ref('teams/' + tid + '/conflicts/' + id), { status: 'resolved', choice: choice, resolvedBy: S.prof.id, resolvedAt: F.serverTimestamp() });
+      toast(choice === 'mine' ? '✔ टकराने वाली कॉपी रख ली गई' : '✔ सर्वर वाली कॉपी रखी गई');
+    } catch (e) { toast(errText(e)); }
+  }
+
+  /* ----- Master only: share ON/OFF, block, one-time migration ----- */
+  async function shFlip(tid, owner, nv) {
+    var F = S.fb, sn = await F.getDocs(F.query(col('teams/' + tid + '/cases'), F.where('owner', '==', owner))), ds = sn.docs.filter(function (d) { return d.data().sh !== nv; }), n = 0;
+    for (var i = 0; i < ds.length; i += 400) { var b = F.writeBatch(S.db); ds.slice(i, i + 400).forEach(function (d) { b.update(d.ref, { sh: nv }); }); await b.commit(); n += Math.min(400, ds.length - i); }
+    return n;
+  }
+  async function shToggle(id) {
+    var a = acctById(id); if (!a || role() !== 'master') return; var F = S.fb, nv = a.shareOn === false;
+    try {
+      await F.updateDoc(ref('users/' + id), { shareOn: nv, updatedAt: F.serverTimestamp() }); a.shareOn = nv;
+      var n = await shFlip(a.role === 'user' ? (a.gid || a.parentId) : a.id, id, nv);
+      toast('✔ शेयर ' + (nv ? 'ON' : 'OFF') + ' · ' + n + ' केस');
+    } catch (e) { toast(errText(e)); }
+    shOpen();
+  }
+  async function shBlock(id) {
+    var a = acctById(id); if (!a || role() !== 'master') return; var nv = a.status === 'blocked' ? 'active' : 'blocked';
+    if (nv === 'blocked' && !confirm('यह खाता ब्लॉक करें?')) return;
+    try { await S.fb.updateDoc(ref('users/' + id), { status: nv, updatedAt: S.fb.serverTimestamp() }); a.status = nv; toast(nv === 'blocked' ? '🚫 ब्लॉक हो गया' : '✔ अनब्लॉक हो गया'); } catch (e) { toast(errText(e)); }
+    shOpen();
+  }
+  async function shMigrate() {
+    if (role() !== 'master') return; var F = S.fb, L = (S.list || []).concat([S.prof]), nu = 0, nc = 0, nm = 0, sh = {};
+    try {
+      toast('⏳ Migration चल रहा है…');
+      for (var i = 0; i < L.length; i++) {
+        var u = L[i], p = {};
+        if (!u.gid) { var g = u.role === 'user' ? (u.parentId || '') : u.id; if (g) p.gid = g; }
+        if (u.shareOn === undefined) p.shareOn = true;
+        sh[u.id] = (u.shareOn !== false);
+        if (Object.keys(p).length) { await F.updateDoc(ref('users/' + u.id), p); Object.assign(u, p); nu++; }
+      }
+      var heads = [S.prof.id]; (S.list || []).forEach(function (a) { if (a.role === 'admin') heads.push(a.id); });
+      for (var h = 0; h < heads.length; h++) {
+        var sn = await F.getDocs(col('teams/' + heads[h] + '/cases')), todo = [];
+        for (var k = 0; k < sn.docs.length; k++) {
+          var d = sn.docs[k], x = d.data();
+          if (d.id === '__ctl_notify') { try { await F.setDoc(ref('teams/' + heads[h] + '/meta/notify'), x, { merge: true }); await F.deleteDoc(d.ref); nm++; } catch (e) { } continue; }
+          if (x.cid && x.sh === undefined) todo.push({ r: d.ref, v: sh[x.owner] !== false });
+        }
+        for (var j = 0; j < todo.length; j += 400) { var b = F.writeBatch(S.db); todo.slice(j, j + 400).forEach(function (t) { b.update(t.r, { sh: t.v }); }); await b.commit(); nc += Math.min(400, todo.length - j); }
+      }
+      toast('✔ Migration पूरा: ' + nu + ' खाते, ' + nc + ' केस' + (nm ? ', control doc ' + nm : ''));
+    } catch (e) { toast(errText(e)); }
+    shOpen();
+  }
+  function shOpen() {
+    if (role() !== 'master') return;
+    var L = (S.list || []).slice().sort(function (a, b) { return String(a.name || a.email || '').localeCompare(String(b.name || b.email || '')); });
+    var rows = L.map(function (a) {
+      var on = a.shareOn !== false, blk = a.status === 'blocked';
+      return '<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding:9px 0"><div style="flex:1;min-width:0"><div style="font-weight:800;overflow:hidden;text-overflow:ellipsis">' + (a.role === 'admin' ? '🧑‍💼 ' : '👤 ') + esc(a.name || a.email) + '</div><div style="font-size:11px;color:#64748b">' + esc(a.role) + (blk ? ' · 🚫 ब्लॉक' : '') + '</div></div>'
+        + '<button style="border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;background:' + (on ? '#137547' : '#94a3b8') + ';color:#fff" onclick="advCloud.shToggle(\'' + esc(a.id) + '\')">शेयर ' + (on ? 'ON' : 'OFF') + '</button>'
+        + '<button style="border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;background:' + (blk ? '#dc2626' : '#e2e8f0') + ';color:' + (blk ? '#fff' : '#0f2a4a') + '" onclick="advCloud.shBlock(\'' + esc(a.id) + '\')">' + (blk ? 'अनब्लॉक' : 'ब्लॉक') + '</button></div>';
+    }).join('') || '<div style="color:#64748b;margin:10px 0">अभी कोई खाता नहीं है।</div>';
+    modalBox('ccSh', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔗 शेयर / ब्लॉक नियंत्रण</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSh\').remove()">✕</button></div><div style="font-size:12px;color:#64748b;margin:4px 0">शेयर OFF = उस व्यक्ति का डेटा ग्रुप को नहीं दिखेगा और उसे ग्रुप का डेटा नहीं दिखेगा। ब्लॉक = पूरा खाता बंद। यह अधिकार सिर्फ़ Master के पास है।</div><button style="width:100%;border:0;border-radius:10px;padding:11px;margin:8px 0;font:800 13px system-ui;background:#7c3aed;color:#fff" onclick="advCloud.shMigrate()">🛠 पुराने डेटा में gid / sh भरें (एक बार)</button>' + rows);
+  }
+
+async function teamPush() {
     if (!S.prof || !S.fb || !TS.id || TS.busy || TS.first || window.__advViewOnly) return; TS.busy = true;
     try {
       var raw = []; try { raw = JSON.parse(localStorage.getItem('advDiaryCases') || '[]'); } catch (e) { }
@@ -13980,9 +14145,11 @@ async function initFb() {
       var gone = Object.keys(TS.pushed).filter(function (id) { return !seen[id]; });
       if ((raw.length || TS.allowMass) && (gone.length <= 20 || TS.allowMass)) gone.forEach(function (id) { ops.push({ id: id, del: true, data: { owner: me, cid: String(id), del: true, delBy: nm, delByUid: me, delAt: F.serverTimestamp() } }); });
       TS.pushStart = Date.now();
+      ops.forEach(function (o) { var sx2 = TS.docs[me + '__' + o.id]; o.data.ver = ((sx2 && sx2.ver) || 0) + 1; o.data.byUid = me; o.data.at = F.serverTimestamp(); if (!sx2) o.data.sh = shareFlag(); });
       for (var i = 0; i < ops.length; i += 400) {
-        var bt = F.writeBatch(S.db); ops.slice(i, i + 400).forEach(function (o) { bt.set(ref(tsPath(me, o.id)), o.data, { merge: true }); }); await bt.commit();
-        ops.slice(i, i + 400).forEach(function (o) { if (o.del) delete TS.pushed[o.id]; else TS.pushed[o.id] = o.h; });
+        var chunk = ops.slice(i, i + 400), bt = F.writeBatch(S.db); chunk.forEach(function (o) { bt.set(ref(tsPath(me, o.id)), o.data, { merge: true }); });
+        try { await bt.commit(); } catch (e1) { if (!e1 || e1.code !== 'permission-denied') throw e1; await tsSplit(chunk, me, nm); }
+        chunk.forEach(function (o) { if (o.del) delete TS.pushed[o.id]; else TS.pushed[o.id] = o.h; });
       }
       if (ops.length) { tsSavePushed(); TS.lastPushAt = Date.now(); }
       S.tsErr = '';
@@ -14000,11 +14167,11 @@ async function initFb() {
       rc[k] = chg[k];
     });
     rc.hist = hh.slice(-10); var js = JSON.stringify(rc), h = fnv(js);
-    var mine = (x.vl || {})[S.prof.id], bh = (mine && mine.h === x.h) ? mine.baseH : x.h, vl = {}; vl[S.prof.id] = { h: h, baseH: bh || '', by: nm, byEmail: S.prof.email || '', at: Date.now() + (window.__advSkew || 0), c: js }; await F.setDoc(ref('teams/' + tidx + '/cases/' + key), { c: js, h: h, baseH: bh || '', vl: vl, by: nm, byUid: S.prof.id, byEmail: S.prof.email || '', role: role(), at: F.serverTimestamp(), del: false }, { merge: true }); try { x.c = js; x.h = h; x.by = nm; x.byUid = S.prof.id; x.vl = Object.assign({}, x.vl, vl); } catch (e) { }
+    var mine = (x.vl || {})[S.prof.id], bh = (mine && mine.h === x.h) ? mine.baseH : x.h, vl = {}; vl[S.prof.id] = { h: h, baseH: bh || '', by: nm, byEmail: S.prof.email || '', at: Date.now() + (window.__advSkew || 0), c: js }; await tsSetDoc(tidx, key, x, nm, { c: js, h: h, baseH: bh || '', vl: vl, by: nm, byUid: S.prof.id, byEmail: S.prof.email || '', role: role(), at: F.serverTimestamp(), del: false, ver: ((x.ver || 0) + 1) }, { merge: true }); try { x.ver = (x.ver || 0) + 1; x.c = js; x.h = h; x.by = nm; x.byUid = S.prof.id; x.vl = Object.assign({}, x.vl, vl); } catch (e) { }
   }
   function sendChange(uid, rawId, ch) {
     var src = OV.srcs[uid];
-    if (src && src.team && role() === 'user' && String(uid) !== String(S.prof.id) && !(S.prof.canEditMaster === true || (S.prof.perms && S.prof.perms.grpEdit === true))) { toast('🔒 ग्रुप के दूसरे केस में बदलाव का अधिकार Master ने नहीं दिया'); try { ovApply(); } catch (e) { } return Promise.resolve(); }
+    if (false && src && src.team && role() === 'user' && String(uid) !== String(S.prof.id) && !(S.prof.canEditMaster === true || (S.prof.perms && S.prof.perms.grpEdit === true))) { toast('🔒 ग्रुप के दूसरे केस में बदलाव का अधिकार Master ने नहीं दिया'); try { ovApply(); } catch (e) { } return Promise.resolve(); }
     if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return tsEditDoc(uid, rawId, ch).then(function () { toast('✔ अपडेट हो गया'); }).catch(function (e) { toast(errText(e)); });
     return sendEdit('update', rawId, ch, uid);
   }
@@ -14066,7 +14233,7 @@ async function initFb() {
   function teamStart() {
     if (TS.off || !S.prof || !S.fb) return; if (TS.nextTry && Date.now() < TS.nextTry) return; TS.id = teamId(); if (!TS.id) return; tsLoadPushed();
     try {
-      TS.off = S.fb.onSnapshot(col('teams/' + TS.id + '/cases'), function (snap) { TS.retry = 0; TS.nextTry = 0; TS.okAt = Date.now(); S.tsErr = ''; try { tsApply(snap); } catch (e) { } if (TS.first) { TS.first = false; teamPush(); } }, function (e) {
+      TS.off = tsListen(TS.id, function (snap) { TS.retry = 0; TS.nextTry = 0; TS.okAt = Date.now(); S.tsErr = ''; try { tsApply(snap); } catch (e) { } if (TS.first) { TS.first = false; teamPush(); } }, function (e) {
         /* error aane par listener band ho jata hai -> pehle yahi ruka reh jata tha. Ab token refresh karke dobara jodta hai (5s,20s,45s,60s...) */
         S.tsErr = (e && e.code) || 'error'; try { if (TS.off) TS.off(); } catch (x) { } TS.off = null;
         TS.retry = Math.min((TS.retry || 0) + 1, 6); TS.nextTry = Date.now() + Math.min(60000, 5000 * TS.retry * TS.retry);
@@ -15428,7 +15595,7 @@ async function initFb() {
     function gnWatch() {
       if (!S.fb || !S.prof || !TS.id || GN.w === TS.id) return; GN.w = TS.id;
       try {
-        S.fb.onSnapshot(ref('teams/' + TS.id + '/cases/__ctl_notify'), function (d) {
+        S.fb.onSnapshot(ref('teams/' + TS.id + '/meta/notify'), function (d) {
           if (!d.exists()) return; var x = d.data(); GN.mail = x.mailOn === true; var oo = JSON.stringify([x.opts, x.mailF, x.mailOpts, x.lang, x.bodyF, x.users]); if (GN.oo !== oo) { GN.oo = oo; GN.lang = x.lang || 'hi'; GN.bodyF = x.bodyF || {}; GN.users = x.users || {}; GN.opts = x.opts || {}; GN.mailOpts = x.mailOpts || {}; GN.mailF = x.mailF || {}; setTimeout(gnSchedule, 400); } var c = gnCtl(), ca = ms(x.clearAt), ra = ms(x.resetAt), ch = false;
           if (ca > c.clear) { c.clear = ca; ch = true; } if (ra > c.reset) { c.reset = ra; ch = true; }
           if (!ch) return; lsSet('advGrpCtl', JSON.stringify({ clear: c.clear, reset: c.reset })); gnSchedule();
@@ -15451,11 +15618,12 @@ async function initFb() {
 
     /* 4. Master: Notification control + Dustbin */
     function heads() { return [S.prof].concat((S.list || []).filter(function (x) { return x.role === 'admin'; })); }
-    function ctlRef(tid) { return ref('teams/' + tid + '/cases/__ctl_notify'); }
+    function ctlRef(tid) { return ref('teams/' + tid + '/meta/notify'); }
     async function ntfOpen() {
       var p = pop('<b>⏳ लोड हो रहा है…</b>'), today = ymd(new Date()), rows = [];
       for (var i = 0; i < heads().length; i++) {
         var g = heads()[i], n = 0, tot = 0, st = 'चालू', mailOn = false, ctlx = {};
+        try { var mx = await S.fb.getDoc(ref('teams/' + g.id + '/meta/notify')); if (mx.exists()) { var x0 = mx.data(); if (ms(x0.clearAt) > ms(x0.resetAt)) st = 'हटाए गए (बंद)'; mailOn = x0.mailOn === true; ctlx = x0; } } catch (e) { }
         try { var sn = await S.fb.getDocs(col('teams/' + g.id + '/cases')); sn.docs.forEach(function (d) { var x = d.data(); if (d.id === '__ctl_notify') { if (ms(x.clearAt) > ms(x.resetAt)) st = 'हटाए गए (बंद)'; mailOn = x.mailOn === true; ctlx = x; return; } if (!x || !x.cid || x.del === true) return; tot++; try { var c = JSON.parse(x.c || '{}'); if (c.nextDate && c.nextDate >= today && !c.inactive && !c.disposed) n++; } catch (e) { } }); } catch (e) { st = 'पढ़ नहीं सका'; }
         try { if (g.id !== S.prof.id) { var pc = await fetchCasesOf(g); if (pc && pc.length > tot) { tot = pc.length; n = pc.filter(function (c) { return c && c.nextDate && c.nextDate >= today && !c.inactive && !c.disposed; }).length; } } } catch (e) { }
         rows.push({ g: g, n: n, tot: tot, st: st, mail: mailOn, ctl: ctlx });
@@ -15528,17 +15696,17 @@ async function initFb() {
         });
       })();
     }
-    api.dust = dustOpen; api.ntfCtl = ntfOpen;
+    api.dust = dustOpen; api.ntfCtl = ntfOpen; api.cfOpen = cfOpen; api.cfPick = cfPick; api.shOpen = shOpen; api.shToggle = shToggle; api.shBlock = shBlock; api.shMigrate = shMigrate;
     function btnStyle(bg, fg) { return 'flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:' + bg + ';color:' + fg; }
     function addBtns() {
       var row = $('ccLoginOpts'); if (role() === 'user') { var tb0 = $('ccTeamBtn'); if (tb0) tb0.remove(); return; } if (role() === 'admin') { var fs0 = $('ccFilterSel') || $('ccFilterBtn'); if (fs0 && fs0.parentNode && !$('ccTeamBtn')) { var t = document.createElement('button'); t.type = 'button'; t.id = 'ccTeamBtn'; t.textContent = '👥 टीम'; t.style.cssText = 'flex:0 0 auto;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:9px 16px;font:800 13px system-ui;background:#fff8ea;color:#142b4a;cursor:pointer'; t.onclick = fOpen; fs0.parentNode.insertBefore(t, fs0.nextSibling); } return; }
       if (role() !== 'master') return;
-      if (row && !$('ccDustBtn')) { var d = document.createElement('button'); d.type = 'button'; d.id = 'ccDustBtn'; d.textContent = '🗑 Dustbin'; d.style.cssText = btnStyle('#475569', '#fff') + ';order:7'; d.onclick = dustOpen; row.appendChild(d); var n = document.createElement('button'); n.type = 'button'; n.id = 'ccNtfBtn'; n.textContent = '🔔 Notification नियंत्रण'; n.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:8'; n.onclick = ntfOpen; row.appendChild(n); }
+      if (row && !$('ccDustBtn')) { var d = document.createElement('button'); d.type = 'button'; d.id = 'ccDustBtn'; d.textContent = '🗑 Dustbin'; d.style.cssText = btnStyle('#475569', '#fff') + ';order:7'; d.onclick = dustOpen; row.appendChild(d); var n = document.createElement('button'); n.type = 'button'; n.id = 'ccNtfBtn'; n.textContent = '🔔 Notification नियंत्रण'; n.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:8'; n.onclick = ntfOpen; row.appendChild(n); var sh0 = document.createElement('button'); sh0.type = 'button'; sh0.id = 'ccShBtn'; sh0.textContent = '🔗 शेयर / ब्लॉक नियंत्रण'; sh0.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:8'; sh0.onclick = shOpen; row.appendChild(sh0); }
 
     }
     setInterval(function () {
       try {
-        gnTick(); addBtns();
+        gnTick(); addBtns(); cfTick();
         if (role() === 'master' && S.fb && S.list && S.list.length && Date.now() - parseInt(lsGet('advDustPurgeAt', '0'), 10) > 6 * 36e5) { lsSet('advDustPurgeAt', String(Date.now())); dLoad(true); }
       } catch (e) { }
     }, 4000);
@@ -16455,7 +16623,7 @@ body.chat-sidebar-open{overflow:hidden}
   +'#navUpBtn,#navDownBtn,.nav-ud-btn,#appBottomScrollBtn{display:none!important}'
   +'html:not(.adv-ai-on) #aivDock,html:not(.adv-ai-on) #aivMic,html:not(.adv-ai-on) #aivTog,html:not(.adv-ai-on) #aivP{display:none!important}'
   +'html:not(.adv-lite-on) #liteBtnV52{display:none!important}';
-  if(window.ADV_BUILD!=='master')st.textContent+='#ccFilterSel,#ccFilterBtn{display:none!important}';
+  if(window.ADV_BUILD!=='master')st.textContent+=(window.ADV_BUILD==='user'?'#ccFilterSel':'#ccFilterSel,#ccFilterBtn')+'{display:none!important}';
   st.textContent+='#appSidebar,.app-sidebar,.chat-menu-btn,.chat-sidebar-overlay,body.chat-sidebar-open .chat-sidebar-overlay{display:none!important}.app-body{display:block!important;grid-template-columns:none!important;max-width:100%!important;width:100%!important;min-width:0!important;overflow-x:hidden!important}.app-body>main{width:100%!important;max-width:100%!important;min-width:0!important}';
   st.textContent+='#nextSrcSel{display:none!important}#ccInstall{display:none!important}.ccOutBottom .ccPair button{flex:1;border:0;border-radius:10px;padding:10px 8px;background:#94a3b8;color:#fff;font:700 14px system-ui;transition:background .15s}.ccOutBottom .ccPair button:active{background:#0f2a4a}';
   st.textContent+='#cc-root .cc-top b{flex:1 1 100%!important;min-width:0!important;order:1;word-break:break-all}#cc-root .cc-top small{display:block;white-space:normal;word-break:break-all;font-weight:500;opacity:.85}#cc-root .cc-top>button{order:2}#cc-root .cc-top>button:first-child{order:0}';
