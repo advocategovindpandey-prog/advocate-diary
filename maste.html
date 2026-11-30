@@ -14376,6 +14376,16 @@ async function initFb() {
     try { await S.fb.updateDoc(ref('users/' + id), { status: nv, updatedAt: S.fb.serverTimestamp() }); a.status = nv; toast(nv === 'blocked' ? '🚫 ब्लॉक हो गया' : '✔ अनब्लॉक हो गया'); } catch (e) { toast(errText(e)); }
     shOpen();
   }
+  async function viewToggle(id) {
+    var a = acctById(id); if (!a || role() !== 'master') return;
+    var F = S.fb, vo = !!(a.perms && a.perms.edit === false), nvo = !vo;
+    var np = Object.assign({}, a.perms || {}, { edit: !nvo });
+    try {
+      await F.updateDoc(ref('users/' + id), { perms: np, updatedAt: F.serverTimestamp() }); a.perms = np;
+      alert(nvo ? '👁 View only ON\n' + (a.name || a.email) + ' अब सिर्फ़ ऐप देख सकता है, कुछ बदल नहीं सकता।' : '✏ View only OFF\n' + (a.name || a.email) + ' अब केस देख और बदल सकता है।');
+    } catch (e) { toast(errText(e)); }
+    shOpen();
+  }
   async function shMigrate() {
     if (role() !== 'master') return; var F = S.fb, L = (S.list || []).concat([S.prof]), nu = 0, nc = 0, nm = 0, sh = {};
     try {
@@ -14405,9 +14415,10 @@ async function initFb() {
     if (role() !== 'master') return;
     var L = (S.list || []).slice().sort(function (a, b) { return String(a.name || a.email || '').localeCompare(String(b.name || b.email || '')); });
     var rows = L.map(function (a) {
-      var on = a.shareOn !== false, blk = a.status === 'blocked';
+      var on = a.shareOn !== false, blk = a.status === 'blocked', vo = !!(a.perms && a.perms.edit === false);
       return '<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding:9px 0"><div style="flex:1;min-width:0"><div style="font-weight:800;overflow:hidden;text-overflow:ellipsis">' + (a.role === 'admin' ? '🧑‍💼 ' : '👤 ') + esc(a.name || a.email) + '</div><div style="font-size:11px;color:#64748b">' + esc(a.role) + (blk ? ' · 🚫 ब्लॉक' : '') + '</div></div>'
         + '<button style="border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;background:' + (on ? '#137547' : '#94a3b8') + ';color:#fff" onclick="advCloud.shToggle(\'' + esc(a.id) + '\')">शेयर ' + (on ? 'ON' : 'OFF') + '</button>'
+        + '<button style="border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;background:' + (vo ? '#b91c1c' : '#334155') + ';color:#fff" onclick="advCloud.viewToggle(\'' + esc(a.id) + '\')">👁 View only ' + (vo ? 'ON' : 'OFF') + '</button>'
         + '<button style="border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;background:' + (blk ? '#dc2626' : '#e2e8f0') + ';color:' + (blk ? '#fff' : '#0f2a4a') + '" onclick="advCloud.shBlock(\'' + esc(a.id) + '\')">' + (blk ? 'अनब्लॉक' : 'ब्लॉक') + '</button></div>';
     }).join('') || '<div style="color:#64748b;margin:10px 0">अभी कोई खाता नहीं है।</div>';
     modalBox('ccSh', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔗 शेयर / ब्लॉक नियंत्रण</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSh\').remove()">✕</button></div><div style="font-size:12px;color:#64748b;margin:4px 0">शेयर OFF = उस व्यक्ति का डेटा ग्रुप को नहीं दिखेगा और उसे ग्रुप का डेटा नहीं दिखेगा। ब्लॉक = पूरा खाता बंद। यह अधिकार सिर्फ़ Master के पास है।</div><button style="width:100%;border:0;border-radius:10px;padding:11px;margin:8px 0;font:800 13px system-ui;background:#7c3aed;color:#fff" onclick="advCloud.shMigrate()">🛠 पुराने डेटा में gid / sh भरें (एक बार)</button>' + rows);
@@ -16006,7 +16017,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
         });
       })();
     }
-    api.dust = dustOpen; api.ntfCtl = ntfOpen; api.cfOpen = cfOpen; api.cfPick = cfPick; api.shOpen = shOpen; api.shToggle = shToggle; api.shBlock = shBlock; api.shMigrate = shMigrate;
+    api.dust = dustOpen; api.ntfCtl = ntfOpen; api.cfOpen = cfOpen; api.cfPick = cfPick; api.shOpen = shOpen; api.shToggle = shToggle; api.shBlock = shBlock; api.shMigrate = shMigrate; api.viewToggle = viewToggle;
     function btnStyle(bg, fg) { return 'flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:' + bg + ';color:' + fg; }
     function addBtns() {
       var row = $('ccLoginOpts'); if (role() === 'user') { var tb0 = $('ccTeamBtn'); if (tb0) tb0.remove(); return; } if (role() === 'admin') { var fs0 = $('ccFilterSel') || $('ccFilterBtn'); if (fs0 && fs0.parentNode && !$('ccTeamBtn')) { var t = document.createElement('button'); t.type = 'button'; t.id = 'ccTeamBtn'; t.textContent = '👥 टीम'; t.style.cssText = 'flex:0 0 auto;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:9px 16px;font:800 13px system-ui;background:#fff8ea;color:#142b4a;cursor:pointer'; t.onclick = fOpen; fs0.parentNode.insertBefore(t, fs0.nextSibling); } return; }
