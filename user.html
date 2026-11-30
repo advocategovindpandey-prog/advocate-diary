@@ -13874,33 +13874,43 @@ async function initFb() {
     o.innerHTML = '<div style="position:sticky;top:0;background:#0f2a4a;color:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px;z-index:2"><b style="flex:1">📋 यूज़र के अपडेट (' + list.length + ') · 📅 24 घंटे में तारीख़ बदली: ' + dcnt + '</b><button style="border:0;border-radius:8px;padding:7px 12px;font-weight:800" onclick="document.getElementById(\'ccUpd\').remove()">✕ बंद</button></div><div style="padding:10px 12px">' + chips + '</div><div style="padding:0 8px 80px">' + body + '</div>';
   }
   async function renameMe() {
-    var old = document.getElementById('ccNameCard'); if (old) old.remove(); if (!S.prof) return;
-    var o = document.createElement('div'); o.id = 'ccNameCard'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:rgba(10,22,40,.55);display:flex;align-items:flex-start;justify-content:center;padding:90px 16px 0;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)';
-    o.addEventListener('click', function (e) { if (e.target === o) o.remove(); });
-    var box = document.createElement('div'); box.style.cssText = 'background:linear-gradient(160deg,#ffffff 0%,#fff6dc 100%);color:#142b4a;border:1.5px solid #e6c15a;border-radius:20px;padding:14px;width:max-content;min-width:250px;max-width:100%;box-sizing:border-box;box-shadow:0 16px 40px rgba(0,0,0,.4);font:14px/1.3 system-ui,sans-serif';
-    var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:10px';
+    var old = document.getElementById('ccNameCard');
+    if (old) { old.remove(); var ob = document.getElementById('ccNameBack'); if (ob) ob.remove(); return; }
+    if (!S.prof) return;
+    var anchor = document.getElementById('ccNameBtn');
+    var back = document.createElement('div'); back.id = 'ccNameBack'; back.style.cssText = 'position:fixed;inset:0;z-index:2147483645;background:transparent';
+    var o = document.createElement('div'); o.id = 'ccNameCard';
+    function closeAll() { try { o.remove(); } catch (e) { } try { back.remove(); } catch (e) { } window.removeEventListener('resize', closeAll); }
+    back.addEventListener('click', closeAll); window.addEventListener('resize', closeAll);
+    var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 12, bottom: 90 };
+    var W = Math.min(340, window.innerWidth - 20), L = Math.max(10, Math.min(r.left, window.innerWidth - W - 10));
+    o.style.cssText = 'position:fixed;left:' + L + 'px;top:' + Math.round(r.bottom + 6) + 'px;width:' + W + 'px;max-width:calc(100vw - 20px);z-index:2147483646;background:linear-gradient(160deg,#ffffff 0%,#fff6dc 100%);color:#142b4a;border:1.5px solid #e6c15a;border-radius:16px;padding:12px;box-sizing:border-box;box-shadow:0 14px 34px rgba(0,0,0,.42);font:14px/1.3 system-ui,sans-serif';
+    var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:8px';
     function initials(n) { return String(n || '').trim().split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?'; }
-    var av = document.createElement('div'); av.textContent = initials(S.prof.name || S.prof.email); av.style.cssText = 'flex:0 0 auto;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#142b4a,#27508a);color:#ffe08a;font:800 15px/42px system-ui;text-align:center;box-shadow:0 3px 8px rgba(20,43,74,.35)';
+    var av = document.createElement('div'); av.textContent = initials(S.prof.name || S.prof.email); av.style.cssText = 'flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#142b4a,#27508a);color:#ffe08a;font:800 14px/38px system-ui;text-align:center';
     var inp = document.createElement('input'); inp.type = 'text'; inp.readOnly = true; inp.maxLength = 60; inp.value = S.prof.name || '';
-    function fit() { inp.style.width = Math.min(26, Math.max(8, (inp.value || '').length + 2)) + 'ch'; av.textContent = initials(inp.value); }
-    inp.style.cssText = 'border:1.5px solid transparent;border-radius:10px;padding:9px 10px;font:800 16px system-ui,"Noto Sans Devanagari",sans-serif;color:#142b4a;background:rgba(255,255,255,.75);min-width:0;max-width:100%;outline:none'; fit(); inp.oninput = fit;
-    var eb = document.createElement('button'); eb.type = 'button'; eb.textContent = '✏'; eb.title = 'नाम बदलें'; eb.style.cssText = 'flex:0 0 auto;border:0;border-radius:50%;width:40px;height:40px;font:800 17px system-ui;background:linear-gradient(135deg,#f3cf70,#d9a441);color:#3b2a05;box-shadow:0 3px 8px rgba(217,164,65,.5)';
+    inp.style.cssText = 'flex:1 1 auto;width:100%;min-width:0;border:1.5px solid transparent;border-radius:10px;padding:8px 9px;font:800 15px system-ui,"Noto Sans Devanagari",sans-serif;color:#142b4a;background:rgba(255,255,255,.75);outline:none;box-sizing:border-box';
+    inp.oninput = function () { av.textContent = initials(inp.value); };
+    var eb = document.createElement('button'); eb.type = 'button'; eb.textContent = '✏ Edit'; eb.title = 'नाम बदलें'; eb.style.cssText = 'flex:0 0 auto;border:0;border-radius:10px;padding:9px 12px;font:800 13px system-ui;background:linear-gradient(135deg,#f3cf70,#d9a441);color:#3b2a05';
     var busy = false;
-    function lock() { inp.readOnly = true; inp.style.background = 'rgba(255,255,255,.75)'; inp.style.borderColor = 'transparent'; eb.textContent = '✏'; eb.title = 'नाम बदलें'; busy = false; }
+    function lock() { inp.readOnly = true; inp.style.background = 'rgba(255,255,255,.75)'; inp.style.borderColor = 'transparent'; eb.textContent = '✏ Edit'; eb.title = 'नाम बदलें'; eb.style.background = 'linear-gradient(135deg,#f3cf70,#d9a441)'; eb.style.color = '#3b2a05'; busy = false; }
     async function save() {
       var n = (inp.value || '').trim(); if (!n) { toast('नाम खाली नहीं हो सकता'); return; } if (busy) return; busy = true;
       if (n !== (S.prof.name || '')) {
         try { await S.fb.updateDoc(ref('users/' + S.prof.id), { name: n, updatedAt: S.fb.serverTimestamp() }); S.prof.name = n; window.__advMe = n; try { if (window.__advActor) window.__advActor.name = n; } catch (e) { } lineUpdate(); toast('✔ नाम बदल गया'); }
         catch (e) { toast(errText(e)); busy = false; return; }
       }
-      inp.value = S.prof.name || n; fit(); lock();
+      inp.value = S.prof.name || n; av.textContent = initials(inp.value); lock();
     }
-    eb.onclick = function () { if (inp.readOnly) { inp.readOnly = false; inp.style.background = '#fff'; inp.style.borderColor = '#d9a441'; eb.textContent = '✔'; eb.title = 'सेव करें'; eb.style.background = 'linear-gradient(135deg,#34d399,#059669)'; eb.style.color = '#fff'; inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) { } } else { save().then(function () { eb.style.background = 'linear-gradient(135deg,#f3cf70,#d9a441)'; eb.style.color = '#3b2a05'; }); } };
+    eb.onclick = function () {
+      if (inp.readOnly) { inp.readOnly = false; inp.style.background = '#fff'; inp.style.borderColor = '#d9a441'; eb.textContent = '✔ Save'; eb.title = 'सेव करें'; eb.style.background = 'linear-gradient(135deg,#34d399,#059669)'; eb.style.color = '#fff'; inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) { } }
+      else save();
+    };
     inp.onkeydown = function (e) { if (e.key === 'Enter' && !inp.readOnly) { e.preventDefault(); eb.onclick(); } };
-    row.appendChild(av); row.appendChild(inp); row.appendChild(eb); box.appendChild(row);
-    var lo = document.createElement('button'); lo.type = 'button'; lo.textContent = '🚪 Logout'; lo.style.cssText = 'display:block;width:100%;margin-top:14px;border:0;border-radius:12px;padding:12px 14px;font:800 15px system-ui;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;box-shadow:0 4px 12px rgba(185,28,28,.4)';
-    lo.onclick = function () { if (confirm('लॉग आउट करें?')) { o.remove(); doLogout(); } };
-    box.appendChild(lo); o.appendChild(box); document.body.appendChild(o);
+    row.appendChild(av); row.appendChild(inp); row.appendChild(eb); o.appendChild(row);
+    var lo = document.createElement('button'); lo.type = 'button'; lo.textContent = '🚪 Logout'; lo.style.cssText = 'display:block;width:100%;margin-top:10px;border:0;border-radius:11px;padding:11px 14px;font:800 14px system-ui;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff';
+    lo.onclick = function () { if (confirm('लॉग आउट करें?')) { closeAll(); doLogout(); } };
+    o.appendChild(lo); document.body.appendChild(back); document.body.appendChild(o);
   }
 
 
@@ -14044,6 +14054,7 @@ async function initFb() {
       try { await F.setDoc(ref(tsPath(me, o.id)), o.data, { merge: true }); }
       catch (e) {
         if (!(e && e.code === 'permission-denied')) throw e;
+        S.denyN = (S.denyN || 0) + 1; S.denyAt = Date.now();
         if (!o.del) await tsConflict(TS.id, me + '__' + o.id, o.id, (o.data.ver || 1) - 1, o.data.c, nm);
       }
     }
@@ -14255,7 +14266,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
         return;
       }
       if (x.del === true) { trash.push(x); return; }
-      (owners[x.owner] = owners[x.owner] || { name: x.ownerName || 'User', cases: [] }).cases.push(JSON.parse(x.c || '{}'));
+      (function (ow0) { if (x.byUid === x.owner && x.role) ow0.role = x.role; return ow0; })(owners[x.owner] = owners[x.owner] || { name: x.ownerName || 'User', cases: [] }).cases.push(JSON.parse(x.c || '{}'));
       try { TS.prevC = TS.prevC || {}; var cur0 = JSON.parse(x.c || '{}'), pv0 = TS.prevC[k]; if (!TS.base) { var nm0 = (cur0.vadiName || '—') + ' vs ' + (cur0.prativadiName || '—'); if (pv0) { var ch0 = chgDiff(pv0, cur0); if (ch0.length && TS.seenH[k] !== x.h) chgPush({ by: x.by || x.ownerName, at: x.at, caseNo: cur0.caseNo, names: nm0, changes: ch0 }); } else if (TS.seenH[k] === undefined) chgPush({ kind: 'new', by: x.by || x.ownerName, at: x.at, caseNo: cur0.caseNo, names: nm0, changes: [] }); } TS.prevC[k] = cur0; } catch (e) { }
       if (TS.seenH[k] !== undefined && TS.seenH[k] !== x.h && !TS.base) notes.push(x); TS.seenH[k] = x.h;
     });
@@ -14264,7 +14275,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     if (TS.impN) { toast('⬇ सर्वर से ' + TS.impN + ' केस आपके फ़ोन में आए'); TS.impN = 0; }
     TS.trash = trash;
     Object.keys(OV.srcs).forEach(function (u) { if (OV.srcs[u].team && !owners[u]) delete OV.srcs[u]; });
-    Object.keys(owners).forEach(function (u) { var pv = OV.srcs[u]; OV.srcs[u] = { name: (function () { var ac = (S.list || []).filter(function (x) { return x.id === u; })[0]; return ac ? (ac.name || ac.email || owners[u].name) : (S.prof && S.prof.id === u ? (S.prof.name || owners[u].name) : owners[u].name); })(), cases: owners[u].cases, noLWW: pv && pv.noLWW, team: true }; });
+    Object.keys(owners).forEach(function (u) { var pv = OV.srcs[u]; OV.srcs[u] = { name: (function () { var ac = (S.list || []).filter(function (x) { return x.id === u; })[0]; return ac ? (ac.name || ac.email || owners[u].name) : (S.prof && S.prof.id === u ? (S.prof.name || owners[u].name) : owners[u].name); })(), cases: owners[u].cases, role: owners[u].role || '', noLWW: pv && pv.noLWW, team: true }; });
     clearTimeout(TS.tmA); TS.tmA = setTimeout(function () { try { ovApply(); } catch (e) { } }, 80);
   }
   function teamStart() {
@@ -14316,10 +14327,10 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
   var TX = { offs: {}, docs: {} };
   function txChosen() { try { return JSON.parse(localStorage.getItem('advMasterTeams') || '[]'); } catch (e) { return []; } }
   function txApplyTeam(tid, snap) {
-    var owners = {}, docs = {}; snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; if (x && x.cid && x.del !== true) (owners[x.owner] = owners[x.owner] || { name: x.ownerName || 'User', cases: [] }).cases.push(JSON.parse(x.c || '{}')); });
+    var owners = {}, docs = {}; snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; if (x && x.cid && x.del !== true) (function (ow0) { if (x.byUid === x.owner && x.role) ow0.role = x.role; return ow0; })(owners[x.owner] = owners[x.owner] || { name: x.ownerName || 'User', cases: [] }).cases.push(JSON.parse(x.c || '{}')); });
     TX.docs[tid] = docs;
     Object.keys(OV.srcs).forEach(function (u) { if (OV.srcs[u].tid === tid && !owners[u]) delete OV.srcs[u]; });
-    Object.keys(owners).forEach(function (u) { var pv = OV.srcs[u]; OV.srcs[u] = { name: (function () { var ac = (S.list || []).filter(function (x) { return x.id === u; })[0]; return ac ? (ac.name || ac.email || owners[u].name) : (S.prof && S.prof.id === u ? (S.prof.name || owners[u].name) : owners[u].name); })(), cases: owners[u].cases, noLWW: pv && pv.noLWW, team: true, tid: tid }; });
+    Object.keys(owners).forEach(function (u) { var pv = OV.srcs[u]; OV.srcs[u] = { name: (function () { var ac = (S.list || []).filter(function (x) { return x.id === u; })[0]; return ac ? (ac.name || ac.email || owners[u].name) : (S.prof && S.prof.id === u ? (S.prof.name || owners[u].name) : owners[u].name); })(), cases: owners[u].cases, role: owners[u].role || '', noLWW: pv && pv.noLWW, team: true, tid: tid }; });
     clearTimeout(TS.tmA); TS.tmA = setTimeout(function () { try { ovApply(); } catch (e) { } }, 80);
   }
   function txSync() {
@@ -14390,8 +14401,9 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     var mine = Object.keys(TS.docs).filter(function (k) { return TS.docs[k].owner === me && TS.docs[k].del === false; });
     var pend = 0, sNew = 0, lNew = 0, same = 0;
     own.forEach(function (c) { var d = TS.docs[me + '__' + c.id]; if (!d) { pend++; return; } if (d.h === fnv(tsJs(c))) { same++; return; } if (tsAtMs(d) > tsLastAt(c)) sNew++; else lNew++; });
-    var wr = '—';
-    if (mine.length) { try { await F.setDoc(ref('teams/' + TS.id + '/cases/' + mine[0]), { ping: F.serverTimestamp() }, { merge: true }); wr = '✔ चल रहा है'; } catch (e) { wr = '❌ ' + (e.code || e.message) + (/permission/i.test(e.code || e.message || '') ? ' (Rules publish नहीं हुए)' : ''); } }
+    var wr = '—', wr2 = '—';
+    if (mine.length) { try { await F.setDoc(ref('teams/' + TS.id + '/cases/' + mine[0]), { ping: F.serverTimestamp() }, { merge: true }); wr = '✔ चल रहा है'; } catch (e) { wr = '❌ ' + (e.code || e.message); }
+      try { var d0 = TS.docs[mine[0]] || {}; await F.setDoc(ref('teams/' + TS.id + '/cases/' + mine[0]), { owner: me, byUid: me, ver: (d0.ver || 0) + 1, at: F.serverTimestamp() }, { merge: true }); wr2 = '✔ चल रहा है'; } catch (e) { wr2 = '❌ ' + (e.code || e.message); } }
     var rd = S.tsErr ? '❌ ' + S.tsErr : (TS.okAt ? '✔ चल रहा है' : '⏳ अभी जुड़ा नहीं');
     var dl = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding:6px 0"><span>' + a + '</span><b style="text-align:right;overflow-wrap:anywhere">' + b + '</b></div>'; }, dg = '';
     try { var au = S.auth && S.auth.currentUser; dg += dl('Firebase लॉगिन', au ? (au.uid === me ? '✔ UID मेल खाता है' : '❌ UID अलग है') : '❌ लॉगिन नहीं (सिर्फ़ ऑफ़लाइन कैश)'); } catch (e) { }
@@ -14403,9 +14415,9 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     var validRow = '<div style="border-bottom:1px solid #e2e8f0;padding:6px 0">' + (exOk && stOk ? '✔ खाता चालू' + (exMs ? ' · वैधता ' + fmt(exMs) + ' तक' : '') : '<b style="color:#b91c1c">⚠ खाता बंद या वैधता ख़त्म (' + esc(String(S.prof.status || '')) + (exMs ? ' · ' + fmt(exMs) : '') + ') — इस वजह से सर्वर पढ़ना-लिखना रुका रहता है। Master से वैधता बढ़वाइए।</b>') + '</div>';
     var line = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding:6px 0"><span>' + a + '</span><b>' + b + '</b></div>'; };
     modalBox('ccSync', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔍 सिंक जाँच</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSync\').remove()">✕</button></div>' +
-      line('खाता', esc(role() + ' · ' + (S.prof.name || S.prof.email))) + infoRows() + validRow + line('टीम', esc(TS.id || '—')) + line('सर्वर से पढ़ना', rd) + line('सर्वर पर लिखना', wr) + dg +
+      line('खाता', esc(role() + ' · ' + (S.prof.name || S.prof.email))) + infoRows() + validRow + line('टीम', esc(TS.id || '—')) + line('सर्वर से पढ़ना', rd) + line('सर्वर पर लिखना (सादा टेस्ट)', wr) + line('सर्वर पर लिखना (असली सेव जैसा)', wr2) + line('असली सेव में सर्वर ने मना किया', (S.denyN || 0) + ' बार') + dg +
       line('इस फ़ोन में मेरे केस', own.length) + line('खाली केस (नाम नहीं)', blankOwnIds().length) + line('सर्वर पर मेरे केस', mine.length) + line('दोनों में एक जैसे', same) + line('फ़ोन नया — सर्वर पर भेजना बाकी', pend + lNew) + line('सर्वर नया — फ़ोन पुराना', sNew) +
-      '<div style="font-size:12px;color:#64748b;margin:8px 0">"लिखना ❌" दिखे तो Rules publish नहीं हुए हैं। "फ़ोन नया" की संख्या बनी रहे तो नीचे वाला पहला बटन दबाइए।</div>' +
+      '<div style="font-size:12px;color:#64748b;margin:8px 0;line-height:1.5"><b>लिखना ❌ (permission-denied) का मतलब:</b> सर्वर के Firestore Rules ने लिखने से मना किया। कारण: (1) Rules Firebase Console में Publish ही नहीं हुए, (2) पुराने Rules publish हैं जिनमें नए फ़ील्ड (ver, vl, sh) या conflicts वाला हिस्सा नहीं है, (3) खाता बंद/वैधता ख़त्म, (4) फ़ोन में लॉगिन किसी और UID से है। यदि "सादा टेस्ट" ❌ पर "असली सेव जैसा" ✔ है तो Rules ठीक हैं। दोनों ❌ हों तो Rules दोबारा Publish करें। "फ़ोन नया" की संख्या बनी रहे तो नीचे वाला पहला बटन दबाइए।</div>' +
       '<button style="width:100%;margin-top:6px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#137547;color:#fff" onclick="advCloud.syncPush()">⬆ फ़ोन का डेटा अभी सर्वर पर भेजो</button>' +
       '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#142b4a;color:#fff" onclick="advCloud.syncPull()">⬇ सर्वर का डेटा अभी फ़ोन में लो</button>' +
       '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#7f1d1d;color:#fff" onclick="advCloud.cleanBlank()">🧹 खाली केस हटाओ (फ़ोन से)</button>' + (role() === 'master' ? '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#7c3aed;color:#fff" onclick="window.open(\'server.html\',\'_blank\')">🗄 सर्वर कंसोल खोलो (सीधे सर्वर पर केस हटाओ)</button><button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#0e7490;color:#fff" onclick="advCloud.pushRefresh()">📲 सभी यूज़र/एडमिन ऐप (APK) अपडेट करवाओ</button>' : '') + '<div style="text-align:right;margin-top:12px"><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSync\').remove()">✕</button></div>');
@@ -14675,7 +14687,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     var el = $('ccLoginLine'); if (!el) return;
     if (!S.prof) { el.style.display = 'none'; return; }
     el.style.display = 'flex'; window.__advMe = S.prof.name || S.prof.email || ''; window.__advRole = role(); window.__advUid = S.prof.id || ''; window.__advEmail = S.prof.email || ''; window.__advActor = { name: window.__advMe, role: window.__advRole, uid: window.__advUid, email: window.__advEmail }; window.__advPerms = (role() === 'user' && S.prof.perms) ? { create: !!S.prof.perms.create, date: !!S.prof.perms.date, edit: !!S.prof.perms.edit, del: !!S.prof.perms.del } : null;
-    var nameBtn = $('ccNameBtn'); if (nameBtn) { nameBtn.textContent = '✏ ' + (String(S.prof.name || '').trim().toLowerCase().replace(/(^|[\s.])(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }) || 'नाम नहीं'); nameBtn.title = 'अपना नाम बदलें'; try { var _t = nameBtn.textContent.replace(/^✏\s*/, ''), _i = _t.split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase(); nameBtn.innerHTML = '<span class="ccAv">' + esc(_i) + '</span>✏ ' + esc(_t); } catch (e) { } }
+    var nameBtn = $('ccNameBtn'); if (nameBtn) { nameBtn.textContent = '✏ ' + (String(S.prof.name || '').trim().toLowerCase().replace(/(^|[\s.])(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }) || 'नाम नहीं'); nameBtn.title = 'अपना नाम बदलें'; try { var _t = nameBtn.textContent.replace(/^✏\s*/, ''), _i = _t.split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase(); nameBtn.innerHTML = '<span class="ccAv">' + esc(_i) + '</span>' + esc(_t) + ' <span style="opacity:.65;font-size:11px">▾</span>'; } catch (e) { } }
     var mergeToggle = $('ccOvMerge'); if (mergeToggle && mergeToggle.parentNode) mergeToggle.parentNode.style.display = 'none';
     var pub = ''; try { pub = (localStorage.getItem('advCloudPubAt') || '').split(', ').pop(); } catch (e) { }
     var t = $('ccLoginTxt'); if (t) t.textContent = '☁ ' + titleRole() + ' · ' + (S.prof.email || '') + (S.prevLogin ? ' · Last login: ' + S.prevLogin : '') + (S.syncErr ? ' · ⚠ सिंक: ' + S.syncErr : (pub ? ' · ✓ सर्वर पर आख़िरी अपडेट: ' + pub : '')) + tsStatus();
@@ -14780,7 +14792,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     var sel = $('ccFilterSel'); if (!sel) return;
     if (role() === 'user') {
       var cur = window.__nextSrc || '', h = '<option value="">👥 पूरी टीम</option><option value="own">👤 ' + esc((S.prof && (S.prof.name || S.prof.email)) || 'मैं') + ' (' + (OV.own || []).length + ' केस)</option>';
-      Object.keys(OV.srcs).filter(inGroup).forEach(function (u) { h += '<option value="' + esc(u) + '">' + esc(OV.srcs[u].name) + ' (' + (OV.srcs[u].cases || []).length + ' केस)</option>'; });
+      Object.keys(OV.srcs).filter(inGroup).forEach(function (u) { if (window.__advHdU && window.__advHdU(u)) return; h += '<option value="' + esc(u) + '">' + esc(OV.srcs[u].name) + ' (' + (OV.srcs[u].cases || []).length + ' केस)</option>'; });
       sel.innerHTML = h; sel.value = cur; if (sel.value !== cur) sel.value = ''; return;
     }
     var L = S.list || [], saved = '';
@@ -15536,11 +15548,20 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
       o = document.createElement('div'); o.id = 'ccFPanel'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483644;background:rgba(15,23,42,.55);display:flex;align-items:flex-start;justify-content:center;padding-top:8vh';
       o.addEventListener('click', function (e) { if (e.target === o) o.remove(); }); document.body.appendChild(o); fRender();
     };
+    function hdU(u) {
+      try {
+        if (role() !== 'user' || !S.prof || u === '__me' || u === S.prof.id) return false;
+        if (u === TS.id) return true;
+        var a = (S.list || []).filter(function (x) { return x.id === u; })[0]; if (a && a.role !== 'user') return true;
+        var sc = OV.srcs[u]; return !!(sc && (sc.role === 'admin' || sc.role === 'master'));
+      } catch (e) { return false; }
+    }
+    window.__advHdU = hdU;
     function flatMembers() {
       var me = S.prof, out = [{ id: '__me', n: '🙋 मैं (' + (me.name || me.email || '') + ')', c: (OV.own || []).length }], seen = {};
       if (role() === 'admin') (S.list || []).filter(function (x) { return x.role === 'user' && x.parentId === me.id; }).forEach(function (k) { seen[k.id] = 1; out.push({ id: k.id, n: '👤 ' + (k.name || k.email), c: fcnt(k.id) }); });
-      else Object.keys(OV.srcs).filter(inGroup).forEach(function (u) { seen[u] = 1; out.push({ id: u, n: (u === TS.id ? '🧑‍💼 ' : '👤 ') + (OV.srcs[u].name || 'User'), c: fcnt(u) }); });
-      (S.list || []).forEach(function (x) { if (!seen[x.id] && x.id !== me.id && (x.id === TS.id || (x.role === 'user' && (x.gid || x.parentId) === TS.id)) && role() !== 'master') { seen[x.id] = 1; out.push({ id: x.id, n: (x.role === 'user' ? '👤 ' : '🧑‍💼 ') + (x.name || x.email), c: fcnt(x.id) }); } });
+      else Object.keys(OV.srcs).filter(inGroup).forEach(function (u) { seen[u] = 1; if (hdU(u)) return; out.push({ id: u, n: (u === TS.id ? '🧑‍💼 ' : '👤 ') + (OV.srcs[u].name || 'User'), c: fcnt(u) }); });
+      (S.list || []).forEach(function (x) { if (!seen[x.id] && x.id !== me.id && !hdU(x.id) && (x.id === TS.id || (x.role === 'user' && (x.gid || x.parentId) === TS.id)) && role() !== 'master') { seen[x.id] = 1; out.push({ id: x.id, n: (x.role === 'user' ? '👤 ' : '🧑‍💼 ') + (x.name || x.email), c: fcnt(x.id) }); } });
       return out;
     }
     function fRenderFlat() {
@@ -15559,7 +15580,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
       var ids = Object.keys(sel), allOn = ids.length === M.length, bar = document.createElement('div'); bar.style.cssText = 'padding:8px 12px;position:sticky;bottom:0;background:#fff;border-top:1px solid #e2e8f0';
       bar.appendChild(mk('✔ ' + (allOn ? 'पूरे ग्रुप का डेटा दिखाएँ (' + tot + ')' : 'चुने हुए दिखाएँ (' + ids.length + ')'), ids.length ? '#0f766e' : '#94a3b8', function () {
         if (!ids.length) { toast('कम से कम एक सदस्य चुनें'); return; } o.remove();
-        if (role() === 'user') { OV.userSel = allOn ? null : JSON.parse(JSON.stringify(sel)); ovApply(); toast(allOn ? '✔ पूरे ग्रुप का डेटा दिख रहा है' : '✔ चुने हुए ' + ids.length + ' का डेटा दिख रहा है'); }
+        if (role() === 'user') { var _us = JSON.parse(JSON.stringify(sel)); Object.keys(OV.srcs).forEach(function (q) { if (hdU(q)) _us[q] = 1; }); OV.userSel = allOn ? null : _us; ovApply(); toast(allOn ? '✔ पूरे ग्रुप का डेटा दिख रहा है' : '✔ चुने हुए ' + ids.length + ' का डेटा दिख रहा है'); }
         else { if (allOn) openSet([]); else openSet(ids.map(function (k) { return k === '__me' ? S.prof.id : k; }), ids.length + ' चुने हुए'); }
       }));
       bar.appendChild(mk('सभी चुनें', '#e2e8f0', function () { M.forEach(function (m) { sel[m.id] = 1; }); fRender(); }));
@@ -15976,23 +15997,59 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     async function verOpen() {
       var p = pop('<b>⏳ वर्ज़न जाँच रहा है…</b>'), hs = [S.prof], all = [];
       for (var i = 0; i < hs.length; i++) { try { var sn = await S.fb.getDocs(col('teams/' + hs[i].id + '/cases')), dd = {}; sn.docs.forEach(function (d) { dd[d.id] = d.data(); }); vList(dd).forEach(function (z) { z.tid = hs[i].id; z.g = hs[i].name || hs[i].email; all.push(z); }); } catch (e) { } }
+      var pick = {}; /* key -> index of version to keep; -1 = server copy */
+      function ck(z) { return z.tid + '/' + z.key; }
+      function pj(s) { try { return JSON.parse(s || '{}') || {}; } catch (e) { return {}; } }
+      function sv(c, k) { return String(c[k] == null ? '' : c[k]); }
+      function shw(c, k) { var v = c[k]; if (v == null || v === '') return '—'; return /Date/.test(k) ? fd(v) : String(v); }
+      all.forEach(function (z) { z.es.sort(function (a, b) { return (a.at || 0) - (b.at || 0); }); });
       (function draw4() {
-        p.b.innerHTML = ''; var h = document.createElement('div'); h.style.cssText = 'display:flex;align-items:center;gap:6px'; h.innerHTML = '<b style="flex:1;font-size:15px">🆚 वर्ज़न — एक ही वर्ज़न पर दो अपडेट (' + all.length + ')</b>'; h.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); })); p.b.appendChild(h);
-        p.b.insertAdjacentHTML('beforeend', '<div style="font-size:12px;color:#64748b;margin:6px 0">जब दो सदस्य ऑफ़लाइन रहकर एक ही केस (एक ही वर्ज़न) को अलग-अलग बदल दें, तो वह यहाँ आता है। वर्ज़न अलग हों तो अपने-आप अपडेट होते रहते हैं। यहाँ चुनिए किसका डेटा सर्वर पर रखना है।</div>');
-        if (!all.length) p.b.insertAdjacentHTML('beforeend', '<div style="padding:14px;color:#137547;font-weight:700">✔ कोई टकराव नहीं है।</div>');
-        all.forEach(function (z) {
-          var base = {}; try { base = JSON.parse(z.x.c || '{}'); } catch (e) { }
-          var box = document.createElement('div'); box.style.cssText = 'border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin:8px 0';
-          box.innerHTML = '<div style="font-weight:800">' + esc(base.caseNo || z.x.cid) + ' · ' + esc((base.vadiName || '—') + ' बनाम ' + (base.prativadiName || '—')) + '</div><div style="font-size:12px;color:#64748b">👥 ' + esc(z.g) + ' ग्रुप · ' + z.es.length + ' अपडेट एक ही वर्ज़न पर</div>';
-          var cs = z.es.map(function (e) { var c = {}; try { c = JSON.parse(e.c); } catch (x) { } return c; }), diff = EDK.filter(function (k) { var v = cs.map(function (c) { return String(c[k] || ''); }); return v.some(function (t) { return t !== v[0]; }); });
-          var wrap = document.createElement('div'); wrap.style.cssText = 'overflow:auto;margin:8px 0'; var tb = '<table style="border-collapse:collapse;font-size:12px;min-width:100%"><tr><th style="text-align:left;padding:4px 6px;background:#0f2a4a;color:#fff">क्या</th>' + z.es.map(function (e) { return '<th style="padding:4px 6px;background:#0f2a4a;color:#fff;text-align:left">' + esc(e.by || '—') + '<div style="font-weight:500;font-size:10px">' + esc(e.byEmail || '') + '<br>' + (e.at ? esc(new Date(e.at).toLocaleString()) : '') + '</div></th>'; }).join('') + '</tr>';
-          if (!diff.length) tb += '<tr><td colspan="' + (z.es.length + 1) + '" style="padding:6px">फ़ील्ड समान हैं (सिर्फ़ इतिहास अलग)</td></tr>';
-          diff.forEach(function (k, ri) { tb += '<tr style="background:' + (ri % 2 ? '#f8fafc' : '#fff') + '"><td style="padding:4px 6px;font-weight:700">' + esc(LABF[k] || k) + '</td>' + cs.map(function (c) { return '<td style="padding:4px 6px;color:#137547;font-weight:700">' + esc(/Date/.test(k) ? fd(c[k]) : (c[k] || '—')) + '</td>'; }).join('') + '</tr>'; });
-          wrap.innerHTML = tb + '</table>'; box.appendChild(wrap);
-          z.es.forEach(function (e) { box.appendChild(mk('✔ ' + (e.by || 'इस') + ' का रखें', '#0f766e', async function () { if (!confirm((e.by || 'इस') + ' का डेटा सर्वर पर रखें? दूसरों के अलग बदलाव हट जाएँगे।')) return; try { await vResolve(z.tid, z.key, e); all = all.filter(function (q) { return q !== z; }); toast('✔ चुना हुआ वर्ज़न रखा गया'); draw4(); } catch (x) { toast(errText(x)); } })); });
-          box.appendChild(mk('अभी का सर्वर वाला ही रखें', '#475569', async function () { try { await vResolve(z.tid, z.key, null); all = all.filter(function (q) { return q !== z; }); draw4(); } catch (x) { toast(errText(x)); } }));
-          p.b.appendChild(box);
+        var keep = p.b.scrollTop; p.b.innerHTML = '';
+        var h = document.createElement('div'); h.style.cssText = 'display:flex;align-items:center;gap:6px'; h.innerHTML = '<b style="flex:1;font-size:15px">🆚 वर्ज़न — एक ही वर्ज़न पर दो अपडेट (' + all.length + ')</b>'; h.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); })); p.b.appendChild(h);
+        p.b.insertAdjacentHTML('beforeend', '<div style="font-size:12px;color:#64748b;margin:6px 0">जब दो सदस्य ऑफ़लाइन रहकर एक ही केस को अलग-अलग बदल दें, तो वह यहाँ आता है। हर केस के नीचे जिस वर्ज़न को रखना है उसका ☑ लगाइए, फिर ऊपर के बटन से सबको एक साथ लागू कीजिए। पीला = बदला हुआ फ़ील्ड।</div>');
+        if (!all.length) { p.b.insertAdjacentHTML('beforeend', '<div style="padding:14px;color:#137547;font-weight:700">✔ कोई टकराव नहीं है।</div>'); return; }
+        var maxV = 0; all.forEach(function (z) { maxV = Math.max(maxV, z.es.length); });
+        var nSel = Object.keys(pick).length;
+        var bar = document.createElement('div'); bar.style.cssText = 'position:sticky;top:-14px;z-index:3;background:#fff;padding:6px 0;border-bottom:1px solid #e2e8f0';
+        for (var vi = 0; vi < maxV; vi++) (function (vi) { bar.appendChild(mk('☑ सभी में वर्ज़न ' + (vi + 1), '#0f766e', function () { all.forEach(function (z) { if (z.es[vi]) pick[ck(z)] = vi; }); draw4(); })); })(vi);
+        bar.appendChild(mk('☑ सभी में सर्वर वाला', '#475569', function () { all.forEach(function (z) { pick[ck(z)] = -1; }); draw4(); }));
+        bar.appendChild(mk('☐ चयन हटाएँ', '#e2e8f0', function () { pick = {}; draw4(); }));
+        var ap = mk('✔ चुने हुए लागू करें (' + nSel + ')', nSel ? '#1d4ed8' : '#94a3b8', async function () {
+          var keys = Object.keys(pick); if (!keys.length) { toast('पहले हर केस के नीचे कोई वर्ज़न चुनें'); return; }
+          if (!confirm(keys.length + ' केस में चुने हुए वर्ज़न सर्वर पर रखें?\nहर केस के बाकी वर्ज़न हट जाएँगे।')) return;
+          var done = {}, n = 0;
+          for (var i = 0; i < all.length; i++) { var z = all[i], c = pick[ck(z)]; if (c === undefined) continue; try { await vResolve(z.tid, z.key, c === -1 ? null : z.es[c]); done[ck(z)] = 1; n++; } catch (x) { toast(errText(x)); break; } }
+          all = all.filter(function (z) { return !done[ck(z)]; }); Object.keys(done).forEach(function (k) { delete pick[k]; });
+          if (n) toast('✔ ' + n + ' केस में चुना हुआ वर्ज़न लागू हुआ'); draw4();
         });
+        ap.style.display = 'block'; ap.style.width = '100%'; ap.style.margin = '6px 0 0'; ap.style.padding = '10px'; ap.style.fontSize = '13px'; bar.appendChild(ap);
+        p.b.appendChild(bar);
+        all.forEach(function (z) {
+          var srv = pj(z.x.c), cs = z.es.map(function (e) { return pj(e.c); }), base = cs[0] || srv, key = ck(z);
+          var box = document.createElement('div'); box.style.cssText = 'border:1px solid #cbd5e1;border-radius:12px;padding:9px;margin:10px 0;background:#f8fafc';
+          box.innerHTML = '<div style="font-weight:800">' + esc(base.caseNo || z.x.cid) + ' · ' + esc((base.vadiName || '—') + ' बनाम ' + (base.prativadiName || '—')) + '</div><div style="font-size:12px;color:#64748b;margin-bottom:6px">👥 ' + esc(z.g) + ' ग्रुप · ' + z.es.length + ' वर्ज़न एक ही आधार पर</div>';
+          z.es.forEach(function (e, i) {
+            var c = cs[i], on = pick[key] === i, ch = [];
+            var card = document.createElement('div'); card.style.cssText = 'border:2px solid ' + (on ? '#0f766e' : '#e2e8f0') + ';border-radius:10px;padding:8px;margin-top:8px;background:#fff';
+            var rows = EDK.map(function (k) {
+              var chg = sv(c, k) !== sv(srv, k), oth = cs.some(function (o) { return sv(o, k) !== sv(c, k); }); if (chg) ch.push(LABF[k] || k);
+              return '<tr style="background:' + (chg ? '#fef3c7' : (oth ? '#fff7ed' : '#fff')) + '"><td style="padding:3px 6px;color:#475569;white-space:nowrap;vertical-align:top">' + esc(LABF[k] || k) + '</td><td style="padding:3px 6px;font-weight:' + (chg ? '800' : '500') + ';overflow-wrap:anywhere">' + (chg ? '<span style="text-decoration:line-through;color:#94a3b8;font-weight:500">' + esc(shw(srv, k)) + '</span> → ' : '') + '<span style="color:' + (chg ? '#137547' : '#142b4a') + '">' + esc(shw(c, k)) + '</span></td></tr>';
+            }).join('');
+            var hl = (c.hist || []).filter(function (q) { return q && (q.byUid === e.uid || q.by === e.by); }).slice(-3).reverse().map(function (q) { return '<div style="font-size:11px;color:#475569">• ' + esc(LABF[q.f] || q.f || '') + (q.f === 'new' ? '' : ': <s>' + esc(String(q.o || '—').slice(0, 40)) + '</s> → <b>' + esc(String(q.n || '—').slice(0, 40)) + '</b>') + '</div>'; }).join('');
+            card.innerHTML = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="background:#0f2a4a;color:#fff;border-radius:8px;padding:2px 9px;font-size:12px">वर्ज़न ' + (i + 1) + '</b><b>' + esc(e.by || '—') + '</b><span style="font-size:11px;color:#64748b">' + esc(e.byEmail || '') + (e.at ? ' · ' + esc(new Date(e.at).toLocaleString()) : '') + '</span></div>'
+              + '<div style="font-size:12px;margin:5px 0;font-weight:700;color:' + (ch.length ? '#92400e' : '#64748b') + '">' + (ch.length ? '✏ सर्वर वाली कॉपी से बदला: ' + esc(ch.join(', ')) : 'फ़ील्ड सर्वर वाली कॉपी जैसे ही हैं (सिर्फ़ इतिहास/नोट अलग)') + '</div>'
+              + '<div style="overflow:auto"><table style="border-collapse:collapse;font-size:12px;width:100%">' + rows + '</table></div>' + (hl ? '<div style="margin-top:5px;border-top:1px dashed #cbd5e1;padding-top:4px"><div style="font-size:11px;font-weight:800">इस सदस्य के हाल के बदलाव</div>' + hl + '</div>' : '');
+            var lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px;border-radius:9px;background:' + (on ? '#ccfbf1' : '#f1f5f9') + ';font-weight:800;cursor:pointer';
+            lb.innerHTML = '<input type="checkbox" style="width:20px;height:20px"' + (on ? ' checked' : '') + '> वर्ज़न ' + (i + 1) + ' (' + esc(e.by || '—') + ') रखें';
+            lb.firstChild.onchange = function () { if (this.checked) pick[key] = i; else delete pick[key]; draw4(); };
+            card.appendChild(lb); box.appendChild(card);
+          });
+          var ls = document.createElement('label'); ls.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px;border-radius:9px;background:' + (pick[key] === -1 ? '#e2e8f0' : '#f1f5f9') + ';font-weight:700;cursor:pointer';
+          ls.innerHTML = '<input type="checkbox" style="width:20px;height:20px"' + (pick[key] === -1 ? ' checked' : '') + '> अभी का सर्वर वाला ही रखें';
+          ls.firstChild.onchange = function () { if (this.checked) pick[key] = -1; else delete pick[key]; draw4(); };
+          box.appendChild(ls); p.b.appendChild(box);
+        });
+        p.b.scrollTop = keep;
       })();
     }
     api.versions = verOpen;
