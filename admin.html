@@ -14319,10 +14319,29 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
   }
   function tsStored(cid) { try { return JSON.parse(localStorage.getItem('advDiaryCases') || '[]').filter(function (c) { return String(c.id) === String(cid); })[0]; } catch (e) { return null; } }
   function tsOwnLocal(cid) { return cases.filter(function (c) { return !c._ov && String(c.id) === String(cid); })[0]; }
-  function tsApply(snap) {
+  /* ग्रुप का डेटा फ़ोन में सेव (जैसा सर्वर पर है वैसा ही, मालिक के नाम से) — नेटवर्क के बिना भी नोटिफिकेशन के लिए */
+function tsCacheKey() { return 'advTeamDocsCache:' + (S.prof ? S.prof.id : ''); }
+function tsCacheSave(docs) {
+try {
+var me = S.prof.id, out = {};
+Object.keys(docs).forEach(function (k) { var x = docs[k]; if (!x || !x.cid || x.owner === me || x.del === true) return; var o = {}; Object.keys(x).forEach(function (f) { var v = x[f]; if (v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') o[f] = v; }); o.__ms = tsAtMs(x); out[k] = o; });
+var s = JSON.stringify(out); if (s === TS._cacheS) return; TS._cacheS = s; localStorage.setItem(tsCacheKey(), s);
+} catch (e) { }
+}
+function tsCacheReplay() {
+try {
+if (!S.prof || TS.cacheFor === S.prof.id) return; TS.cacheFor = S.prof.id;
+if (Object.keys(TS.docs || {}).length) return;
+var raw = localStorage.getItem(tsCacheKey()); if (!raw) return; var m = JSON.parse(raw), ks = Object.keys(m); if (!ks.length) return;
+TS._cacheS = raw;
+tsApply({ forEach: function (f) { ks.forEach(function (k) { var x = m[k], ms = x.__ms || 0; x.at = { toMillis: function () { return ms; }, toDate: function () { return new Date(ms); } }; f({ id: k, data: function () { return x; } }); }); } });
+} catch (e) { }
+}
+function tsApply(snap) {
     var me = S.prof.id, owners = {}, trash = [], docs = {}, notes = [];
     snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; });
     TS.docs = docs;
+    try { tsCacheSave(docs); } catch (e) { }
     Object.keys(docs).forEach(function (k) {
       var x = docs[k]; if (!x || !x.cid) return;
       if (x.owner === me) {
@@ -14375,12 +14394,12 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
   }
   function teamStart() {
     try { if (S.prof) { window.__advMe = S.prof.name || S.prof.email || ''; window.__advRole = role(); window.__advUid = S.prof.id || ''; window.__advEmail = S.prof.email || ''; window.__advActor = actorMe(); } } catch (e) { }
-    if (TS.off || !S.prof || !S.fb) return; if (TS.nextTry && Date.now() < TS.nextTry) return; TS.id = teamId(); if (!TS.id) return; tsLoadPushed(); if (role() === 'user' && (!S.grpAt || Date.now() - S.grpAt > 300000)) { S.grpAt = Date.now(); fetchGroup(); }
+    if (TS.off || !S.prof || !S.fb) return; if (TS.nextTry && Date.now() < TS.nextTry) return; TS.id = teamId(); if (!TS.id) return; tsLoadPushed(); tsCacheReplay(); if (role() === 'user' && (!S.grpAt || Date.now() - S.grpAt > 300000)) { S.grpAt = Date.now(); fetchGroup(); }
     try {
       TS.off = tsListen(TS.id, function (snap) { TS.retry = 0; TS.nextTry = 0; TS.okAt = Date.now(); S.tsErr = ''; try { tsApply(snap); } catch (e) { } if (TS.first) { TS.first = false; teamPush(); } }, function (e) {
         /* error aane par listener band ho jata hai -> pehle yahi ruka reh jata tha. Ab token refresh karke dobara jodta hai (5s,20s,45s,60s...) */
         S.tsErr = (e && e.code) || 'error'; try { if (TS.off) TS.off(); } catch (x) { } TS.off = null;
-        TS.retry = Math.min((TS.retry || 0) + 1, 6); TS.nextTry = Date.now() + Math.min(60000, 5000 * TS.retry * TS.retry);
+        TS.retry = Math.min((TS.retry || 0) + 1, 6); TS.nextTry = Date.now() + (TS.retry === 1 ? 1500 : Math.min(60000, 5000 * TS.retry * TS.retry));
         try { var u = S.auth && S.auth.currentUser; if (u && u.getIdToken) u.getIdToken(true).catch(function () { }); } catch (x) { }
       });
     } catch (e) { }
@@ -14390,6 +14409,35 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     var u = S.auth && S.auth.currentUser; (u && u.getIdToken ? u.getIdToken(true) : Promise.resolve()).catch(function () { }).then(function () { teamStart(); toast('🔄 सर्वर से दोबारा जुड़ रहे हैं'); });
     var m = document.getElementById('ccSync'); if (m) m.remove();
   }
+  /* ऐप खुलते ही अपने-आप "सर्वर से दोबारा जुड़ो" (token ताज़ा करके listener नए सिरे से) — बटन दबाने की ज़रूरत नहीं */
+  var AR = { for: '', at: 0, tries: 0, hid: 0 };
+  function tsAutoRe(why) {
+    try {
+      if (!S.prof || !S.fb || !S.auth || !S.auth.currentUser || window.__advViewOnly) return;
+      if (Date.now() - AR.at < 4000) return; AR.at = Date.now();
+      try { if (TS.off) TS.off(); } catch (e) { } TS.off = null; TS.first = true; TS.retry = 0; TS.nextTry = 0; S.tsErr = '';
+      var u = S.auth.currentUser; (u.getIdToken ? u.getIdToken(true) : Promise.resolve()).catch(function () { }).then(function () { teamStart(); });
+    } catch (e) { }
+  }
+  setInterval(function () {
+    try {
+      if (!S.prof || !S.fb || !S.auth || !S.auth.currentUser) return;
+      if (AR.for !== S.prof.id) { AR.for = S.prof.id; AR.tries = 0; AR.at = 0; tsAutoRe('open'); return; }
+      /* अगर 6 सेकंड में भी सर्वर से केस नहीं आए तो फिर से जोड़ो (ज़्यादा से ज़्यादा 4 बार) */
+      if (TS.first && AR.tries < 4 && Date.now() - AR.at > 6000) { AR.tries++; tsAutoRe('retry'); }
+    } catch (e) { }
+  }, 500);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { AR.hid = Date.now(); return; } if (AR.hid && Date.now() - AR.hid > 20000) { AR.tries = 0; tsAutoRe('resume'); } });
+  window.addEventListener('online', function () { AR.tries = 0; setTimeout(function () { tsAutoRe('online'); }, 600); });
+  /* सिंक जाँच के बगल में सीधा "🔄 सर्वर से जुड़ो" बटन (user / admin / master सभी में) */
+  setInterval(function () {
+    try {
+      var sb = document.getElementById('ccSyncChkBtn'); if (!sb || !sb.parentNode) return; var rb = document.getElementById('ccReBtn');
+      if (!rb) { rb = document.createElement('button'); rb.type = 'button'; rb.id = 'ccReBtn'; rb.textContent = '🔄 सर्वर से जुड़ो'; rb.onclick = function () { AR.at = Date.now(); AR.tries = 0; teamRestart(); }; }
+      rb.style.cssText = sb.style.cssText + ';background:#0f766e;color:#fff;margin-left:6px';
+      if (sb.nextSibling !== rb) sb.parentNode.insertBefore(rb, sb.nextSibling);
+    } catch (e) { }
+  }, 700);
   function canDelSrc(uid) { return !!(S.prof && OV.srcs[uid] && OV.srcs[uid].team && ((TS.id && TS.id === S.prof.id) || role() === 'master')); }
   async function tsDel(id) {
     var c = cases.filter(function (x) { return x.id === id; })[0]; if (!c || !c._ov || !canDelSrc(c._srcUid)) return;
@@ -14707,6 +14755,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     if (ch) { x.hist = ((x.hist || []).concat(c.hist || [])).sort(function (a, b) { return a.at - b.at; }).slice(-10); var lh = x.hist[x.hist.length - 1] || {}; x._updBy = lh.by || (sc && sc.name) || ''; if (c.history) x.history = c.history; }
   }
   function ovApply() {
+if (window.__advSlGate && !window.__advSlGate()) return;
     try { ovFixNames();
       if (!window.__advViewOnly) OV.own = cases.filter(function (c) { return !c._ov && String(c.id).indexOf('ov_') !== 0; });
       var act = ''; try { act = activeAdvocate().id; } catch (e) { }
@@ -14995,7 +15044,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     var r = document.createElement('div'); r.id = 'cc-root'; document.body.appendChild(r);
     var f = document.createElement('button'); f.id = 'cc-fab'; f.type = 'button'; f.textContent = '☁'; f.title = 'Cloud Control'; f.onclick = function () { api.open(); }; document.body.appendChild(f);
     {
-      var hd = document.querySelector('header'); if (hd && !$('ccLoginLine')) { var ln = document.createElement('div'); ln.id = 'ccLoginLine'; ln.innerHTML = '<span id="ccLoginTxt"></span><span id="ccLoginOpts" style="display:none;gap:7px;flex-wrap:nowrap;align-items:center;margin-top:3px;max-width:100%;overflow-x:auto;white-space:nowrap;padding-bottom:2px"><label style="flex:0 0 auto"><input type="checkbox" id="ccOvMerge"> 🔀 मेरे साथ मिलाकर दिखाएँ</label><label style="flex:0 0 auto"><input type="checkbox" id="ccOvNotif"> 🔔 Notification में जोड़ें</label><label style="flex:0 0 auto"><input type="checkbox" id="ccColorOn"> 🎨 रंग</label><button type="button" id="ccUpdBtn" style="flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:#d9a441;color:#1b1405">📋 Updates</button><button type="button" id="ccTxBtn" style="flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:#e2e8f0;color:#0f2a4a">👥 टीमें</button><button type="button" id="ccNameBtn" style="flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:#e2e8f0;color:#0f2a4a">✏ नाम</button><button type="button" id="ccMultiDelBtn" style="flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:#7f1d1d;color:#fff">🗑 Multiple Delete</button></span>'; hd.parentNode.insertBefore(ln, hd.nextSibling); var sb = document.createElement('button'); sb.type = 'button'; sb.textContent = '🔍 सिंक जाँच'; sb.style.cssText = 'border:0;border-radius:8px;padding:2px 8px;font:800 11px system-ui;background:#334155;color:#fff;margin-left:6px'; sb.onclick = function () { syncCheck(); }; var mb = $('ccMultiDelBtn'); if (mb) mb.onclick = function () { advCloud.md(); }; var tx0 = ln.firstChild; if (tx0 && tx0.nextSibling) ln.insertBefore(sb, tx0.nextSibling); else ln.appendChild(sb); var m1 = $('ccOvMerge'), m2 = $('ccOvNotif'), m3 = $('ccColorOn'), bU = $('ccUpdBtn'), bN = $('ccNameBtn'), bT = $('ccTxBtn'); if (bT) bT.onclick = function () { txOpen(); }; if (m3) { m3.checked = colorOn(); m3.onchange = function () { try { localStorage.setItem('advColorOn', this.checked ? '1' : '0'); } catch (e) { } ovRefresh(); }; } if (bU) bU.onclick = function () { updOpen(); }; if (bN) bN.onclick = function () { renameMe(); }; if (m1) { m1.checked = OV.mode !== 'only'; m1.onchange = function () { OV.mode = this.checked ? 'merge' : 'only'; ovSaveOpts(); ovApply(); }; } if (m2) { m2.checked = !!OV.notif; m2.onchange = function () { OV.notif = this.checked; ovSaveOpts(); ovApply(); }; } }
+      var hd = document.querySelector('header'); if (hd && !$('ccLoginLine')) { var ln = document.createElement('div'); ln.id = 'ccLoginLine'; ln.innerHTML = '<span id="ccLoginTxt"></span><span id="ccLoginOpts" style="display:none;gap:7px;flex-wrap:nowrap;align-items:center;margin-top:3px;max-width:100%;overflow-x:auto;white-space:nowrap;padding-bottom:2px"><label style="flex:0 0 auto"><input type="checkbox" id="ccOvMerge"> 🔀 मेरे साथ मिलाकर दिखाएँ</label><label style="flex:0 0 auto"><input type="checkbox" id="ccOvNotif"> 🔔 Notification में जोड़ें</label><label style="flex:0 0 auto"><input type="checkbox" id="ccColorOn"> 🎨 रंग</label><button type="button" id="ccUpdBtn" style="flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:#d9a441;color:#1b1405">📋 Updates</button><button type="button" id="ccTxBtn" style="flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:#e2e8f0;color:#0f2a4a">👥 टीमें</button><button type="button" id="ccNameBtn" style="flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:#e2e8f0;color:#0f2a4a">✏ नाम</button><button type="button" id="ccMultiDelBtn" style="flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:#7f1d1d;color:#fff">🗑 Multiple Delete</button></span>'; hd.parentNode.insertBefore(ln, hd.nextSibling); var sb = document.createElement('button'); sb.type = 'button'; sb.textContent = '🔍 सिंक जाँच'; sb.style.cssText = 'border:0;border-radius:8px;padding:2px 8px;font:800 11px system-ui;background:#334155;color:#fff;margin-left:6px'; sb.onclick = function () { syncCheck(); }; if (!sb.id) sb.id = 'ccSyncChkBtn'; var mb = $('ccMultiDelBtn'); if (mb) mb.onclick = function () { advCloud.md(); }; var tx0 = ln.firstChild; if (tx0 && tx0.nextSibling) ln.insertBefore(sb, tx0.nextSibling); else ln.appendChild(sb); var m1 = $('ccOvMerge'), m2 = $('ccOvNotif'), m3 = $('ccColorOn'), bU = $('ccUpdBtn'), bN = $('ccNameBtn'), bT = $('ccTxBtn'); if (bT) bT.onclick = function () { txOpen(); }; if (m3) { m3.checked = colorOn(); m3.onchange = function () { try { localStorage.setItem('advColorOn', this.checked ? '1' : '0'); } catch (e) { } ovRefresh(); }; } if (bU) bU.onclick = function () { updOpen(); }; if (bN) bN.onclick = function () { renameMe(); }; if (m1) { m1.checked = OV.mode !== 'only'; m1.onchange = function () { OV.mode = this.checked ? 'merge' : 'only'; ovSaveOpts(); ovApply(); }; } if (m2) { m2.checked = !!OV.notif; m2.onchange = function () { OV.notif = this.checked; ovSaveOpts(); ovApply(); }; } }
       var as = $('activeAdvocateSelect'); if (as && !$('ccFilterSel')) { var fs = document.createElement('select'); fs.id = 'ccFilterSel'; fs.title = 'User / Admin / Master चुनें'; fs.innerHTML = '<option value="">☁ User/Admin</option>'; fs.onchange = function () { onFilter(this.value); }; as.parentNode.insertBefore(fs, as.nextSibling); }
     }
   }
@@ -16260,7 +16309,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     }
     var pt = { y: 0, on: false };
     document.addEventListener('touchstart', function (e) { pt.on = false; if ((window.pageYOffset || 0) > 0 || e.touches.length !== 1 || !S.prof) return; var t = e.target; if (t.closest && t.closest('#cc-root,#ccFPanel,input,select,textarea,button,[style*="z-index:2147483646"]')) return; pt.y = e.touches[0].clientY; pt.on = true; }, { passive: true });
-    document.addEventListener('touchend', function (e) { if (!pt.on) return; pt.on = false; var y = (e.changedTouches[0] || {}).clientY || 0; if (y - pt.y > 130 && (window.pageYOffset || 0) <= 0) doRefresh(); }, { passive: true });
+    document.addEventListener('touchend', function (e) { if (!pt.on) return; pt.on = false; var y = (e.changedTouches[0] || {}).clientY || 0; if (y - pt.y > 130 && (window.pageYOffset || 0) <= 0 && window.__advPullOn === true) doRefresh(); }, { passive: true });
     api.doRefresh = doRefresh;
     var oLogin2 = api.login;
     api.login = function () { try { var v = ($('cc-em') || {}).value; if (v && v.indexOf('@') > 0) { var l = JSON.parse(lsGet('advLoginEmails', '[]')) || []; l = [v].concat(l.filter(function (z) { return z !== v; })).slice(0, 40); lsSet('advLoginEmails', JSON.stringify(l)); } } catch (e) { } return oLogin2.apply(this, arguments); };
@@ -16771,8 +16820,98 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
 
     /* Auto-refresh timer (minutes), set next to the Refresh button — all roles */
     var AR = { last: Date.now() };
-    function arMin() { var v = parseFloat(lsGet('advAutoRefMin', '0')); return v > 0 ? v : 0; }
-    function arOpen() {
+        /* ===== स्क्रीन लॉक: पॉपअप खुला हो या आप टच/स्क्रॉल कर रहे हों तो बैकग्राउंड से स्क्रीन दोबारा नहीं बनेगी (डेटा चुपचाप सेव होता रहेगा) ===== */
+var SL = { popAt: 0, tAt: 0, ck: 0, pend: 0, did: 0 };
+function slNum(k, d, mn, mx) { var v = parseFloat(lsGet(k, String(d))); if (!(v >= 0)) v = d; return Math.max(mn, Math.min(mx, v)); }
+function slPopSec() { return slNum('advLockPopSec', 10, 5, 60); }
+function slTouchSec() { return slNum('advLockTouchSec', 10, 0, 120); }
+function slPopupNow() {
+try {
+var q = document.querySelectorAll('.modal-overlay:not(.hidden),.special-popup-overlay:not(.hidden),.options-dialog:not(.hidden),.side-exit-popup:not(.hidden)');
+for (var i = 0; i < q.length; i++) { var cs = getComputedStyle(q[i]); if (cs.display !== 'none' && cs.visibility !== 'hidden') return true; }
+} catch (e) { }
+return false;
+}
+function slGate() {
+try {
+var n = Date.now();
+if (!SL.did) { SL.did = 1; return true; }
+if (document.hidden) return true;
+var pop = slPopupNow();
+if (n - SL.ck < 3000 && !pop) return true;
+if (pop) SL.popAt = n;
+var tl = slTouchSec();
+var locked = pop || (n - SL.popAt < slPopSec() * 1000) || (tl > 0 && n - SL.tAt < tl * 1000);
+if (locked) { SL.pend = 1; return false; }
+return true;
+} catch (e) { return true; }
+}
+window.__advSlGate = slGate;
+['touchstart', 'touchmove', 'scroll', 'wheel', 'keydown', 'pointerdown'].forEach(function (ev) { try { document.addEventListener(ev, function () { SL.tAt = Date.now(); }, { capture: true, passive: true }); } catch (e) { } });
+try { document.addEventListener('click', function () { SL.ck = Date.now(); }, { capture: true, passive: true }); } catch (e) { }
+setInterval(function () {
+try {
+var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'radio') SL.tAt = Date.now();
+if (SL.pend && slGate()) { SL.pend = 0; ovApply(); }
+} catch (e) { }
+}, 500);
+function slOpen() {
+var p = pop('<b style="font-size:15px">🔒 स्क्रीन लॉक</b><div style="font-size:12px;color:#64748b;margin:6px 0">लॉक के समय डेटा सर्वर से आता-जाता रहेगा, पर स्क्रीन दोबारा नहीं बनेगी। लॉक हटते ही एक बार स्क्रीन ताज़ा होगी।</div>'
++ '<div style="font-weight:800;font-size:13px;margin-top:8px">① पॉपअप / फ़ॉर्म बंद होने के बाद लॉक (सेकंड, 5 से 60)</div><div style="font-size:11px;color:#64748b">पॉपअप खुला रहने तक लॉक रहता ही है।</div>'
++ '<input id="ccSlP" type="number" min="5" max="60" step="1" value="' + slPopSec() + '" style="width:100%;box-sizing:border-box;padding:10px;margin-top:4px;font:700 16px system-ui;border:1px solid #cbd5e1;border-radius:10px">'
++ '<div style="font-weight:800;font-size:13px;margin-top:12px">② टच / स्क्रॉल / टाइपिंग के बाद लॉक (सेकंड, 0 से 120)</div><div style="font-size:11px;color:#64748b">0 = यह लॉक बंद।</div>'
++ '<input id="ccSlT" type="number" min="0" max="120" step="1" value="' + slTouchSec() + '" style="width:100%;box-sizing:border-box;padding:10px;margin-top:4px;font:700 16px system-ui;border:1px solid #cbd5e1;border-radius:10px">'
++ '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"></div>');
+var row = p.b.lastChild;
+row.appendChild(mk('💾 सेव', '#0f766e', function () {
+var a = parseFloat(document.getElementById('ccSlP').value), b = parseFloat(document.getElementById('ccSlT').value);
+if (!(a >= 5)) a = 5; if (a > 60) a = 60; if (!(b >= 0)) b = 0; if (b > 120) b = 120;
+lsSet('advLockPopSec', String(a)); lsSet('advLockTouchSec', String(b)); p.o.remove(); slBtns(); toast('🔒 पॉपअप ' + a + ' से · टच ' + (b ? b + ' से' : 'बंद'));
+}));
+row.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); }));
+}
+/* ===== "सर्वर से जुड़ो" छोटा बटन (✏ नाम के बगल में): खुलते ही + हर 2.5 मिनट पर अपने-आप ===== */
+var SV = { busy: 0, open: '' };
+function svLink(manual) {
+try {
+if (!S.prof || !S.fb || !S.auth || !S.auth.currentUser || navigator.onLine === false) { if (manual) toast('📴 नेटवर्क या लॉगिन नहीं है'); return; }
+if (SV.busy) { if (manual) toast('⏳ सिंक चल रहा है…'); return; }
+var dead = !TS.off || TS.first || !!S.tsErr;
+if (!manual && !dead) { try { autoSync(); } catch (e) { } return; }
+SV.busy = 1; if (manual) toast('🔄 सर्वर से जुड़ रहे हैं…');
+try { if (TS.off) TS.off(); } catch (e) { } TS.off = null; TS.first = true; TS.retry = 0; TS.nextTry = 0; S.tsErr = '';
+var u = S.auth.currentUser; (u.getIdToken ? u.getIdToken(true) : Promise.resolve()).catch(function () { }).then(function () { teamStart(); });
+var k = 0, t = setInterval(function () { k++; if (!TS.first || k > 30) { clearInterval(t); SV.busy = 0; if (!TS.first) { try { autoSync(); } catch (e) { } if (manual) toast('✔ सर्वर से डेटा मिल गया'); } else if (manual) toast('⚠ सर्वर से जुड़ नहीं पाया — दोबारा दबाइए'); } }, 1000);
+} catch (e) { SV.busy = 0; }
+}
+window.__advServerLink = svLink;
+setInterval(function () { try { if (!document.hidden && S.prof) svLink(false); } catch (e) { } }, 150000);
+setInterval(function () { try { if (S.prof && TS.id && !TS.first && SV.open !== S.prof.id) { SV.open = S.prof.id; svLink(false); } } catch (e) { } }, 2000);
+function slBtns() {
+try {
+if (!S.prof) return;
+var row = $('ccLoginOpts');
+if (row && !$('ccLkBtn')) { var b = document.createElement('button'); b.type = 'button'; b.id = 'ccLkBtn'; b.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:99'; b.onclick = slOpen; row.appendChild(b); }
+var lb = $('ccLkBtn'); if (lb) lb.textContent = '🔒 लॉक: ' + slPopSec() + 'से/' + (slTouchSec() || 'बंद') + (slTouchSec() ? 'से' : '');
+var wrap = $('ccNameWrap'), nb = $('ccNameBtn');
+if (wrap && !$('ccSrvLinkBtn')) { var s = document.createElement('button'); s.type = 'button'; s.id = 'ccSrvLinkBtn'; s.textContent = '🔄 सर्वर'; s.title = 'सर्वर से जुड़ो / डेटा सिंक'; s.style.cssText = 'flex:0 0 auto;border:0;border-radius:8px;padding:3px 7px;font:800 11px system-ui;background:#0e7490;color:#fff;margin-left:4px'; s.onclick = function (ev) { try { ev.stopPropagation(); } catch (e) { } svLink(true); }; if (nb && nb.parentNode === wrap) wrap.insertBefore(s, nb.nextSibling); else wrap.appendChild(s); }
+} catch (e) { }
+}
+setInterval(slBtns, 1500);
+function arSec() { var v = parseFloat(lsGet('advAutoRefSec', '0')); return v > 0 ? v : 0; }
+function arMin() { return arSec() / 60; }
+function arFmt() { var s = arSec(); return s < 60 ? Math.round(s) + ' से' : (Math.round(s / 6) / 10) + ' मि'; }
+function arOpen() {
+var s = arSec(), u = (s >= 60 && s % 60 === 0) ? '60' : '1', val = u === '60' ? s / 60 : s;
+var p = pop('<b style="font-size:15px">⏱ Auto Refresh</b><div style="font-size:12px;color:#64748b;margin:6px 0">कितने समय बाद ऐप अपने-आप रिफ्रेश हो? (0 = बंद, कम से कम 5 सेकंड)</div><div style="display:flex;gap:8px"><input id="ccArIn" type="number" min="0" step="1" value="' + val + '" style="flex:1;min-width:0;box-sizing:border-box;padding:10px;font:700 16px system-ui;border:1px solid #cbd5e1;border-radius:10px"><select id="ccArUn" style="padding:10px;font:700 15px system-ui;border:1px solid #cbd5e1;border-radius:10px"><option value="1"' + (u === '1' ? ' selected' : '') + '>सेकंड</option><option value="60"' + (u === '60' ? ' selected' : '') + '>मिनट</option></select></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"></div>');
+var row = p.b.lastChild;
+[[10, '1', '10 से'], [30, '1', '30 से'], [1, '60', '1 मि'], [5, '60', '5 मि']].forEach(function (q) { row.appendChild(mk(q[2], '#e2e8f0', function () { document.getElementById('ccArIn').value = q[0]; document.getElementById('ccArUn').value = q[1]; })); });
+row.appendChild(mk('⛔ बंद', '#991b1b', function () { lsSet('advAutoRefSec', '0'); AR.last = Date.now(); p.o.remove(); toast('⏱ Auto Refresh बंद'); }));
+row.appendChild(mk('💾 सेव', '#0f766e', function () { var v = parseFloat(document.getElementById('ccArIn').value), un = parseFloat(document.getElementById('ccArUn').value) || 1; var sec = v > 0 ? v * un : 0; if (sec > 0 && sec < 5) sec = 5; lsSet('advAutoRefSec', String(sec)); AR.last = Date.now(); p.o.remove(); toast(sec ? '⏱ अब हर ' + (sec < 60 ? Math.round(sec) + ' सेकंड' : (Math.round(sec / 6) / 10) + ' मिनट') + ' में रिफ्रेश' : '⏱ Auto Refresh बंद'); }));
+row.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); }));
+}
+setInterval(function () { try { var s = arSec(); if (S.prof && s && !document.hidden && Date.now() - AR.last >= s * 1000) { AR.last = Date.now(); doRefresh(); } } catch (e) { } }, 1000);
+function arOpenOld() {
       var p = pop('<b style="font-size:15px">⏱ Auto Refresh</b><div style="font-size:12px;color:#64748b;margin:6px 0">ऐप कितने मिनट बाद अपने-आप रिफ्रेश हो? (0 = बंद)</div><input id="ccArIn" type="number" min="0" step="1" value="' + arMin() + '" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font-size:18px;text-align:center"><div style="margin-top:8px"></div>');
       var row = p.b.lastChild;
       [1, 2, 5, 10].forEach(function (m) { row.appendChild(mk(m + ' मि', '#e2e8f0', function () { document.getElementById('ccArIn').value = m; })); });
@@ -16783,9 +16922,9 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
       try {
         if (!S.prof) return; var row = $('ccLoginOpts'), m = arMin();
         if (row && !$('ccArBtn')) { var b = document.createElement('button'); b.type = 'button'; b.id = 'ccArBtn'; b.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:99'; b.onclick = arOpen; row.appendChild(b); }
-        var ab = $('ccArBtn'); if (ab) ab.textContent = '⏱ Auto: ' + (m ? m + ' मि' : 'बंद');
+        var ab = $('ccArBtn'); if (ab) ab.textContent = '⏱ Auto: ' + (m ? arFmt() : 'बंद');
         if (row && (role() === 'master' || role() === 'admin') && !$('ccSrvBtn')) { var sb = document.createElement('button'); sb.type = 'button'; sb.id = 'ccSrvBtn'; sb.textContent = '☁ सर्वर के केस'; sb.style.cssText = btnStyle('#0f766e', '#fff') + ';order:9'; sb.onclick = srvOpen; row.appendChild(sb); }
-        if (m && !document.hidden && Date.now() - AR.last >= m * 60000) { AR.last = Date.now(); doRefresh(); }
+        
       } catch (e) { }
     }, 5000);
 
@@ -17285,5 +17424,27 @@ window.advNotifTimes=function(){try{var c=(typeof settings!=='undefined'&&settin
       else if(b.style.display!=='none'){b.style.display='none'}
     });
   },true);
+})();
+</script>
+<script id="adv-float-btns">
+(function () {
+function mkFab(id, txt, title, bottom, onTap) {
+var b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.title = title;
+b.style.cssText = 'position:fixed;right:10px;bottom:' + bottom + 'px;width:46px;height:46px;border-radius:50%;border:0;background:#0f2a4a;color:#fff;font-size:21px;z-index:99989;box-shadow:0 2px 8px #0006,0 0 0 2px #d9a441;display:none;touch-action:none;padding:0;margin:0';
+document.body.appendChild(b);
+try { var p = JSON.parse(localStorage.getItem('advFabPos:' + id) || 'null'); if (p) { b.style.left = Math.max(0, Math.min(p.x, innerWidth - 46)) + 'px'; b.style.top = Math.max(0, Math.min(p.y, innerHeight - 46)) + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto'; } } catch (e) { }
+var sx, sy, ox, oy, drag = false, moved = false;
+b.addEventListener('pointerdown', function (e) { drag = true; moved = false; sx = e.clientX; sy = e.clientY; var r = b.getBoundingClientRect(); ox = r.left; oy = r.top; try { b.setPointerCapture(e.pointerId); } catch (x) { } });
+b.addEventListener('pointermove', function (e) { if (!drag) return; var dx = e.clientX - sx, dy = e.clientY - sy; if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return; moved = true; b.style.left = Math.max(0, Math.min(innerWidth - 46, ox + dx)) + 'px'; b.style.top = Math.max(0, Math.min(innerHeight - 46, oy + dy)) + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto'; e.preventDefault(); });
+b.addEventListener('pointerup', function () { if (!drag) return; drag = false; if (moved) { try { localStorage.setItem('advFabPos:' + id, JSON.stringify({ x: parseInt(b.style.left), y: parseInt(b.style.top) })); } catch (e) { } } else { try { onTap(); } catch (e) { } } });
+return b;
+}
+function init() {
+var r = mkFab('advFabRef', '🔄', 'Refresh (खिसका सकते हैं)', 130, function () { if (window.advCloud && advCloud.doRefresh) advCloud.doRefresh(); });
+var c = null;
+if (typeof window.advOpenServerConsole === 'function') c = mkFab('advFabCon', '🗄', 'सर्वर कंसोल (खिसका सकते हैं)', 186, function () { window.advOpenServerConsole(); });
+setInterval(function () { var on = !!window.__advUid; r.style.display = on ? 'block' : 'none'; if (c) c.style.display = (on && window.__advRole === 'master') ? 'block' : 'none'; }, 1000);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
