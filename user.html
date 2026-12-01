@@ -14083,7 +14083,7 @@ async function initFb() {
   function shareFlag() { return !(S.prof && S.prof.shareOn === false); }
 
   /* members read: own cases + cases shared by others (rules need these two constrained queries); Master reads the whole folder */
-  function shRetry() { S._shN = (S._shN || 0) + 1; if (S._shN > 8) return; clearTimeout(S._shT); S._shT = setTimeout(function () { try { tsAutoRe('sh-error'); } catch (e) { } }, Math.min(30000, 2000 * S._shN)); }
+  function shRetry() { try { dbg('sh error ' + S.shErr); } catch (e) { } S._shN = (S._shN || 0) + 1; if (S._shN > 8) return; clearTimeout(S._shT); S._shT = setTimeout(function () { try { tsAutoRe('sh-error'); } catch (e) { } }, Math.min(30000, 2000 * S._shN)); }
   function tsListen(tid, cb, eb) {
     var c = col('teams/' + tid + '/cases');
     if (role() === 'master') return S.fb.onSnapshot(c, function (s) { var fc = !!(s && s.metadata && s.metadata.fromCache); cb({ forEach: function (f) { s.forEach(f); }, __auth: !fc, __partial: fc }); }, eb);
@@ -14092,6 +14092,7 @@ async function initFb() {
       if (!parts.own || (shareFlag() && !parts.sh)) return; var map = {};
       [parts.sh, parts.own].forEach(function (s) { if (s) s.forEach(function (d) { map[d.id] = d; }); });
       var fcOf = function (s) { return !!(s && s.metadata && s.metadata.fromCache); }, okAuth = !!(parts.own && parts.own.metadata) && !fcOf(parts.own) && (!shareFlag() || (!!(parts.sh && parts.sh.metadata) && !fcOf(parts.sh) && !S.shErr));
+      try { dbg('fire own=' + (parts.own && parts.own.size) + (fcOf(parts.own) ? 'c' : 's') + ' sh=' + (parts.sh && parts.sh.size != null ? parts.sh.size + (fcOf(parts.sh) ? 'c' : 's') : '-') + ' auth=' + okAuth); } catch (x) { }
       cb({ forEach: function (f) { Object.keys(map).forEach(function (k) { f(map[k]); }); }, __auth: okAuth, __partial: !okAuth });
     }
     offs.push(S.fb.onSnapshot(S.fb.query(c, S.fb.where('owner', '==', me)), function (s) { parts.own = s; fire(); }, eb));
@@ -14438,6 +14439,7 @@ function tsApply(snap) {
     try { if (snap && snap.__auth === true && !TS.first) { var oN = 0; Object.keys(docs).forEach(function (k) { var x = docs[k]; if (x && x.cid && x.owner !== me && x.del !== true) oN++; }); authEmpty = !oN; if (authEmpty && !snap.__confirmed) { if (!TS._emT) { TS._emT = setTimeout(function () { TS._emT = 0; try { snap.__confirmed = true; tsApply(snap); } catch (e) { } }, 8000); } authEmpty = false; holdEmpty = true; } else if (!authEmpty && TS._emT) { clearTimeout(TS._emT); TS._emT = 0; } } } catch (e) { }
     if (authEmpty) { try { tdClear(); localStorage.removeItem(tsCacheKey()); TS._cacheS = ''; gcClear(); } catch (e) { } }
     else docs = tsKeepOthers(docs, (snap && snap.__partial === true) || holdEmpty);
+    try { dbg('apply docs=' + Object.keys(docs).length + ' first=' + TS.first + ' auth=' + (snap && snap.__auth) + ' hold=' + holdEmpty + ' empty=' + authEmpty); } catch (x) { }
     TS.docs = docs;
     try { tsCacheSave(docs); } catch (e) { }
     try { if (!authEmpty) tdSave(docs); } catch (e) { }
@@ -14497,7 +14499,7 @@ function tsApply(snap) {
     try {
       TS.off = tsListen(TS.id, function (snap) { TS.retry = 0; TS.nextTry = 0; TS.okAt = Date.now(); S.tsErr = ''; try { tsApply(snap); } catch (e) { } if (TS.first) { TS.first = false; teamPush(); } }, function (e) {
         /* error aane par listener band ho jata hai -> pehle yahi ruka reh jata tha. Ab token refresh karke dobara jodta hai (5s,20s,45s,60s...) */
-        S.tsErr = (e && e.code) || 'error'; try { if (TS.off) TS.off(); } catch (x) { } TS.off = null;
+        S.tsErr = (e && e.code) || 'error'; try { dbg('listener error ' + S.tsErr); } catch (x) { } try { if (TS.off) TS.off(); } catch (x) { } TS.off = null;
         TS.retry = Math.min((TS.retry || 0) + 1, 6); TS.nextTry = Date.now() + (TS.retry === 1 ? 1500 : Math.min(60000, 5000 * TS.retry * TS.retry));
         try { var u = S.auth && S.auth.currentUser; if (u && u.getIdToken) u.getIdToken(true).catch(function () { }); } catch (x) { }
       });
@@ -14513,7 +14515,7 @@ function tsApply(snap) {
   function tsAutoRe(why) {
     try {
       if (!S.prof || !S.fb || !S.auth || !S.auth.currentUser || window.__advViewOnly) return;
-      if (Date.now() - AR.at < 4000) return; AR.at = Date.now();
+      if (Date.now() - AR.at < 4000) return; AR.at = Date.now(); try { dbg('autoRe ' + why); } catch (e) { }
       try { if (TS.off) TS.off(); } catch (e) { } TS.off = null; TS.first = true; TS.retry = 0; TS.nextTry = 0; S.tsErr = '';
       var u = S.auth.currentUser; (u.getIdToken ? u.getIdToken(true) : Promise.resolve()).catch(function () { }).then(function () { teamStart(); });
     } catch (e) { }
@@ -14632,6 +14634,7 @@ function tsApply(snap) {
     var h = '';
     if (S.prof && S.prof.email) h += row('ईमेल', esc(S.prof.email));
     if (S.prevLogin) h += row('Last login', esc(S.prevLogin));
+    try { h += '<pre style="white-space:pre-wrap;font-size:10px;line-height:1.35;margin:6px 0;max-height:170px;overflow:auto;background:#f1f5f9;border-radius:8px;padding:6px">' + esc(DBG.slice(-25).join('\n')) + '</pre>'; } catch (e) { }
     if (S.shErr) h += row('Shared-data error', '<span style="color:#b91c1c">' + esc(String(S.shErr)) + '</span>');
     if (S.syncErr) h += row('सिंक', '<span style="color:#b91c1c">⚠ ' + esc(String(S.syncErr)) + '</span>');
     else if (pub) h += row('सर्वर पर आख़िरी अपडेट', esc(pub));
@@ -14838,6 +14841,7 @@ function tsApply(snap) {
 
   /* ---------- Overlay: cloud cases shown inside the app (never saved) ---------- */
   var OV = { mode: 'merge', notif: true, own: [], srcs: {}, sel: '', hidden: [] };
+  var DBG = []; function dbg(m) { try { DBG.push(new Date().toLocaleTimeString() + ' ' + m); if (DBG.length > 60) DBG.shift(); } catch (e) { } }
   function mergeById(a, b) { var m = {}, o = []; (a || []).forEach(function (x) { if (x && x.id != null) m[x.id] = x; }); (b || []).forEach(function (x) { if (x && x.id != null) m[x.id] = x; }); Object.keys(m).forEach(function (k) { o.push(m[k]); }); return o; }
   try { var _o = JSON.parse(localStorage.getItem('advCloudOv') || '{}'); OV.mode = _o.mode === 'only' ? 'only' : 'merge'; OV.notif = _o.notif !== false; } catch (e) { }
   function ovSaveOpts() { try { localStorage.setItem('advCloudOv', JSON.stringify({ mode: OV.mode, notif: OV.notif })); } catch (e) { } }
@@ -14870,7 +14874,7 @@ function tsApply(snap) {
     if (ch) { x.hist = ((x.hist || []).concat(c.hist || [])).sort(function (a, b) { return a.at - b.at; }).slice(-10); var lh = x.hist[x.hist.length - 1] || {}; x._updBy = lh.by || (sc && sc.name) || ''; if (c.history) x.history = c.history; }
   }
   function ovApply() {
-if (window.__advSlGate && !window.__advSlGate()) return;
+if (window.__advSlGate && !window.__advSlGate()) { try { dbg('ovApply gated'); } catch (e) { } return; }
     try { ovFixNames();
       if (!window.__advViewOnly) OV.own = cases.filter(function (c) { return !c._ov && String(c.id).indexOf('ov_') !== 0; });
       var act = ''; try { act = activeAdvocate().id; } catch (e) { }
@@ -14898,6 +14902,7 @@ if (window.__advSlGate && !window.__advSlGate()) return;
       if ((role() === 'master' || role() === 'admin') && ((OV.sel && OV.srcs[OV.sel]) || OV.selSet)) { window.__advViewOnly = true; cases = ((OV.selSet && S.prof && OV.selSet[S.prof.id]) ? OV.own.slice() : []).concat(ov.filter(function (c) { return c._srcUid === OV.sel || !!(OV.selSet && OV.selSet[c._srcUid]); })); }
       else if (false) { window.__advViewOnly = false; cases = OV.own.slice(); }
       else { var us = OV.userSel; window.__advViewOnly = !!(us && !us.__me); cases = ((!us || us.__me) ? OV.own.filter(function (c) { return !hid[c.id]; }) : []).concat(us ? ov.filter(function (c) { return us[c._srcUid]; }) : ov); }
+      try { dbg('ovApply srcs=' + Object.keys(OV.srcs).length + ' shown=' + cases.filter(function (c) { return c && c._ov; }).length + ' total=' + cases.length); } catch (e) { }
       try { var _cur = cases.filter(function (c) { return c && c._ov; }); if (_cur.length) { OV._lastOv = _cur; OV._lastAt = Date.now(); } else if (OV._lastOv && OV._lastOv.length && role() !== 'master' && !window.__advViewOnly && (TS.first || !navigator.onLine || S.tsErr) && Date.now() - OV._lastAt < 180000) { cases = cases.concat(OV._lastOv); } } catch (e) { }
       ovRefresh(); ovBanner(); try { fillNextSrc(); fillFilter(); } catch (e) { } try { gcSave(); } catch (e) { }
     } catch (e) { try { console.error(e); } catch (x) { } }
