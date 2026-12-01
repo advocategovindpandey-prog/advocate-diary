@@ -14433,10 +14433,10 @@ tsApply({ forEach: function (f) { ks.forEach(function (k) { var x = m[k], ms = x
 function tsApply(snap) {
     var me = S.prof.id, owners = {}, trash = [], docs = {}, notes = [];
     snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; });
-    var authEmpty = false;
-    try { if (snap && snap.__auth === true && !TS.first) { var oN = 0; Object.keys(docs).forEach(function (k) { var x = docs[k]; if (x && x.cid && x.owner !== me && x.del !== true) oN++; }); authEmpty = !oN; } } catch (e) { }
+    var authEmpty = false, holdEmpty = false;
+    try { if (snap && snap.__auth === true && !TS.first) { var oN = 0; Object.keys(docs).forEach(function (k) { var x = docs[k]; if (x && x.cid && x.owner !== me && x.del !== true) oN++; }); authEmpty = !oN; if (authEmpty && !snap.__confirmed) { if (!TS._emT) { TS._emT = setTimeout(function () { TS._emT = 0; try { snap.__confirmed = true; tsApply(snap); } catch (e) { } }, 8000); } authEmpty = false; holdEmpty = true; } else if (!authEmpty && TS._emT) { clearTimeout(TS._emT); TS._emT = 0; } } } catch (e) { }
     if (authEmpty) { try { tdClear(); localStorage.removeItem(tsCacheKey()); TS._cacheS = ''; gcClear(); } catch (e) { } }
-    else docs = tsKeepOthers(docs, snap && snap.__partial === true);
+    else docs = tsKeepOthers(docs, (snap && snap.__partial === true) || holdEmpty);
     TS.docs = docs;
     try { tsCacheSave(docs); } catch (e) { }
     try { if (!authEmpty) tdSave(docs); } catch (e) { }
@@ -14486,8 +14486,8 @@ function tsApply(snap) {
     TS.base = false;
     if (TS.impN) { toast('⬇ सर्वर से ' + TS.impN + ' केस आपके फ़ोन में आए'); TS.impN = 0; }
     TS.trash = trash;
-    Object.keys(OV.srcs).forEach(function (u) { if (OV.srcs[u].team && !owners[u]) delete OV.srcs[u]; });
-    Object.keys(owners).forEach(function (u) { var pv = OV.srcs[u]; OV.srcs[u] = { name: (function () { var ac = (S.list || []).filter(function (x) { return x.id === u; })[0]; return ac ? (ac.name || ac.email || owners[u].name) : (S.prof && S.prof.id === u ? (S.prof.name || owners[u].name) : owners[u].name); })(), cases: owners[u].cases, role: owners[u].role || '', noLWW: pv && pv.noLWW, team: true }; });
+    Object.keys(OV.srcs).forEach(function (u) { if (OV.srcs[u].team && !owners[u] && snap && snap.__auth === true && !TS.first && (Object.keys(owners).length || snap.__confirmed)) delete OV.srcs[u]; });
+    Object.keys(owners).forEach(function (u) { var pv = OV.srcs[u]; OV.srcs[u] = { name: (function () { var ac = (S.list || []).filter(function (x) { return x.id === u; })[0]; return ac ? (ac.name || ac.email || owners[u].name) : (S.prof && S.prof.id === u ? (S.prof.name || owners[u].name) : owners[u].name); })(), cases: ((snap && snap.__partial === true || holdEmpty) && pv && pv.team && Array.isArray(pv.cases)) ? mergeById(pv.cases, owners[u].cases) : owners[u].cases, role: owners[u].role || '', noLWW: pv && pv.noLWW, team: true }; });
     clearTimeout(TS.tmA); TS.tmA = setTimeout(function () { try { ovApply(); } catch (e) { } }, 80);
   }
   function teamStart() {
@@ -14570,7 +14570,7 @@ function tsApply(snap) {
   function txApplyTeam(tid, snap) {
     var owners = {}, docs = {}; snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; if (x && x.cid && x.del !== true) (function (ow0) { if (x.byUid === x.owner && x.role) ow0.role = x.role; return ow0; })(owners[x.owner] = owners[x.owner] || { name: x.ownerName || 'User', cases: [] }).cases.push(JSON.parse(x.c || '{}')); });
     TX.docs[tid] = docs;
-    Object.keys(OV.srcs).forEach(function (u) { if (OV.srcs[u].tid === tid && !owners[u]) delete OV.srcs[u]; });
+    Object.keys(OV.srcs).forEach(function (u) { if (OV.srcs[u].tid === tid && !owners[u] && Object.keys(owners).length) delete OV.srcs[u]; });
     Object.keys(owners).forEach(function (u) { var pv = OV.srcs[u]; OV.srcs[u] = { name: (function () { var ac = (S.list || []).filter(function (x) { return x.id === u; })[0]; return ac ? (ac.name || ac.email || owners[u].name) : (S.prof && S.prof.id === u ? (S.prof.name || owners[u].name) : owners[u].name); })(), cases: owners[u].cases, role: owners[u].role || '', noLWW: pv && pv.noLWW, team: true, tid: tid }; });
     clearTimeout(TS.tmA); TS.tmA = setTimeout(function () { try { ovApply(); } catch (e) { } }, 80);
   }
@@ -14835,14 +14835,24 @@ function tsApply(snap) {
 
   /* ---------- Overlay: cloud cases shown inside the app (never saved) ---------- */
   var OV = { mode: 'merge', notif: true, own: [], srcs: {}, sel: '', hidden: [] };
+  function mergeById(a, b) { var m = {}, o = []; (a || []).forEach(function (x) { if (x && x.id != null) m[x.id] = x; }); (b || []).forEach(function (x) { if (x && x.id != null) m[x.id] = x; }); Object.keys(m).forEach(function (k) { o.push(m[k]); }); return o; }
   try { var _o = JSON.parse(localStorage.getItem('advCloudOv') || '{}'); OV.mode = _o.mode === 'only' ? 'only' : 'merge'; OV.notif = _o.notif !== false; } catch (e) { }
   function ovSaveOpts() { try { localStorage.setItem('advCloudOv', JSON.stringify({ mode: OV.mode, notif: OV.notif })); } catch (e) { } }
   async function fetchCasesOf(a) {
-    var F = S.fb, m = await F.getDoc(ref('userData/' + a.id));
-    if (!m.exists()) throw new Error('The data for this account has not been synced yet');
-    var s = await F.getDocs(col('userData/' + a.id + '/chunks')), parts = s.docs.map(function (d) { return d.data(); }).sort(function (x, y) { return x.i - y.i; });
-    var obj = JSON.parse(await gunz(unb64(parts.map(function (p) { return p.d; }).join(''))));
-    return obj.cases || [];
+    var F = S.fb;
+    for (var t = 0; t < 4; t++) {
+      var m = await F.getDoc(ref('userData/' + a.id));
+      if (!m.exists()) throw new Error('The data for this account has not been synced yet');
+      var n = m.data().n || 0, hs = m.data().hash;
+      var s = await F.getDocs(col('userData/' + a.id + '/chunks')), parts = s.docs.map(function (d) { return d.data(); }).sort(function (x, y) { return x.i - y.i; });
+      var m2 = await F.getDoc(ref('userData/' + a.id));
+      if (parts.length === n && m2.exists() && m2.data().hash === hs) {
+        var obj = JSON.parse(await gunz(unb64(parts.map(function (p) { return p.d; }).join(''))));
+        return obj.cases || [];
+      }
+      await new Promise(function (r) { setTimeout(r, 800 * (t + 1)); });
+    }
+    throw new Error('Master data was changing; try again');
   }
   function ovRefresh() { ['renderAll', 'p2Render', 'renderDashboardManage'].forEach(function (f) { try { if (typeof window[f] === 'function') window[f](); } catch (e) { } }); }
   function nno(v) { return String(v || '').toLowerCase().replace(/\s+/g, ''); }
@@ -14885,6 +14895,7 @@ if (window.__advSlGate && !window.__advSlGate()) return;
       if ((role() === 'master' || role() === 'admin') && ((OV.sel && OV.srcs[OV.sel]) || OV.selSet)) { window.__advViewOnly = true; cases = ((OV.selSet && S.prof && OV.selSet[S.prof.id]) ? OV.own.slice() : []).concat(ov.filter(function (c) { return c._srcUid === OV.sel || !!(OV.selSet && OV.selSet[c._srcUid]); })); }
       else if (false) { window.__advViewOnly = false; cases = OV.own.slice(); }
       else { var us = OV.userSel; window.__advViewOnly = !!(us && !us.__me); cases = ((!us || us.__me) ? OV.own.filter(function (c) { return !hid[c.id]; }) : []).concat(us ? ov.filter(function (c) { return us[c._srcUid]; }) : ov); }
+      try { var _cur = cases.filter(function (c) { return c && c._ov; }); if (_cur.length) { OV._lastOv = _cur; OV._lastAt = Date.now(); } else if (OV._lastOv && OV._lastOv.length && role() !== 'master' && !window.__advViewOnly && (TS.first || !navigator.onLine || S.tsErr) && Date.now() - OV._lastAt < 180000) { cases = cases.concat(OV._lastOv); } } catch (e) { }
       ovRefresh(); ovBanner(); try { fillNextSrc(); fillFilter(); } catch (e) { } try { gcSave(); } catch (e) { }
     } catch (e) { try { console.error(e); } catch (x) { } }
   }
@@ -14898,7 +14909,7 @@ if (window.__advSlGate && !window.__advSlGate()) return;
     if (!b) { b = document.createElement('div'); b.id = 'ccViewBanner'; b.style.cssText = 'background:#fff3cd;color:#5b4300;font:700 12px/1.35 system-ui,sans-serif;padding:5px 12px;border-bottom:1px solid #e0c36a'; var l = $('ccLoginLine'); if (l && l.parentNode) l.parentNode.insertBefore(b, l.nextSibling); else document.body.insertBefore(b, document.body.firstChild); }
     b.textContent = txt;
   }
-  function ovSet(uid, name, list) { var pv = OV.srcs[uid]; if (pv && pv.team) return; OV.srcs[uid] = { name: name, cases: list, noLWW: pv && pv.noLWW }; ovApply(); }
+  function ovSet(uid, name, list) { var pv = OV.srcs[uid]; if (pv && pv.team) return; if (pv && Array.isArray(pv.cases) && pv.cases.length && Array.isArray(list) && !list.length) return; OV.srcs[uid] = { name: name, cases: list, noLWW: pv && pv.noLWW }; ovApply(); }
   function ovDrop(uid) { delete OV.srcs[uid]; ovApply(); }
   function ovLive(a, onName) {
     if (S.ovLiveId === a.id) return; if (S.ovLiveOff) { try { S.ovLiveOff(); } catch (e) { } }
@@ -15115,7 +15126,7 @@ if (window.__advSlGate && !window.__advSlGate()) return;
     clearTimeout(GC.t);
     GC.t = setTimeout(function () {
       var uid = gcUid(); if (!uid || !S.prof) return; var fresh = {}, n = 0;
-      Object.keys(OV.srcs).forEach(function (u) { var sc = OV.srcs[u]; if (!sc || !Array.isArray(sc.cases) || sc.fromCache === 2) return; fresh[u] = { name: sc.name, noLWW: sc.noLWW, tid: sc.tid || TS.id || '', cases: sc.cases }; n++; });
+      Object.keys(OV.srcs).forEach(function (u) { var sc = OV.srcs[u]; if (!sc || !Array.isArray(sc.cases) || !sc.cases.length || sc.fromCache === 2) return; fresh[u] = { name: sc.name, noLWW: sc.noLWW, tid: sc.tid || TS.id || '', cases: sc.cases }; n++; });
       if (!n) return;
       gcOpen(function (db) {
         if (!db) return;
