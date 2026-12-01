@@ -14720,7 +14720,7 @@ TS._cacheS = raw;
 tsApply({ forEach: function (f) { ks.forEach(function (k) { var x = m[k], ms = x.__ms || 0; x.at = { toMillis: function () { return ms; }, toDate: function () { return new Date(ms); } }; f({ id: k, data: function () { return x; } }); }); } });
 } catch (e) { }
 }
-window.__advEmptyRecheck = async function () { try { if (!S.prof || !S.fb || !TS.id) return; var F = S.fb, sn = await F.getDocs(col('teams/' + TS.id + '/cases')), me = S.prof.id, ok = false; sn.forEach(function (d) { var x = d.data(); if (x && x.cid && x.owner !== me && x.del !== true) ok = true; }); if (ok) { sn.__auth = true; sn.__partial = true; tsApply(sn); } } catch (e) { } };
+window.__advEmptyRecheck = async function () { try { if (!S.prof || !S.fb || !TS.id) return; var F = S.fb, cc0 = col('teams/' + TS.id + '/cases'), sn = await F.getDocs(role() === 'master' ? cc0 : F.query(cc0, F.where('sh', '==', true))), me = S.prof.id, ok = false; sn.forEach(function (d) { var x = d.data(); if (x && x.cid && x.owner !== me && x.del !== true) ok = true; }); if (ok) { sn.__auth = true; sn.__partial = true; tsApply(sn); } } catch (e) { } };
 function tsApply(snap) {
     var me = S.prof.id, owners = {}, trash = [], docs = {}, notes = [];
     snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; });
@@ -15193,7 +15193,21 @@ if (window.__advSlGate && !window.__advSlGate()) { try { dbg('ovApply gated'); }
       else if (false) { window.__advViewOnly = false; cases = OV.own.slice(); }
       else { var us = OV.userSel; window.__advViewOnly = !!(us && !us.__me); cases = ((!us || us.__me) ? OV.own.filter(function (c) { return !hid[c.id]; }) : []).concat(us ? ov.filter(function (c) { return us[c._srcUid]; }) : ov); }
       try { dbg('ovApply srcs=' + Object.keys(OV.srcs).length + ' shown=' + cases.filter(function (c) { return c && c._ov; }).length + ' total=' + cases.length); } catch (e) { }
-      try { var _cur = cases.filter(function (c) { return c && c._ov; }); if (_cur.length) { OV._lastOv = _cur; OV._lastAt = Date.now(); } else if (OV._lastOv && OV._lastOv.length && role() !== 'master' && !window.__advViewOnly && (TS.first || !navigator.onLine || S.tsErr) && Date.now() - OV._lastAt < 180000) { cases = cases.concat(OV._lastOv); } } catch (e) { }
+      try {
+        /* === NEVER-ZERO: दूसरों का डेटा स्क्रीन पर कभी ख़ाली नहीं होगा; नया डेटा आते ही बदल जाएगा === */
+        var _uidK = 'advLastOv:' + ((S.prof && S.prof.id) || ''), _sg = role() + '|' + (OV.sel || '') + '|' + JSON.stringify(OV.selSet || {}) + '|' + JSON.stringify(OV.userSel || null) + '|' + OV.mode + '|' + (OV.notif ? 1 : 0);
+        var _cur = cases.filter(function (c) { return c && c._ov; });
+        if (_cur.length) {
+          OV._lastOv = _cur; OV._lastSig = _sg; OV._lastAt = Date.now();
+          if (Date.now() - (OV._dskAt || 0) > 4000) { OV._dskAt = Date.now(); try { localStorage.setItem(_uidK, JSON.stringify({ sg: _sg, at: Date.now(), l: _cur })); } catch (e3) { } }
+        } else {
+          if (!OV._lastOv && !OV._dskTried) { OV._dskTried = 1; try { var _d = JSON.parse(localStorage.getItem(_uidK) || 'null'); if (_d && _d.sg === _sg && Array.isArray(_d.l) && _d.l.length) { OV._lastOv = _d.l; OV._lastSig = _sg; OV._lastAt = _d.at || Date.now(); } } catch (e4) { } }
+          if (OV._lastOv && OV._lastOv.length && OV._lastSig === _sg) {
+            var _keep = OV._lastOv.map(function (c) { var y = Object.assign({}, c); if (!(y._advNames && y._advNames.length)) { y.advocateIds = ids.slice(); y.advocateId = ids[0]; } return y; });
+            cases = cases.concat(_keep); try { dbg('keep-last ' + _keep.length + ' (server ने ख़ाली/अधूरा दिया, पुराना डेटा रखा)'); } catch (e5) { }
+          }
+        }
+      } catch (e) { }
       ovRefresh(); ovBanner(); try { fillNextSrc(); fillFilter(); } catch (e) { } try { gcSave(); } catch (e) { }
     } catch (e) { try { console.error(e); } catch (x) { } }
   }
