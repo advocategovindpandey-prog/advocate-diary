@@ -13981,11 +13981,11 @@ async function initFb() {
 
 
   /* ---------- Team store: one shared copy of the team's cases (live) ---------- */
-  var TS = { id: '', docs: {}, pushed: {}, off: null, first: true, busy: false, tmA: null, seenH: {}, base: true };
+  var TS = { id: '', docs: {}, pushed: {}, pv: {}, ap: {}, off: null, first: true, busy: false, tmA: null, seenH: {}, base: true };
   function teamId() { if (!S.prof) return ''; if (role() === 'master' || role() === 'admin') return S.prof.id; return S.prof.parentId || ''; }
   function tsPath(owner, cid) { return 'teams/' + TS.id + '/cases/' + owner + '__' + cid; }
-  function tsLoadPushed() { try { TS.pushed = JSON.parse(localStorage.getItem('advTeamPushed:' + S.prof.id) || '{}'); } catch (e) { TS.pushed = {}; } }
-  function tsSavePushed() { try { localStorage.setItem('advTeamPushed:' + S.prof.id, JSON.stringify(TS.pushed)); } catch (e) { } }
+  function tsLoadPushed() { try { TS.pushed = JSON.parse(localStorage.getItem('advTeamPushed:' + S.prof.id) || '{}'); } catch (e) { TS.pushed = {}; } try { TS.pv = JSON.parse(localStorage.getItem('advTeamPV:' + S.prof.id) || '{}') || {}; } catch (e) { TS.pv = {}; } }
+  function tsSavePushed() { try { localStorage.setItem('advTeamPushed:' + S.prof.id, JSON.stringify(TS.pushed)); localStorage.setItem('advTeamPV:' + S.prof.id, JSON.stringify(TS.pv || {})); } catch (e) { } }
 
   function tsStatus() {
     if (!S.prof || !TS.id) return '';
@@ -14074,6 +14074,51 @@ async function initFb() {
       throw e;
     }
   }
+  /* ===== वर्ज़न नियम (हर केस का अपना ver) =====
+     यूज़र का आधार = N।  सर्वर = N → सीधा अपडेट (N+1)।  सर्वर = N+1 → सेम वर्ज़न टकराव, सिर्फ़ उसी ग्रुप के मुखिया के पास।
+     सर्वर ≥ N+2 → बदलाव नहीं माना जाता, सर्वर वाली कॉपी ऐप में आ जाती है। */
+  function tsOffline(e) { var m = String((e && (e.code || e.message)) || ''); return navigator.onLine === false || /unavailable|offline|network|deadline/i.test(m); }
+  async function tsCommit(tid, key, baseVer, data, mustExist) {
+    var F = S.fb, r = ref('teams/' + tid + '/cases/' + key);
+    return await F.runTransaction(S.db, async function (tx) {
+      var sn = await tx.get(r), cur = sn.exists() ? sn.data() : null;
+      if (!cur) { if (mustExist) throw new Error('केस सर्वर पर नहीं मिला'); tx.set(r, Object.assign({}, data, { ver: 1 }), { merge: true }); return { r: 'ok', ver: 1 }; }
+      var sv = cur.ver || 0, gap = sv - (baseVer || 0);
+      if (cur.del === true && !mustExist) gap = 0;
+      if (gap <= 0) { tx.set(r, Object.assign({}, data, { ver: sv + 1 }), { merge: true }); return { r: 'ok', ver: sv + 1 }; }
+      return { r: gap === 1 ? 'conf' : 'old', ver: sv, cur: cur };
+    });
+  }
+  async function tsFile(tid, key, cid, baseVer, srvVer, js, nm) {
+    var F = S.fb;
+    await F.addDoc(col('teams/' + tid + '/conflicts'), { kind: 'v2', caseKey: key, cid: String(cid), baseVer: baseVer || 0, srvVer: srvVer, c: js, h: fnv(js), byUid: S.prof.id, byName: nm || S.prof.name || S.prof.email || '', byEmail: S.prof.email || '', at: F.serverTimestamp(), atMs: Date.now() + (window.__advSkew || 0), status: 'open' });
+  }
+  function tsTakeServer(cid, cur) {
+    try {
+      var rc = JSON.parse(cur.c); window.__advActor = { name: cur.by || 'User', role: cur.role || '', uid: cur.byUid || '', email: cur.byEmail || '' }; window.__advSys = 1;
+      try { edOwn(function () { var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(cid); }); if (i > -1) cases[i] = Object.assign({}, cases[i], rc); else cases.push(rc); }); } finally { window.__advActor = actorMe(); window.__advSys = 0; }
+      var st = tsStored(cid); TS.pushed[cid] = st ? fnv(tsJs(st)) : cur.h; TS.pv[cid] = cur.ver || 0; TS.ap = TS.ap || {}; TS.ap[cid] = cur.h;
+    } catch (e) { }
+  }
+  function tsVerToast(nC, nO) {
+    if (nC) toast('⚠ ' + nC + ' केस में सेम वर्ज़न टकराव — आपका बदलाव ग्रुप के मुखिया (Admin/Master) को भेजा गया');
+    if (nO) setTimeout(function () { toast('↩ ' + nO + ' केस में सर्वर पर आगे का वर्ज़न है — आपका बदलाव नहीं माना गया, सर्वर वाली कॉपी आ गई'); }, nC ? 2500 : 0);
+  }
+  /* ऑफ़लाइन में दूसरों के केस में किए बदलाव की कतार (आधार वर्ज़न के साथ) */
+  function tsQKey() { return 'advEditQ:' + ((S.prof && S.prof.id) || ''); }
+  function tsQGet() { try { return JSON.parse(localStorage.getItem(tsQKey()) || '[]') || []; } catch (e) { return []; } }
+  function tsQSet(q) { try { localStorage.setItem(tsQKey(), JSON.stringify(q)); } catch (e) { } }
+  function tsQAdd(e) { var q = tsQGet().filter(function (z) { return !(z.tid === e.tid && z.key === e.key); }); q.push(e); tsQSet(q); }
+  function tsEdData(js, nm) { return { c: js, h: fnv(js), by: nm, byUid: S.prof.id, byEmail: S.prof.email || '', role: role(), at: S.fb.serverTimestamp(), del: false }; }
+  async function tsQFlush() {
+    var q = tsQGet(); if (!q.length || navigator.onLine === false) return; var left = [], nC = 0, nO = 0, nK = 0;
+    for (var i = 0; i < q.length; i++) {
+      var e = q[i];
+      try { var r = await tsCommit(e.tid, e.key, e.bv, tsEdData(e.js, e.nm), true); if (r.r === 'conf') { await tsFile(e.tid, e.key, e.cid, e.bv, r.ver, e.js, e.nm); nC++; } else if (r.r === 'old') nO++; else nK++; }
+      catch (x) { if (tsOffline(x)) left.push(e); else if (x && x.code === 'permission-denied') { try { await tsConflict(e.tid, e.key, e.cid, e.bv, e.js, e.nm); } catch (y) { } } }
+    }
+    tsQSet(left); if (nK) toast('✔ ऑफ़लाइन वाले ' + nK + ' बदलाव सर्वर पर पहुँचे'); tsVerToast(nC, nO); try { ovApply(); } catch (e2) { }
+  }
   async function tsSplit(chunk, me, nm) {
     var F = S.fb;
     for (var k = 0; k < chunk.length; k++) {
@@ -14092,7 +14137,7 @@ async function initFb() {
   function cfBadge() {
     var n = cfTotal(), b = document.getElementById('ccCfBadge');
     if (!n) { if (b) b.remove(); return; }
-    if (!b) { b = document.createElement('button'); b.id = 'ccCfBadge'; b.type = 'button'; b.style.cssText = 'position:fixed;left:12px;bottom:84px;z-index:2147483000;border:0;border-radius:999px;padding:11px 16px;font:800 14px system-ui;background:#dc2626;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)'; b.onclick = cfOpen; document.body.appendChild(b); }
+    if (!b) { b = document.createElement('button'); b.id = 'ccCfBadge'; b.type = 'button'; b.style.cssText = 'position:fixed;left:12px;bottom:84px;z-index:2147483000;border:0;border-radius:999px;padding:11px 16px;font:800 14px system-ui;background:#dc2626;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)'; b.onclick = function () { if (window.advCloud && window.advCloud.versions) window.advCloud.versions(); else cfOpen(); }; document.body.appendChild(b); }
     b.textContent = '⚠ टकराव (' + n + ')';
   }
   function cfStop() {
@@ -14103,7 +14148,7 @@ async function initFb() {
     if (!S.prof || !S.fb || !S.db || (role() !== 'master' && role() !== 'admin')) return;
     if (CF.uid !== S.prof.id) { cfStop(); CF.uid = S.prof.id; S.unsub.push(cfStop); }
     var tids = [S.prof.id];
-    if (role() === 'master') (S.list || []).forEach(function (a) { if (a.role === 'admin' && tids.indexOf(a.id) < 0) tids.push(a.id); });
+    /* टकराव सिर्फ़ अपने ग्रुप का — दूसरे Admin ग्रुप का टकराव Master को नहीं */
     tids.forEach(function (t) {
       if (CF.offs[t]) return; CF.offs[t] = function () { };
       try {
@@ -14207,6 +14252,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
   async function teamPush() {
     if (!S.prof || !S.fb || !TS.id || TS.busy || TS.first || window.__advViewOnly) return; TS.busy = true;
     try {
+      try { await tsQFlush(); } catch (eq) { }
       var raw = []; try { raw = JSON.parse(localStorage.getItem('advDiaryCases') || '[]'); } catch (e) { }
       TS.localN = raw.filter(function (c) { return c && !c._ov && String(c.id).indexOf('ov_') !== 0; }).length;
       var F = S.fb, me = S.prof.id, nm = S.prof.name || S.prof.email || '', ops = [], seen = {};
@@ -14221,10 +14267,21 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
       if ((raw.length || TS.allowMass) && (TS.allowMass || (gone.length <= 20 && (gone.length <= 5 || raw.length > gone.length)))) gone.forEach(function (id) { ops.push({ id: id, del: true, data: { owner: me, cid: String(id), del: true, delBy: nm, delByUid: me, delAt: F.serverTimestamp() } }); });
       TS.pushStart = Date.now();
       ops.forEach(function (o) { var sx2 = TS.docs[me + '__' + o.id]; o.data.ver = ((sx2 && sx2.ver) || 0) + 1; o.data.byUid = me; o.data.at = F.serverTimestamp(); if (!sx2) o.data.sh = shareFlag(); });
+      var full = ops.filter(function (o) { return !o.del && o.data.c && (TS.docs[me + '__' + o.id] || TS.pv[o.id] !== undefined); }), nC = 0, nO = 0;
+      ops = ops.filter(function (o) { return full.indexOf(o) < 0; });
+      for (var j = 0; j < full.length; j++) {
+        var o3 = full[j], sx3 = TS.docs[me + '__' + o3.id], bv = TS.pv[o3.id] !== undefined ? TS.pv[o3.id] : ((sx3 && sx3.ver) || 0), d3 = Object.assign({}, o3.data), r3; delete d3.ver;
+        try { r3 = await tsCommit(TS.id, me + '__' + o3.id, bv, d3, false); }
+        catch (e3) { if (e3 && e3.code === 'permission-denied') { try { await tsConflict(TS.id, me + '__' + o3.id, o3.id, bv, o3.data.c, nm); } catch (y) { } TS.pushed[o3.id] = o3.h; continue; } throw e3; }
+        if (r3.r === 'ok') { TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r3.ver; }
+        else if (r3.r === 'conf') { await tsFile(TS.id, me + '__' + o3.id, o3.id, bv, r3.ver, o3.data.c, nm); TS.pushed[o3.id] = o3.h; nC++; }
+        else { tsTakeServer(o3.id, r3.cur); nO++; }
+      }
+      if (full.length) { tsSavePushed(); TS.lastPushAt = Date.now(); tsVerToast(nC, nO); }
       for (var i = 0; i < ops.length; i += 400) {
         var chunk = ops.slice(i, i + 400), bt = F.writeBatch(S.db); chunk.forEach(function (o) { bt.set(ref(tsPath(me, o.id)), o.data, { merge: true }); });
         try { await bt.commit(); } catch (e1) { if (!e1 || e1.code !== 'permission-denied') throw e1; await tsSplit(chunk, me, nm); }
-        chunk.forEach(function (o) { if (o.del) delete TS.pushed[o.id]; else TS.pushed[o.id] = o.h; });
+        chunk.forEach(function (o) { if (o.del) delete TS.pushed[o.id]; else { TS.pushed[o.id] = o.h; if (o.data.ver) TS.pv[o.id] = o.data.ver; } });
       }
       if (ops.length) { tsSavePushed(); TS.lastPushAt = Date.now(); }
       S.tsErr = '';
@@ -14234,20 +14291,30 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
 
   async function tsEditDoc(owner, rawId, chg) {
     var tidx = srcTid(owner), key = owner + '__' + rawId, x = (tidx === TS.id ? TS.docs : (TX.docs[tidx] || {}))[key]; if (!x || !x.c) throw new Error('केस नहीं मिला');
-    var rc = JSON.parse(x.c), F = S.fb, nm = S.prof.name || S.prof.email, hh = (rc.hist || []).slice();
+    var rc = JSON.parse(x.c), nm = S.prof.name || S.prof.email, hh = (rc.hist || []).slice();
     Object.keys(chg).forEach(function (k) {
       if (k === 'caseNo') return; var o = String(rc[k] || ''), n = String(chg[k] || ''); if (o === n) return;
       hh.push({ at: Date.now() + (window.__advSkew || 0), by: nm, byUid: S.prof.id, byEmail: S.prof.email || '', byRole: role(), r: role(), f: k, o: o.slice(0, 80), n: n.slice(0, 80) });
       if (k === 'nextDate') { var h2 = Array.isArray(rc.history) ? rc.history : []; if (rc.nextDate) h2.unshift({ date: rc.nextDate }); rc.history = h2.slice(0, 10); }
       rc[k] = chg[k];
     });
-    rc.hist = hh.slice(-10); var js = JSON.stringify(rc), h = fnv(js);
-    var mine = (x.vl || {})[S.prof.id], bh = (mine && mine.h === x.h) ? mine.baseH : x.h, vl = {}; vl[S.prof.id] = { h: h, baseH: bh || '', by: nm, byEmail: S.prof.email || '', at: Date.now() + (window.__advSkew || 0), c: js }; await tsSetDoc(tidx, key, x, nm, { c: js, h: h, baseH: bh || '', vl: vl, by: nm, byUid: S.prof.id, byEmail: S.prof.email || '', role: role(), at: F.serverTimestamp(), del: false, ver: ((x.ver || 0) + 1) }, { merge: true }); try { x.ver = (x.ver || 0) + 1; x.c = js; x.h = h; x.by = nm; x.byUid = S.prof.id; x.vl = Object.assign({}, x.vl, vl); } catch (e) { }
+    rc.hist = hh.slice(-10); var js = JSON.stringify(rc), h = fnv(js), bv = x.ver || 0, res;
+    var q = { tid: tidx, key: key, cid: rawId, bv: bv, js: js, nm: nm };
+    function local(v) { try { x.c = js; x.h = h; x.by = nm; x.byUid = S.prof.id; if (v) x.ver = v; } catch (e) { } }
+    if (navigator.onLine === false) { tsQAdd(q); local(0); return { r: 'q' }; }
+    try { res = await tsCommit(tidx, key, bv, tsEdData(js, nm), true); }
+    catch (e) {
+      if (tsOffline(e)) { tsQAdd(q); local(0); return { r: 'q' }; }
+      if (e && e.code === 'permission-denied') { var ok = await tsConflict(tidx, key, rawId, bv, js, nm); if (ok) return { r: 'conf' }; }
+      throw e;
+    }
+    if (res.r === 'ok') local(res.ver); else if (res.r === 'conf') await tsFile(tidx, key, rawId, bv, res.ver, js, nm);
+    return res;
   }
   function sendChange(uid, rawId, ch) {
     var src = OV.srcs[uid];
     if (false && src && src.team && role() === 'user' && String(uid) !== String(S.prof.id) && !(S.prof.canEditMaster === true || (S.prof.perms && S.prof.perms.grpEdit === true))) { toast('🔒 ग्रुप के दूसरे केस में बदलाव का अधिकार Master ने नहीं दिया'); try { ovApply(); } catch (e) { } return Promise.resolve(); }
-    if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return tsEditDoc(uid, rawId, ch).then(function () { toast('✔ अपडेट हो गया'); }).catch(function (e) { toast(errText(e)); });
+    if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return tsEditDoc(uid, rawId, ch).then(function (r) { r = r || {}; if (r.r === 'q') toast('📴 ऑफ़लाइन — बदलाव सेव है, नेट आते ही आधार वर्ज़न के साथ भेजा जाएगा'); else if (r.r === 'conf') tsVerToast(1, 0); else if (r.r === 'old') tsVerToast(0, 1); else toast('✔ अपडेट हो गया'); try { ovApply(); } catch (e) { } }).catch(function (e) { toast(errText(e)); });
     return sendEdit('update', rawId, ch, uid);
   }
   function tsStored(cid) { try { return JSON.parse(localStorage.getItem('advDiaryCases') || '[]').filter(function (c) { return String(c.id) === String(cid); })[0]; } catch (e) { return null; } }
@@ -14263,11 +14330,11 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
         var loc = tsOwnLocal(x.cid);
         if (x.del === false && x.c && TS.pushed[x.cid] === undefined) {
           var st0 = tsStored(x.cid);
-          if (!st0) { try { var rc0 = JSON.parse(x.c); window.__advSys = 1; try { edOwn(function () { cases.push(rc0); }); } finally { window.__advSys = 0; } TS.pushed[x.cid] = x.h; tsSavePushed(); TS.impN = (TS.impN || 0) + 1; } catch (e) { } return; }
+          if (!st0) { try { var rc0 = JSON.parse(x.c); window.__advSys = 1; try { edOwn(function () { cases.push(rc0); }); } finally { window.__advSys = 0; } TS.pushed[x.cid] = x.h; TS.pv[x.cid] = x.ver || 0; tsSavePushed(); TS.impN = (TS.impN || 0) + 1; } catch (e) { } return; }
           var lh0 = fnv(tsJs(st0));
-          if (lh0 === x.h) { TS.pushed[x.cid] = x.h; tsSavePushed(); return; }
+          if (lh0 === x.h) { TS.pushed[x.cid] = x.h; TS.pv[x.cid] = x.ver || 0; tsSavePushed(); return; }
           if (tsAtMs(x) > tsLastAt(st0)) {
-            try { var rc1 = JSON.parse(x.c); window.__advActor = { name: x.by || 'User', role: x.role || '', uid: x.byUid || '', email: x.byEmail || '' }; window.__advSys = 1; try { edOwn(function () { var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(x.cid); }); if (i > -1) cases[i] = Object.assign({}, cases[i], rc1); }); } finally { window.__advActor = actorMe(); window.__advSys = 0; } TS.pushed[x.cid] = x.h; tsSavePushed(); } catch (e) { }
+            try { var rc1 = JSON.parse(x.c); window.__advActor = { name: x.by || 'User', role: x.role || '', uid: x.byUid || '', email: x.byEmail || '' }; window.__advSys = 1; try { edOwn(function () { var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(x.cid); }); if (i > -1) cases[i] = Object.assign({}, cases[i], rc1); }); } finally { window.__advActor = actorMe(); window.__advSys = 0; } TS.pushed[x.cid] = x.h; TS.pv[x.cid] = x.ver || 0; tsSavePushed(); } catch (e) { }
           }
           return;
         }
@@ -14277,7 +14344,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
           try { chgPush({ kind: 'del', by: x.delBy || 'Master', at: x.delAt, caseNo: (loc && loc.caseNo) || '', names: ((loc && loc.vadiName) || '—') + ' vs ' + ((loc && loc.prativadiName) || '—'), changes: [] }); } catch (e) { }
           var msg = '🗑 आपका केस ' + ((loc && loc.caseNo) || '') + ' ' + (x.delBy || 'Master') + ' ने हटा दिया है';
           toast(msg); try { if (window.Notification && Notification.permission === 'granted') new __advNoNotif('Advocate Diary', { body: msg }); } catch (e) { }
-        } else if (x.del === false && x.byUid && x.byUid !== me && x.c && loc && !x.rest && x.h !== TS.pushed[x.cid]) {
+        } else if (x.del === false && x.byUid && x.byUid !== me && x.c && loc && !x.rest && x.h !== TS.pushed[x.cid] && !(TS.ap && TS.ap[x.cid] === x.h)) {
           var st = tsStored(x.cid), lh = st ? fnv(tsJs(st)) : '';
           if (lh === TS.pushed[x.cid]) {
             try {
@@ -14285,10 +14352,11 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
               try { var chR = chgDiff(loc, rc2); if (chR.length) chgPush({ by: x.by || 'User', at: x.at, caseNo: rc2.caseNo, names: (rc2.vadiName || '—') + ' vs ' + (rc2.prativadiName || '—'), changes: chR }); } catch (e) { }
               window.__advSys = 1; try { edOwn(function () { var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(x.cid); }); if (i > -1) { var keepH = cases[i].hist; cases[i] = Object.assign({}, cases[i], rc2); if (keepH) cases[i].hist = keepH; else delete cases[i].hist; } }); } finally { window.__advActor = actorMe(); window.__advSys = 0; }
               toast('✏ ' + (x.by || 'Master') + ' ने केस ' + (rc2.caseNo || '') + ' अपडेट किया');
+              TS.ap = TS.ap || {}; TS.ap[x.cid] = x.h; var st3 = tsStored(x.cid); if (st3) TS.pushed[x.cid] = fnv(tsJs(st3)); TS.pv[x.cid] = x.ver || 0; tsSavePushed();
             } catch (e) { }
           }
         } else if (x.del === false && x.rest === true && !loc && x.c) {
-          try { var rc = JSON.parse(x.c); window.__advSys = 1; try { edOwn(function () { cases.push(rc); }); } finally { window.__advSys = 0; } TS.pushed[x.cid] = x.h; tsSavePushed(); toast('↩ केस ' + (rc.caseNo || '') + ' वापस आ गया'); } catch (e) { }
+          try { var rc = JSON.parse(x.c); window.__advSys = 1; try { edOwn(function () { cases.push(rc); }); } finally { window.__advSys = 0; } TS.pushed[x.cid] = x.h; TS.pv[x.cid] = x.ver || 0; tsSavePushed(); toast('↩ केस ' + (rc.caseNo || '') + ' वापस आ गया'); } catch (e) { }
         }
         return;
       }
@@ -14458,7 +14526,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
         Object.keys(TS.docs).forEach(function (k) {
           var x = TS.docs[k]; if (!x || x.owner !== me || x.del !== false || !x.c) return; var rc; try { rc = JSON.parse(x.c); } catch (e) { return; }
           var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(x.cid); });
-          if (i > -1) cases[i] = Object.assign({}, cases[i], rc); else cases.push(rc); TS.pushed[x.cid] = x.h; n++;
+          if (i > -1) cases[i] = Object.assign({}, cases[i], rc); else cases.push(rc); TS.pushed[x.cid] = x.h; TS.pv[x.cid] = x.ver || 0; n++;
         });
       });
     } finally { window.__advSys = 0; }
@@ -15970,7 +16038,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     var AS = { busy: false, blank: {}, did: '' };
     function silentPull() {
       var me = S.prof.id, n = 0; window.__advSys = 1;
-      try { edOwn(function () { Object.keys(TS.docs).forEach(function (k) { var x = TS.docs[k]; if (!x || x.owner !== me || x.del !== false || !x.c || TS.pushed[x.cid] === x.h) return; var rc; try { rc = JSON.parse(x.c); } catch (e) { return; } var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(x.cid); }); if (i > -1) cases[i] = Object.assign({}, cases[i], rc); else cases.push(rc); TS.pushed[x.cid] = x.h; n++; }); }); } finally { window.__advSys = 0; }
+      try { edOwn(function () { Object.keys(TS.docs).forEach(function (k) { var x = TS.docs[k]; if (!x || x.owner !== me || x.del !== false || !x.c || TS.pushed[x.cid] === x.h) return; var rc; try { rc = JSON.parse(x.c); } catch (e) { return; } var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(x.cid); }); if (i > -1) cases[i] = Object.assign({}, cases[i], rc); else cases.push(rc); TS.pushed[x.cid] = x.h; TS.pv[x.cid] = x.ver || 0; n++; }); }); } finally { window.__advSys = 0; }
       if (n) tsSavePushed(); return n;
     }
     async function silentClean() {
@@ -16009,73 +16077,138 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     setInterval(function () { try { if (forceOut && S.fb && S.auth && S.user) { forceOut = false; S.fb.signOut(S.auth); } } catch (e) { } }, 700);
 
     /* 12. Same-version conflicts (🆚 वर्ज़न) — master + admin, own group */
-    function vConf(x) {
-      var vl = x && x.vl; if (!vl) return null; var res = ms(x.resolvedAt), g = {}, out = null;
-      Object.keys(vl).forEach(function (u) { var e = vl[u]; if (!e || !e.c || (e.at || 0) <= res) return; e = Object.assign({ uid: u }, e); (g[e.baseH || '?'] = g[e.baseH || '?'] || []).push(e); });
-      Object.keys(g).forEach(function (k) { var a = g[k], hs = {}; a.forEach(function (e) { hs[e.h] = 1; }); if (a.length > 1 && Object.keys(hs).length > 1) out = a; });
-      return out;
+    function vSig(s) { try { var o = typeof s === 'string' ? (JSON.parse(s || '{}') || {}) : Object.assign({}, s || {}); delete o.hist; return JSON.stringify(Object.keys(o).sort().map(function (k) { return [k, o[k]]; })); } catch (e) { return String(s || ''); } }
+    function vPj(s) { try { return JSON.parse(s || '{}') || {}; } catch (e) { return {}; } }
+    /* सेम वर्ज़न टकराव: teams/<अपना ग्रुप>/conflicts (status open) — सिर्फ़ अपने ग्रुप के, दूसरे ग्रुप के नहीं */
+    function vList(docs) {
+      docs = docs || TS.docs || {}; var cf = (CF.docs && CF.docs[TS.id]) || {}, g = {};
+      Object.keys(cf).forEach(function (id) {
+        var d = cf[id]; if (!d || !d.caseKey || !d.c || d.status !== 'open') return; var x = docs[d.caseKey]; if (!x || !x.c || x.del === true) return;
+        var sv = d.srvVer != null ? d.srvVer : (d.baseVer || 0) + 1, k = d.caseKey + '@' + sv;
+        var z = g[k] = g[k] || { key: d.caseKey, x: x, sv: sv, ids: [], stale: (x.ver || 0) !== sv, by: {} }; z.ids.push(id);
+        var e = { id: id, uid: d.byUid || id, by: d.byName || '', byEmail: d.byEmail || '', at: d.atMs || ms(d.at), c: d.c }, p = z.by[e.uid];
+        if (!p || p.at <= e.at) z.by[e.uid] = e;
+      });
+      var out = [];
+      Object.keys(g).forEach(function (k) {
+        var z = g[k], s0 = vSig(z.x.c), es = Object.keys(z.by).map(function (u) { return z.by[u]; }).filter(function (e) { return vSig(e.c) !== s0; }).sort(function (a, b) { return a.at - b.at; });
+        z.same = !es.length; es.unshift({ srv: true, uid: z.x.byUid || '', by: z.x.by || '—', byEmail: z.x.byEmail || '', at: ms(z.x.at), c: z.x.c, baseH: String(z.sv) });
+        z.es = es; z.tid = TS.id; if (z.stale || z.same) z.dead = true; out.push(z);
+      });
+      return out.filter(function (z) { return !z.dead || docs.__all; });
     }
-    function vList(docs) { var out = []; Object.keys(docs || {}).forEach(function (k) { var x = docs[k]; if (!x || !x.cid || x.del === true) return; var c = vConf(x); if (c) out.push({ key: k, x: x, es: c }); }); return out; }
-    async function vResolve(tid, key, chosen) {
-      var u = { vl: S.fb.deleteField(), resolvedAt: S.fb.serverTimestamp(), baseH: '', resolvedBy: (S.prof.name || S.prof.email || '') };
-      if (chosen) { u.c = chosen.c; u.h = fnv(chosen.c); u.by = chosen.by || ''; u.byEmail = chosen.byEmail || ''; u.byUid = chosen.uid; u.at = S.fb.serverTimestamp(); }
-      await S.fb.updateDoc(ref('teams/' + tid + '/cases/' + key), u);
+    async function vClose(z, choice) { var F = S.fb; for (var i = 0; i < z.ids.length; i++) { try { await F.updateDoc(ref('teams/' + z.tid + '/conflicts/' + z.ids[i]), { status: 'resolved', choice: String(choice), resolvedBy: S.prof.id, resolvedAt: F.serverTimestamp() }); } catch (e) { } } }
+    /* choice: 0 = सर्वर वाला (वर्ज़न 1), i = वर्ज़न i+1, 'm' = दोनों मिलाकर */
+    async function vResolve(z, choice, merged) {
+      if (choice !== 0) {
+        var e = choice === 'm' ? null : z.es[choice], js = choice === 'm' ? merged : e.c, nm = S.prof.name || S.prof.email || '';
+        var res = await tsCommit(z.tid, z.key, z.sv, { c: js, h: fnv(js), by: e ? (e.by || nm) : nm, byUid: S.prof.id, byEmail: e ? (e.byEmail || '') : (S.prof.email || ''), role: role(), at: S.fb.serverTimestamp(), del: false, resolvedBy: nm }, true);
+        if (res.r !== 'ok') { await vClose(z, 'stale'); throw new Error('इस बीच केस ' + (vPj(z.x.c).caseNo || '') + ' का नया वर्ज़न बन गया — यह टकराव पुराना हो गया'); }
+      }
+      await vClose(z, choice);
+    }
+    function mHistAt(c, k) { var t = -1; (c.hist || []).forEach(function (q) { if (q && q.f === k && (q.at || 0) > t) t = q.at || 0; }); return t; }
+    function mKeys(z) { var cs = z.es.map(function (e) { return vPj(e.c); }), ks = {}; cs.forEach(function (c) { Object.keys(c).forEach(function (k) { if (k !== 'hist' && k !== 'history' && k.charAt(0) !== '_') ks[k] = 1; }); }); return Object.keys(ks).filter(function (k) { var a = JSON.stringify(cs[0][k] == null ? '' : cs[0][k]); return cs.some(function (c) { return JSON.stringify(c[k] == null ? '' : c[k]) !== a; }); }); }
+    function mDef(z, k) { var best = 0, bt = -2; z.es.forEach(function (e, i) { var t = mHistAt(vPj(e.c), k); if (t > bt) { bt = t; best = i; } }); return best; }
+    function mergeOf(z, sel) {
+      var cs = z.es.map(function (e) { return vPj(e.c); }), out = Object.assign({}, cs[0]), hs = [], seen = {};
+      mKeys(z).forEach(function (k) { var i = sel && sel[k] != null ? sel[k] : mDef(z, k); if (cs[i][k] === undefined) delete out[k]; else out[k] = cs[i][k]; if (k === 'nextDate') out.history = cs[i].history; });
+      cs.forEach(function (c) { (c.hist || []).forEach(function (q) { var s = (q.at || 0) + '|' + q.f + '|' + (q.byUid || q.by) + '|' + q.n; if (!seen[s]) { seen[s] = 1; hs.push(q); } }); });
+      hs.sort(function (a, b) { return (a.at || 0) - (b.at || 0); }); out.hist = hs.slice(-10); return JSON.stringify(out);
     }
     async function verOpen() {
-      var p = pop('<b>⏳ वर्ज़न जाँच रहा है…</b>'), hs = [S.prof], all = [];
-      for (var i = 0; i < hs.length; i++) { try { var sn = await S.fb.getDocs(col('teams/' + hs[i].id + '/cases')), dd = {}; sn.docs.forEach(function (d) { dd[d.id] = d.data(); }); vList(dd).forEach(function (z) { z.tid = hs[i].id; z.g = hs[i].name || hs[i].email; all.push(z); }); } catch (e) { } }
-      var pick = {}; /* key -> index of version to keep; -1 = server copy */
+      var p = pop('<b>⏳ वर्ज़न जाँच रहा है…</b>'), all = [];
+      try { var sn = await S.fb.getDocs(S.fb.query(col('teams/' + TS.id + '/conflicts'), S.fb.where('status', '==', 'open'))), mp = {}; sn.docs.forEach(function (d) { mp[d.id] = d.data(); }); CF.docs = CF.docs || {}; CF.docs[TS.id] = mp; } catch (e) { }
+      try { var dd = Object.assign({}, TS.docs, { __all: 1 }); vList(dd).forEach(function (z) { if (z.dead) vClose(z, z.stale ? 'stale' : 'same'); else { z.g = S.prof.name || S.prof.email; all.push(z); } }); } catch (e) { }
+      var pick = {}, msel = {}; /* pick: key -> index | 'm' ;  msel: key -> {field: index} */
+      var VW = lsGet('advVerView', 'col'); /* col = कॉलम वाइज, row = रो वाइज — आख़िरी चुना हुआ याद रहता है */
       function ck(z) { return z.tid + '/' + z.key; }
-      function pj(s) { try { return JSON.parse(s || '{}') || {}; } catch (e) { return {}; } }
-      function sv(c, k) { return String(c[k] == null ? '' : c[k]); }
-      function shw(c, k) { var v = c[k]; if (v == null || v === '') return '—'; return /Date/.test(k) ? fd(v) : String(v); }
-      all.forEach(function (z) { z.es.sort(function (a, b) { return (a.at || 0) - (b.at || 0); }); });
+      function sv(c, k) { var v = c[k]; return v == null ? '' : (typeof v === 'object' ? JSON.stringify(v) : String(v)); }
+      function shw(c, k) { var v = c[k]; if (v == null || v === '') return '—'; if (typeof v === 'object') return JSON.stringify(v).slice(0, 60); return /Date/.test(k) ? fd(v) : String(v); }
+      function hv(f, v) { v = String(v == null ? '' : v); if (!v) return '—'; return /Date/i.test(f || '') ? fd(v) : v.slice(0, 40); }
+      function tShort(t) { if (!t) return ''; var d = new Date(t); if (isNaN(d)) return ''; return window.advDmonPlain(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+      function hLines(c, e, fs) { return (c.hist || []).filter(function (q) { return q && (q.byUid === e.uid || q.by === e.by); }).slice(-3).reverse().map(function (q) { return '<div style="font-size:' + fs + 'px;color:#475569;line-height:1.35">• ' + esc(LABF[q.f] || q.f || '') + (q.f === 'new' ? '' : ': <s>' + esc(hv(q.f, q.o)) + '</s> → <b>' + esc(hv(q.f, q.n)) + '</b>') + '</div>'; }).join(''); }
+      function vName(i) { return i === 0 ? 'वर्ज़न 1 (सर्वर वाला)' : 'वर्ज़न ' + (i + 1); }
       (function draw4() {
         var keep = p.b.scrollTop; p.b.innerHTML = '';
-        var h = document.createElement('div'); h.style.cssText = 'display:flex;align-items:center;gap:6px'; h.innerHTML = '<b style="flex:1;font-size:15px">🆚 वर्ज़न — एक ही वर्ज़न पर दो अपडेट (' + all.length + ')</b>'; h.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); })); p.b.appendChild(h);
-        p.b.insertAdjacentHTML('beforeend', '<div style="font-size:12px;color:#64748b;margin:6px 0">जब दो सदस्य ऑफ़लाइन रहकर एक ही केस को अलग-अलग बदल दें, तो वह यहाँ आता है। हर केस के नीचे जिस वर्ज़न को रखना है उसका ☑ लगाइए, फिर ऊपर के बटन से सबको एक साथ लागू कीजिए। पीला = बदला हुआ फ़ील्ड।</div>');
-        if (!all.length) { p.b.insertAdjacentHTML('beforeend', '<div style="padding:14px;color:#137547;font-weight:700">✔ कोई टकराव नहीं है।</div>'); return; }
+        var h = document.createElement('div'); h.style.cssText = 'display:flex;align-items:center;gap:6px'; h.innerHTML = '<b style="flex:1;font-size:15px">🆚 सेम वर्ज़न टकराव (' + all.length + ')</b>'; h.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); })); p.b.appendChild(h);
+        var vt = document.createElement('div'); vt.style.cssText = 'display:flex;gap:6px;margin:6px 0';
+        [['col', '📑 कॉलम में देखें'], ['row', '📊 रो में देखें']].forEach(function (o) { var b = mk((VW === o[0] ? '✔ ' : '') + o[1], VW === o[0] ? '#0f2a4a' : '#e2e8f0', function () { VW = o[0]; lsSet('advVerView', VW); draw4(); }); b.style.flex = '1'; b.style.padding = '9px'; vt.appendChild(b); });
+        p.b.appendChild(vt);
+        p.b.insertAdjacentHTML('beforeend', '<div style="font-size:12px;color:#64748b;margin:2px 0 6px">एक ही आधार वर्ज़न से दो सदस्यों के बदलाव। जो फ़ील्ड आपस में अलग है वह <b style="color:#b91c1c">लाल</b> है, बाकी सामान्य। कोई एक वर्ज़न रखें या <b>🔀 दोनों मिलाएँ</b> — मिलाने पर लाल फ़ील्ड पर टच करके चुनें कि किसका मान लेना है। लागू होते ही केस का वर्ज़न आगे बढ़ेगा।</div>');
+        if (!all.length) { p.b.insertAdjacentHTML('beforeend', '<div style="padding:14px;color:#137547;font-weight:700">✔ कोई टकराव नहीं है।</div>'); p.b.appendChild(mk('✕ बंद करें', '#e2e8f0', function () { p.o.remove(); })); return; }
         var maxV = 0; all.forEach(function (z) { maxV = Math.max(maxV, z.es.length); });
         var nSel = Object.keys(pick).length;
         var bar = document.createElement('div'); bar.style.cssText = 'position:sticky;top:-14px;z-index:3;background:#fff;padding:6px 0;border-bottom:1px solid #e2e8f0';
-        for (var vi = 0; vi < maxV; vi++) (function (vi) { bar.appendChild(mk('☑ सभी में वर्ज़न ' + (vi + 1), '#0f766e', function () { all.forEach(function (z) { if (z.es[vi]) pick[ck(z)] = vi; }); draw4(); })); })(vi);
-        bar.appendChild(mk('☑ सभी में सर्वर वाला', '#475569', function () { all.forEach(function (z) { pick[ck(z)] = -1; }); draw4(); }));
+        for (var vi = 0; vi < maxV; vi++) (function (vi) { bar.appendChild(mk('☑ सभी में ' + (vi === 0 ? 'वर्ज़न 1 (सर्वर)' : 'वर्ज़न ' + (vi + 1)), vi === 0 ? '#475569' : '#0f766e', function () { all.forEach(function (z) { if (z.es[vi]) pick[ck(z)] = vi; }); draw4(); })); })(vi);
+        bar.appendChild(mk('🔀 सभी में दोनों मिलाएँ', '#7c3aed', function () { all.forEach(function (z) { pick[ck(z)] = 'm'; }); draw4(); }));
         bar.appendChild(mk('☐ चयन हटाएँ', '#e2e8f0', function () { pick = {}; draw4(); }));
         var ap = mk('✔ चुने हुए लागू करें (' + nSel + ')', nSel ? '#1d4ed8' : '#94a3b8', async function () {
-          var keys = Object.keys(pick); if (!keys.length) { toast('पहले हर केस के नीचे कोई वर्ज़न चुनें'); return; }
-          if (!confirm(keys.length + ' केस में चुने हुए वर्ज़न सर्वर पर रखें?\nहर केस के बाकी वर्ज़न हट जाएँगे।')) return;
+          var keys = Object.keys(pick); if (!keys.length) { toast('पहले हर केस में कोई वर्ज़न चुनें'); return; }
+          if (!confirm(keys.length + ' केस में चुना हुआ वर्ज़न सर्वर पर रखें?\nबाकी कॉपी हट जाएँगी और केस का वर्ज़न आगे बढ़ेगा।')) return;
           var done = {}, n = 0;
-          for (var i = 0; i < all.length; i++) { var z = all[i], c = pick[ck(z)]; if (c === undefined) continue; try { await vResolve(z.tid, z.key, c === -1 ? null : z.es[c]); done[ck(z)] = 1; n++; } catch (x) { toast(errText(x)); break; } }
-          all = all.filter(function (z) { return !done[ck(z)]; }); Object.keys(done).forEach(function (k) { delete pick[k]; });
+          for (var i = 0; i < all.length; i++) { var z = all[i], c = pick[ck(z)]; if (c === undefined) continue; try { await vResolve(z, c, c === 'm' ? mergeOf(z, msel[ck(z)]) : null); done[ck(z)] = 1; n++; } catch (x) { done[ck(z)] = 1; toast(errText(x)); } }
+          all = all.filter(function (z) { return !done[ck(z)]; }); Object.keys(done).forEach(function (k) { delete pick[k]; delete msel[k]; });
           if (n) toast('✔ ' + n + ' केस में चुना हुआ वर्ज़न लागू हुआ'); draw4();
         });
         ap.style.display = 'block'; ap.style.width = '100%'; ap.style.margin = '6px 0 0'; ap.style.padding = '10px'; ap.style.fontSize = '13px'; bar.appendChild(ap);
         p.b.appendChild(bar);
         all.forEach(function (z) {
-          var srv = pj(z.x.c), cs = z.es.map(function (e) { return pj(e.c); }), base = cs[0] || srv, key = ck(z);
-          var box = document.createElement('div'); box.style.cssText = 'border:1px solid #cbd5e1;border-radius:12px;padding:9px;margin:10px 0;background:#f8fafc';
-          box.innerHTML = '<div style="font-weight:800">' + esc(base.caseNo || z.x.cid) + ' · ' + esc((base.vadiName || '—') + ' बनाम ' + (base.prativadiName || '—')) + '</div><div style="font-size:12px;color:#64748b;margin-bottom:6px">👥 ' + esc(z.g) + ' ग्रुप · ' + z.es.length + ' वर्ज़न एक ही आधार पर</div>';
-          z.es.forEach(function (e, i) {
-            var c = cs[i], on = pick[key] === i, ch = [];
-            var card = document.createElement('div'); card.style.cssText = 'border:2px solid ' + (on ? '#0f766e' : '#e2e8f0') + ';border-radius:10px;padding:8px;margin-top:8px;background:#fff';
-            var rows = EDK.map(function (k) {
-              var chg = sv(c, k) !== sv(srv, k), oth = cs.some(function (o) { return sv(o, k) !== sv(c, k); }); if (chg) ch.push(LABF[k] || k);
-              return '<tr style="background:' + (chg ? '#fef3c7' : (oth ? '#fff7ed' : '#fff')) + '"><td style="padding:3px 6px;color:#475569;white-space:nowrap;vertical-align:top">' + esc(LABF[k] || k) + '</td><td style="padding:3px 6px;font-weight:' + (chg ? '800' : '500') + ';overflow-wrap:anywhere">' + (chg ? '<span style="text-decoration:line-through;color:#94a3b8;font-weight:500">' + esc(shw(srv, k)) + '</span> → ' : '') + '<span style="color:' + (chg ? '#137547' : '#142b4a') + '">' + esc(shw(c, k)) + '</span></td></tr>';
-            }).join('');
-            var hl = (c.hist || []).filter(function (q) { return q && (q.byUid === e.uid || q.by === e.by); }).slice(-3).reverse().map(function (q) { return '<div style="font-size:11px;color:#475569">• ' + esc(LABF[q.f] || q.f || '') + (q.f === 'new' ? '' : ': <s>' + esc(String(q.o || '—').slice(0, 40)) + '</s> → <b>' + esc(String(q.n || '—').slice(0, 40)) + '</b>') + '</div>'; }).join('');
-            card.innerHTML = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="background:#0f2a4a;color:#fff;border-radius:8px;padding:2px 9px;font-size:12px">वर्ज़न ' + (i + 1) + '</b><b>' + esc(e.by || '—') + '</b><span style="font-size:11px;color:#64748b">' + esc(e.byEmail || '') + (e.at ? ' · ' + esc(new Date(e.at).toLocaleString()) : '') + '</span></div>'
-              + '<div style="font-size:12px;margin:5px 0;font-weight:700;color:' + (ch.length ? '#92400e' : '#64748b') + '">' + (ch.length ? '✏ सर्वर वाली कॉपी से बदला: ' + esc(ch.join(', ')) : 'फ़ील्ड सर्वर वाली कॉपी जैसे ही हैं (सिर्फ़ इतिहास/नोट अलग)') + '</div>'
-              + '<div style="overflow:auto"><table style="border-collapse:collapse;font-size:12px;width:100%">' + rows + '</table></div>' + (hl ? '<div style="margin-top:5px;border-top:1px dashed #cbd5e1;padding-top:4px"><div style="font-size:11px;font-weight:800">इस सदस्य के हाल के बदलाव</div>' + hl + '</div>' : '');
-            var lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px;border-radius:9px;background:' + (on ? '#ccfbf1' : '#f1f5f9') + ';font-weight:800;cursor:pointer';
-            lb.innerHTML = '<input type="checkbox" style="width:20px;height:20px"' + (on ? ' checked' : '') + '> वर्ज़न ' + (i + 1) + ' (' + esc(e.by || '—') + ') रखें';
+          var cs = z.es.map(function (e) { return vPj(e.c); }), base = cs[0], key = ck(z), row = VW === 'row', isM = pick[key] === 'm', ms0 = msel[key] = msel[key] || {};
+          var keys = EDK.slice(); mKeys(z).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+          var dif = {}, difL = []; keys.forEach(function (k) { if (cs.some(function (o) { return sv(o, k) !== sv(cs[0], k); })) { dif[k] = 1; difL.push(LABF[k] || k); } });
+          function chosen(k) { return ms0[k] != null ? ms0[k] : mDef(z, k); }
+          var mc = isM ? vPj(mergeOf(z, ms0)) : null;
+          var box = document.createElement('div'); box.style.cssText = 'border:1px solid #cbd5e1;border-radius:12px;padding:' + (row ? '6px' : '9px') + ';margin:' + (row ? '8px' : '10px') + ' 0;background:#f8fafc';
+          box.innerHTML = '<div style="font-weight:800;font-size:' + (row ? '13px' : '14px') + '">' + esc(base.caseNo || z.x.cid) + ' · ' + esc((base.vadiName || '—') + ' बनाम ' + (base.prativadiName || '—')) + '</div><div style="font-size:' + (row ? '11px' : '12px') + ';color:#64748b">👥 ' + esc(z.g) + ' ग्रुप · आधार v' + (z.sv - 1) + ' से ' + z.es.length + ' बदलाव → सर्वर पर अभी v' + z.sv + '</div>'
+            + '<div style="font-size:' + (row ? '11px' : '12px') + ';font-weight:800;margin:3px 0 ' + (row ? '4px' : '6px') + ';color:#b91c1c">🔴 अलग फ़ील्ड: ' + esc(difL.join(', ') || '—') + '</div>';
+          function pickLbl(i, small) {
+            var on = pick[key] === i, lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:' + (small ? 4 : 8) + 'px;padding:' + (small ? '5px 3px' : '8px') + ';border-radius:8px;background:' + (on ? (i === 'm' ? '#ede9fe' : '#ccfbf1') : '#f1f5f9') + ';font-weight:800;font-size:' + (small ? 11 : 13) + 'px;cursor:pointer' + (small ? '' : ';margin-top:8px');
+            lb.innerHTML = '<input type="checkbox" style="width:' + (small ? 18 : 20) + 'px;height:' + (small ? 18 : 20) + 'px;flex:none"' + (on ? ' checked' : '') + '> ' + (i === 'm' ? '🔀 दोनों मिलाकर नया वर्ज़न बनाएँ' : (small ? (i === 0 ? 'व1 (सर्वर)' : 'व' + (i + 1)) + ' रखें' : vName(i) + ' (' + esc(z.es[i].by || '—') + ') रखें'));
             lb.firstChild.onchange = function () { if (this.checked) pick[key] = i; else delete pick[key]; draw4(); };
-            card.appendChild(lb); box.appendChild(card);
-          });
-          var ls = document.createElement('label'); ls.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px;border-radius:9px;background:' + (pick[key] === -1 ? '#e2e8f0' : '#f1f5f9') + ';font-weight:700;cursor:pointer';
-          ls.innerHTML = '<input type="checkbox" style="width:20px;height:20px"' + (pick[key] === -1 ? ' checked' : '') + '> अभी का सर्वर वाला ही रखें';
-          ls.firstChild.onchange = function () { if (this.checked) pick[key] = -1; else delete pick[key]; draw4(); };
-          box.appendChild(ls); p.b.appendChild(box);
+            return lb;
+          }
+          function cellTap(el, k, i) { if (!isM || !dif[k]) return; el.style.cursor = 'pointer'; el.onclick = function () { ms0[k] = i; draw4(); }; }
+          if (row) {
+            /* रो वाइज: हर फ़ील्ड एक पंक्ति, सारे वर्ज़न साथ-साथ — एक ही स्क्रीन में तुलना */
+            var td = 'padding:2px 4px;border-bottom:1px solid #e2e8f0;vertical-align:top;overflow-wrap:anywhere';
+            var tb = document.createElement('table'); tb.style.cssText = 'border-collapse:collapse;font-size:11px;line-height:1.3;width:100%;table-layout:fixed;background:#fff';
+            var th = '<tr><th style="' + td + ';width:56px;text-align:left;color:#475569;font-weight:700">फ़ील्ड</th>' + z.es.map(function (e, i) { var on = pick[key] === i; return '<th style="' + td + ';text-align:left;background:' + (on ? '#ccfbf1' : '#eef2f8') + '"><b style="background:#0f2a4a;color:#fff;border-radius:6px;padding:0 5px">व' + (i + 1) + '</b> ' + esc(e.by || '—') + '<div style="font-weight:500;font-size:9.5px;color:#64748b">' + (i === 0 ? 'सर्वर वाला · ' : '') + esc(tShort(e.at)) + '</div></th>'; }).join('') + (isM ? '<th style="' + td + ';text-align:left;background:#ede9fe;color:#5b21b6">🔀 मिलाकर</th>' : '') + '</tr>';
+            tb.innerHTML = th;
+            keys.forEach(function (k) {
+              if (!dif[k] && EDK.indexOf(k) < 0) return; var d = !!dif[k], tr = document.createElement('tr');
+              tr.innerHTML = '<td style="' + td + ';color:#475569">' + esc(LABF[k] || k) + '</td>';
+              z.es.forEach(function (e, i) { var c = document.createElement('td'), sel = isM && d && chosen(k) === i; c.style.cssText = td + ';background:' + (d ? '#fee2e2' : '#fff') + ';color:' + (d ? '#b91c1c' : '#142b4a') + ';font-weight:' + (d ? '800' : '500') + (sel ? ';outline:2px solid #7c3aed;outline-offset:-2px' : ''); c.textContent = (sel ? '✔ ' : '') + shw(cs[i], k); cellTap(c, k, i); tr.appendChild(c); });
+              if (isM) { var mcl = document.createElement('td'); mcl.style.cssText = td + ';background:#f5f3ff;color:#5b21b6;font-weight:' + (d ? '800' : '500'); mcl.textContent = shw(mc, k); tr.appendChild(mcl); }
+              tb.appendChild(tr);
+            });
+            var hr = z.es.map(function (e, i) { return hLines(cs[i], e, 10); });
+            if (hr.some(function (x) { return x; })) { var trh = document.createElement('tr'); trh.innerHTML = '<td style="' + td + ';color:#475569;font-size:10px">हाल के बदलाव</td>' + hr.map(function (x) { return '<td style="' + td + '">' + (x || '—') + '</td>'; }).join('') + (isM ? '<td style="' + td + '"></td>' : ''); tb.appendChild(trh); }
+            var trp = document.createElement('tr'); trp.appendChild(document.createElement('td')); z.es.forEach(function (e, i) { var c = document.createElement('td'); c.style.cssText = td; c.appendChild(pickLbl(i, true)); trp.appendChild(c); }); if (isM) trp.appendChild(document.createElement('td')); tb.appendChild(trp);
+            var wrap = document.createElement('div'); wrap.style.cssText = 'overflow:auto'; wrap.appendChild(tb); box.appendChild(wrap);
+            var lm = pickLbl('m', true); lm.style.marginTop = '5px'; box.appendChild(lm);
+          } else {
+            /* कॉलम वाइज: हर वर्ज़न का पूरा कार्ड, अलग फ़ील्ड लाल */
+            z.es.forEach(function (e, i) {
+              var c = cs[i], on = pick[key] === i;
+              var card = document.createElement('div'); card.style.cssText = 'border:2px solid ' + (on ? '#0f766e' : '#e2e8f0') + ';border-radius:10px;padding:8px;margin-top:8px;background:#fff';
+              card.innerHTML = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="background:#0f2a4a;color:#fff;border-radius:8px;padding:2px 9px;font-size:12px">' + vName(i) + '</b><b>' + esc(e.by || '—') + '</b><span style="font-size:11px;color:#64748b">' + esc(e.byEmail || '') + (e.at ? ' · ' + esc(tShort(e.at)) : '') + '</span></div>';
+              var tb2 = document.createElement('table'); tb2.style.cssText = 'border-collapse:collapse;font-size:12px;width:100%;margin-top:6px';
+              keys.forEach(function (k) {
+                if (!dif[k] && EDK.indexOf(k) < 0) return; var d = !!dif[k], sel = isM && d && chosen(k) === i, tr = document.createElement('tr'); tr.style.background = d ? '#fee2e2' : '#fff';
+                tr.innerHTML = '<td style="padding:3px 6px;color:#475569;white-space:nowrap;vertical-align:top;border-bottom:1px solid #f1f5f9">' + esc(LABF[k] || k) + '</td><td style="padding:3px 6px;border-bottom:1px solid #f1f5f9;overflow-wrap:anywhere;font-weight:' + (d ? '800' : '500') + ';color:' + (d ? '#b91c1c' : '#142b4a') + (sel ? ';outline:2px solid #7c3aed;outline-offset:-2px' : '') + '">' + (sel ? '✔ ' : '') + esc(shw(c, k)) + (isM && d && !sel ? ' <span style="font-size:10px;color:#7c3aed;font-weight:700">(टच करके चुनें)</span>' : '') + '</td>';
+                cellTap(tr, k, i); tb2.appendChild(tr);
+              });
+              var w2 = document.createElement('div'); w2.style.cssText = 'overflow:auto'; w2.appendChild(tb2); card.appendChild(w2);
+              var hl = hLines(c, e, 11); if (hl) card.insertAdjacentHTML('beforeend', '<div style="margin-top:5px;border-top:1px dashed #cbd5e1;padding-top:4px"><div style="font-size:11px;font-weight:800">इस सदस्य के हाल के बदलाव</div>' + hl + '</div>');
+              card.appendChild(pickLbl(i, false)); box.appendChild(card);
+            });
+            box.appendChild(pickLbl('m', false));
+            if (isM) box.insertAdjacentHTML('beforeend', '<div style="border:2px solid #7c3aed;border-radius:10px;padding:8px;margin-top:8px;background:#f5f3ff"><div style="font-weight:800;color:#5b21b6;font-size:13px">🔀 मिलाकर बनने वाला वर्ज़न v' + (z.sv + 1) + '</div>' + keys.filter(function (k) { return dif[k]; }).map(function (k) { return '<div style="font-size:12px;margin-top:3px"><span style="color:#475569">' + esc(LABF[k] || k) + ':</span> <b style="color:#5b21b6">' + esc(shw(mc, k)) + '</b> <span style="font-size:10px;color:#64748b">(व' + (chosen(k) + 1) + ' से)</span></div>'; }).join('') + '</div>');
+          }
+          p.b.appendChild(box);
         });
+        p.b.appendChild(mk('✕ बंद करें', '#e2e8f0', function () { p.o.remove(); }));
         p.b.scrollTop = keep;
       })();
     }
