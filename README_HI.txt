@@ -1,39 +1,24 @@
-ADVOCATE DIARY — SYNC / NEVER-ZERO UPDATE
+ADVOCATE DIARY — CASE ZERO DISPLAY FIX
 
-Files:
-1. master.html       — Master app
-2. admin.html / index.html — Admin app (अपने GitHub में जो नाम पहले से है वही रखें)
-3. user.html         — User app
-4. firestore.rules   — Firestore Security Rules
+इस पैच में तीनों मूल HTML फाइलों में ग्रुप डेटा के अस्थायी खाली सर्वर जवाब से पुराने केस मिटने/छिपने की समस्या को रोका गया है।
 
-Changes:
-- A temporarily missing/partial Firestore snapshot no longer removes a group member's previously received cases from the app's source list/cache.
-- Cached team documents are merged even when some other owner's documents arrive in the same snapshot.
-- A selected-group filter with an empty selection object no longer hides all shared cases.
-- Only explicit del:true tombstones remove a previously displayed shared case.
-- Master conflict inbox subscribes to Master group plus every Admin group listed in the Master account list.
-- Resolving a conflict uses a Firestore transaction and checks the server version before applying the chosen copy.
-- Permission-denied errors are no longer incorrectly reported as version conflicts; queued offline changes are retained for retry.
-- Firestore read/update permission for a shared case depends on group membership and the case's sh flag, not on the reader's own shareOn flag.
-- Master may create/read/resolve conflicts in any Admin group.
+मुख्य सुधार:
+1. userData manifest में n=0 या chunks अस्थायी रूप से खाली आने पर पहले से प्राप्त non-empty केस सूची को खाली सूची से replace नहीं किया जाएगा।
+2. सफल non-empty group data को localStorage में प्रति account सुरक्षित रखा जाएगा और अस्थायी empty response पर वही fallback मिलेगा।
+3. autoSources अब सीधे OV.srcs को overwrite नहीं करेगा; वह ovSet guard का उपयोग करेगा। इससे teams listener द्वारा आए team source को userData की खाली/पुरानी copy overwrite नहीं कर सकेगी।
+4. Filter, multi-select और group loader paths भी उसी guarded setter का उपयोग करते हैं।
+5. IndexedDB cache restore किसी मौजूदा खाली source को cached non-empty group data से ठीक कर सकता है।
 
-Important behavior:
-- Ordinary group edits are saved directly, without owner approval.
-- A real concurrent version collision is stored in the conflict inbox. Master can choose the incoming copy or keep the server copy. Choosing the incoming copy publishes it as a new version to the group.
-- A stale offline change is not silently allowed to overwrite a newer server version.
+फाइलें:
+- master.html = master(5).html से
+- admin.html = admin(2).html से
+- user.html = user(4).html से
 
-Deployment:
-1. Download and keep a backup of the currently deployed three HTML files and Firestore Rules.
-2. Replace the hosted files with master.html, the Admin file (admin.html or index.html—whichever your existing GitHub page uses), and user.html. Keep the existing filenames/URLs.
-3. Firebase Console > Firestore Database > Rules: replace the full rules text with firestore.rules and Publish.
-4. Do not delete existing Firestore documents.
-5. Test first with one Master, one Admin, and two Users in that Admin group:
-   - create a case from Master and verify both Users can see it;
-   - edit that case from User A and verify User B/Admin/Master receive the update;
-   - edit offline, reconnect, and verify it syncs;
-   - create a simultaneous edit conflict and verify Master can resolve it.
+जाँच:
+तीनों HTML में सभी 125 inline JavaScript blocks की Node syntax check पास हुई। यह syntax validation है; आपके Firebase project पर live runtime test नहीं है।
 
-Validation:
-- Inline JavaScript syntax check passed for all three HTML files.
-- Firestore rules were reviewed statically, but were not published or tested against the live Firebase project / Rules Emulator in this environment.
-- Back up data before publishing and perform the test sequence above before full rollout.
+लगाने का तरीका:
+GitHub में संबंधित तीन पुरानी HTML फाइलों को इनसे replace करें। यदि आपके repo में अलग filenames हैं, तो उन्हीं existing filenames को बनाए रखें ताकि URL न बदले। इस zero-display patch के लिए Firestore Rules बदलना आवश्यक नहीं है।
+
+महत्वपूर्ण:
+यह पैच transient empty/partial data response पर पहले से प्राप्त group cases को सुरक्षित रखता है। वास्तविक deletion के लिए ऐप के मौजूदा delete controls का उपयोग करें। तस्वीरों में दिखा permission-denied write error अलग समस्या है; यह पैच उसे ठीक करने का दावा नहीं करता।
