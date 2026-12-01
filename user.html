@@ -9278,6 +9278,7 @@ function pcfg(){
   if(c.time3On==null)c.time3On=true;
   if(!Array.isArray(c.advIds))c.advIds=[];
   if(!Array.isArray(c.advPending))c.advPending=[];
+  if(!Array.isArray(c.advOff))c.advOff=[];
   if(c.auto==null)c.auto=true;
   /* डिफ़ॉल्ट (हर ऐप में एक बार): 3 दिन पहले से, सुबह 6 · दोपहर 12 · शाम 6, Auto चालू — बाद में बदल सकते हैं */
   if(!c._def61218){c._def61218=1;c.time=c.time1='06:00';c.time1On=true;c.time3='12:00';c.time3On=true;c.time2='18:00';c.time2On=true;if((+c.days||0)<3)c.days=3;c.auto=true;c.enabled=true;try{localStorage.setItem('advDiarySettings',JSON.stringify(settings))}catch(e){}}
@@ -9297,7 +9298,8 @@ function inScope(c){
 }
 function selAdv(){
   var ids=(settings.advocates||[]).map(function(a){return a.id});
-  return pcfg().advIds.filter(function(i){return ids.indexOf(i)>=0});
+  var off=pcfg().advOff||[];
+  return ids.filter(function(i){return off.indexOf(i)<0});
 }
 function activeTimes(cfg){
   var t=[];
@@ -9594,7 +9596,7 @@ function checkNewAdvocates(){
   var fresh=ids.filter(function(i){return c.knownAdv.indexOf(i)<0});
   if(fresh.length){
     c.knownAdv=c.knownAdv.concat(fresh);
-    fresh.forEach(function(i){if(c.advPending.indexOf(i)<0&&c.advIds.indexOf(i)<0)c.advPending.push(i)});
+    fresh.forEach(function(i){if(c.advIds.indexOf(i)<0&&(c.advOff||[]).indexOf(i)<0)c.advIds.push(i)});
     savePcfg();refreshNb();showAdvPopup(fresh.filter(function(i){return c.advPending.indexOf(i)>=0}));
   }else if(window.advPendingCount()!==lastPend)refreshNb();
 }
@@ -9628,7 +9630,7 @@ document.addEventListener('change',function(e){
   var cfg=pcfg(),ids;
   if(isAll)ids=t.checked?(settings.advocates||[]).map(function(a){return a.id}):[];
   else{var h=t.closest('[data-adv-alert-host]');ids=[].slice.call(h.querySelectorAll('[data-adv-alert]:checked')).map(function(x){return x.value})}
-  cfg.advIds=ids;cfg.advPending=cfg.advPending.filter(function(i){return ids.indexOf(i)<0});savePcfg();syncAdvChecks();refreshNb();
+  cfg.advIds=ids;cfg.advOff=(settings.advocates||[]).map(function(a){return a.id}).filter(function(i){return ids.indexOf(i)<0});cfg.advPending=cfg.advPending.filter(function(i){return ids.indexOf(i)<0});savePcfg();syncAdvChecks();refreshNb();
   clearTimeout(advTm);advTm=setTimeout(function(){lastSig=signature();schedule({ask:false});try{window.checkReminders()}catch(x){}},600);
 });
 function mountPush(){
@@ -13914,8 +13916,8 @@ async function initFb() {
     function initials(n) { return String(n || '').trim().split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?'; }
     var av = document.createElement('div'); av.textContent = initials(S.prof.name || S.prof.email); av.style.cssText = 'flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#142b4a,#27508a);color:#ffe08a;font:800 14px/38px system-ui;text-align:center';
     var inp = document.createElement('textarea'); inp.rows = 2; inp.readOnly = true; inp.maxLength = 60; inp.value = S.prof.name || '';
-    inp.style.cssText = 'resize:none;white-space:pre-wrap;word-break:break-word;flex:1 1 auto;width:100%;min-width:0;border:1.5px solid transparent;border-radius:10px;padding:8px 9px;font:800 15px system-ui,"Noto Sans Devanagari",sans-serif;color:#142b4a;background:rgba(255,255,255,.75);outline:none;box-sizing:border-box';
-    inp.oninput = function () { av.textContent = initials(inp.value); inp.style.height = 'auto'; inp.style.height = (inp.scrollHeight + 2) + 'px'; o.style.width = Math.min(window.innerWidth - 20, Math.max(260, Math.ceil(inp.value.length * 11) + 70)) + 'px'; };
+    inp.style.cssText = 'resize:none;white-space:pre-wrap;word-break:break-word;flex:1 1 auto;width:100%;min-width:0;border:1.5px solid transparent;border-radius:10px;padding:8px 9px;font:800 17px system-ui,"Noto Sans Devanagari",sans-serif;color:#142b4a;background:rgba(255,255,255,.75);outline:none;box-sizing:border-box';
+    inp.oninput = function () { av.textContent = initials(inp.value); inp.style.height = 'auto'; inp.style.height = Math.max(48, inp.scrollHeight + 4) + 'px'; o.style.width = Math.min(window.innerWidth - 20, Math.max(260, Math.ceil(inp.value.length * 11) + 70)) + 'px'; };
     var eb = document.createElement('button'); eb.type = 'button'; eb.textContent = '✏ Edit'; eb.title = 'नाम बदलें'; eb.style.cssText = 'flex:0 0 auto;border:0;border-radius:10px;padding:9px 12px;font:800 13px system-ui;background:linear-gradient(135deg,#f3cf70,#d9a441);color:#3b2a05';
     var busy = false;
     function lock() { inp.readOnly = true; inp.style.background = 'rgba(255,255,255,.75)'; inp.style.borderColor = 'transparent'; eb.textContent = '✏ Edit'; eb.title = 'नाम बदलें'; eb.style.background = 'linear-gradient(135deg,#f3cf70,#d9a441)'; eb.style.color = '#3b2a05'; busy = false; }
@@ -13932,7 +13934,7 @@ async function initFb() {
       else save();
     };
     inp.onkeydown = function (e) { if (e.key === 'Enter' && !inp.readOnly) { e.preventDefault(); eb.onclick(); } };
-    row.appendChild(inp); o.appendChild(row); inp.style.height = 'auto'; inp.style.height = (inp.scrollHeight + 2) + 'px'; var brow = document.createElement('div'); brow.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px'; var st = document.createElement('div'); st.id = 'ccNameSt'; st.style.cssText = 'flex:1;font-size:12px;font-weight:700'; brow.appendChild(eb); brow.appendChild(st); o.appendChild(brow);
+    row.appendChild(inp); o.appendChild(row); inp.style.height = 'auto'; inp.style.height = Math.max(48, inp.scrollHeight + 4) + 'px'; var brow = document.createElement('div'); brow.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px'; var st = document.createElement('div'); st.id = 'ccNameSt'; st.style.cssText = 'flex:1;font-size:12px;font-weight:700'; brow.appendChild(eb); brow.appendChild(st); o.appendChild(brow);
     var lo = document.createElement('button'); lo.type = 'button'; lo.textContent = '🚪 Logout'; lo.style.cssText = 'display:block;width:100%;margin-top:10px;border:0;border-radius:11px;padding:11px 14px;font:800 14px system-ui;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff';
     lo.onclick = function () { if (confirm('लॉग आउट करें?')) { closeAll(); doLogout(); } };
     o.appendChild(lo); document.body.appendChild(back); document.body.appendChild(o);
