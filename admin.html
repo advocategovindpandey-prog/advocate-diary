@@ -1155,11 +1155,19 @@ function mselSelectAll(b,on){
 }
 function mselClear(b){setCaseAdvs(b,[]);mselChanged(b)}
 function mselToggle(b){let p=document.querySelector('#'+b+' .msel-panel');if(p){p.classList.toggle('hidden');if(p.classList.contains('hidden'))advSearchReset(b)}}
+function ensureNotifCasesBtn(p){
+  if(!p||p.querySelector('#ncOpenBtn'))return;
+  var b=document.createElement('button');b.id='ncOpenBtn';b.type='button';b.textContent='📋 नोटिफिकेशन में जुड़े केस देखें';
+  b.style.cssText='width:100%;margin:6px 0;padding:10px;border:0;border-radius:10px;background:#0f2a4a;color:#fff;font:800 13px system-ui';
+  b.onclick=function(ev){ev.stopPropagation();showNotifCases();};
+  p.insertBefore(b,p.firstChild);
+}
 function toggleHeaderNotification(e){
   if(e){e.preventDefault();e.stopPropagation();}
   const box=document.getElementById('dashboardNotifyQuickSel');
   const p=box&&box.querySelector('.msel-panel');
   if(!p)return;
+  ensureNotifCasesBtn(p);
   const wasHidden=p.classList.contains('hidden');
   p.classList.toggle('hidden',!wasHidden);
   if(wasHidden){
@@ -13900,14 +13908,14 @@ async function initFb() {
     function closeAll() { try { o.remove(); } catch (e) { } try { back.remove(); } catch (e) { } window.removeEventListener('resize', onRs); }
     var W0 = window.innerWidth; var onRs = function () { if (Math.abs(window.innerWidth - W0) > 60) closeAll(); }; back.addEventListener('click', closeAll); window.addEventListener('resize', onRs);
     var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 12, bottom: 90 };
-    var W = Math.min(Math.max(r.width || 0, 260), window.innerWidth - 20), L = Math.max(10, Math.min(r.left, window.innerWidth - W - 10));
+    var W = Math.min(Math.max(r.width || 0, 260, Math.ceil(String(S.prof.name || '').length * 11) + 70), window.innerWidth - 20), L = Math.max(10, Math.min(r.left, window.innerWidth - W - 10));
     o.style.cssText = 'position:fixed;left:' + L + 'px;top:' + Math.round(r.bottom + 6) + 'px;width:' + W + 'px;max-width:calc(100vw - 20px);z-index:2147483646;background:linear-gradient(160deg,#ffffff 0%,#fff6dc 100%);color:#142b4a;border:1.5px solid #e6c15a;border-radius:16px;padding:12px;box-sizing:border-box;box-shadow:0 14px 34px rgba(0,0,0,.42);font:14px/1.3 system-ui,sans-serif';
     var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:8px';
     function initials(n) { return String(n || '').trim().split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?'; }
     var av = document.createElement('div'); av.textContent = initials(S.prof.name || S.prof.email); av.style.cssText = 'flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#142b4a,#27508a);color:#ffe08a;font:800 14px/38px system-ui;text-align:center';
     var inp = document.createElement('textarea'); inp.rows = 2; inp.readOnly = true; inp.maxLength = 60; inp.value = S.prof.name || '';
     inp.style.cssText = 'resize:none;white-space:pre-wrap;word-break:break-word;flex:1 1 auto;width:100%;min-width:0;border:1.5px solid transparent;border-radius:10px;padding:8px 9px;font:800 15px system-ui,"Noto Sans Devanagari",sans-serif;color:#142b4a;background:rgba(255,255,255,.75);outline:none;box-sizing:border-box';
-    inp.oninput = function () { av.textContent = initials(inp.value); };
+    inp.oninput = function () { av.textContent = initials(inp.value); inp.style.height = 'auto'; inp.style.height = (inp.scrollHeight + 2) + 'px'; o.style.width = Math.min(window.innerWidth - 20, Math.max(260, Math.ceil(inp.value.length * 11) + 70)) + 'px'; };
     var eb = document.createElement('button'); eb.type = 'button'; eb.textContent = '✏ Edit'; eb.title = 'नाम बदलें'; eb.style.cssText = 'flex:0 0 auto;border:0;border-radius:10px;padding:9px 12px;font:800 13px system-ui;background:linear-gradient(135deg,#f3cf70,#d9a441);color:#3b2a05';
     var busy = false;
     function lock() { inp.readOnly = true; inp.style.background = 'rgba(255,255,255,.75)'; inp.style.borderColor = 'transparent'; eb.textContent = '✏ Edit'; eb.title = 'नाम बदलें'; eb.style.background = 'linear-gradient(135deg,#f3cf70,#d9a441)'; eb.style.color = '#3b2a05'; busy = false; }
@@ -13924,7 +13932,7 @@ async function initFb() {
       else save();
     };
     inp.onkeydown = function (e) { if (e.key === 'Enter' && !inp.readOnly) { e.preventDefault(); eb.onclick(); } };
-    row.appendChild(av); row.appendChild(inp); o.appendChild(row); var brow = document.createElement('div'); brow.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px'; var st = document.createElement('div'); st.id = 'ccNameSt'; st.style.cssText = 'flex:1;font-size:12px;font-weight:700'; brow.appendChild(eb); brow.appendChild(st); o.appendChild(brow);
+    row.appendChild(inp); o.appendChild(row); inp.style.height = 'auto'; inp.style.height = (inp.scrollHeight + 2) + 'px'; var brow = document.createElement('div'); brow.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px'; var st = document.createElement('div'); st.id = 'ccNameSt'; st.style.cssText = 'flex:1;font-size:12px;font-weight:700'; brow.appendChild(eb); brow.appendChild(st); o.appendChild(brow);
     var lo = document.createElement('button'); lo.type = 'button'; lo.textContent = '🚪 Logout'; lo.style.cssText = 'display:block;width:100%;margin-top:10px;border:0;border-radius:11px;padding:11px 14px;font:800 14px system-ui;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff';
     lo.onclick = function () { if (confirm('लॉग आउट करें?')) { closeAll(); doLogout(); } };
     o.appendChild(lo); document.body.appendChild(back); document.body.appendChild(o);
@@ -14980,7 +14988,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     return css + '<div class="cc-main"><div class="advl" style="position:relative">' + (S.pub && S.pub.bg ? '<style>.advl .card{position:relative;z-index:1}</style><div style="position:absolute;left:0;right:0;top:0;height:' + GL + 'px;background:url(' + S.pub.bg + ') center/cover no-repeat;opacity:' + (Math.max(0, Math.min(100, Number(S.pub.bgPct) || 0)) / 100) + ';pointer-events:none"></div>' : '') + '<div class="top" style="position:relative">' + logo + '<h1>' + esc(BR.name || 'Advocate Diary') + '</h1><div class="wel">' + esc(BR.wel || 'Welcome to Advocate Diary') + '</div><div class="tag">' + esc(BR.tag || 'Your case diary — secure, simple, always with you') + '</div>' + brandLines(BR) + '</div>' +
       '<div class="card"><h2>' + T + '</h2>' +
       '<label>Sign in as</label><select id="cc-as" class="cc-in" onchange="advCloud.setAs(this.value)">' + [['auto', 'Detect automatically'], ['master', 'Sign in as Master Admin'], ['admin', 'Sign in as Admin'], ['user', 'Sign in as User']].map(function (o) { return '<option value="' + o[0] + '"' + ((S.asRole || 'auto') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-      '<label>User ID / Email</label><input id="cc-em" class="cc-in" type="text" name="username" list="ccIds" onfocus="if(!this.dataset.c){this.dataset.c=1;this.value=this.value.slice(0,0)}" autocomplete="username" autocapitalize="none" value="' + esc(S.em || lastEmail()) + '" placeholder="Your email">' + idList() +
+      '<label>User ID / Email</label><input id="cc-em" class="cc-in" type="text" name="username" list="ccIds" onfocus="if(!this.dataset.c){this.dataset.c=1;this.value=this.value.slice(0,0)}" autocomplete="username" autocapitalize="none" value="" placeholder="Your email">' + idList() +
       '<label>Password</label><input id="cc-pw" class="cc-in" type="password" autocomplete="current-password" placeholder="Password" onkeydown="if(event.key===\'Enter\')advCloud.login()">' +
       '<label style="display:flex;gap:8px;align-items:center;margin:10px 0 2px;font-weight:700;cursor:pointer"><input type="checkbox" id="cc-keep" ' + (localStorage.getItem('advKeep') !== '0' ? 'checked' : '') + ' style="width:20px;height:20px"> Keep me logged in <span style="color:#16a34a;font-size:19px">✔</span></label>' +
       (S.msg ? '<div class="' + (/\bsent\b/i.test(S.msg) ? 'cc-info' : 'cc-err') + '">' + esc(S.msg) + '</div>' : '') +
@@ -16793,7 +16801,8 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
 (function () {
   if (window.__advHdrMenu) return; window.__advHdrMenu = 1;
   var BASE = 'https://advocategovindpandey-prog.github.io/advocate-diary/';
-  var DEF = { master: BASE + 'master.html?v=15', admin: BASE + 'admin.html?v=15', user: BASE + 'user.html?v=15' };
+  var DEF = { master: BASE + 'master.html?v=18', admin: BASE + 'admin.html?v=18', user: BASE + 'user.html?v=18' };
+  function linkFresh(u, d) { if (!u) return d; var m = /v=(\d+)/.exec(u), k = /v=(\d+)/.exec(d); if (m && k && +m[1] < +k[1]) return d; return u; }
   var NAMES = { master: '👑 Master', admin: '🧑‍💼 Admin', user: '👤 User' };
   function $(id) { return document.getElementById(id); }
   function build() { try { return (window.advCloud && advCloud.build) || 'app'; } catch (e) { return 'app'; } }
@@ -16949,7 +16958,7 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
   }
 
   /* ---------- link share ---------- */
-  function getLinks() { var l; try { l = JSON.parse(lsGet('advShareLinks', '{}')); } catch (e) { l = {}; } l = l || {}; return { master: l.master || DEF.master, admin: l.admin || DEF.admin, user: l.user || DEF.user }; }
+  function getLinks() { var l; try { l = JSON.parse(lsGet('advShareLinks', '{}')); } catch (e) { l = {}; } l = l || {}; return { master: linkFresh(l.master, DEF.master), admin: linkFresh(l.admin, DEF.admin), user: linkFresh(l.user, DEF.user) }; }
   function fallbackCopy(url) {
     function ok() { toast('✔ लिंक कॉपी हो गया'); }
     function legacy() { try { var t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;opacity:0;top:0'; document.body.appendChild(t); t.focus(); t.select(); var r = document.execCommand('copy'); t.remove(); if (r) { ok(); return; } } catch (e) { } try { window.prompt('लिंक कॉपी करें:', url); } catch (e) { toast(url); } }

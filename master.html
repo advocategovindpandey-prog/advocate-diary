@@ -1373,11 +1373,19 @@ function mselSelectAll(b,on){
 }
 function mselClear(b){setCaseAdvs(b,[]);mselChanged(b)}
 function mselToggle(b){let p=document.querySelector('#'+b+' .msel-panel');if(p){p.classList.toggle('hidden');if(p.classList.contains('hidden'))advSearchReset(b)}}
+function ensureNotifCasesBtn(p){
+  if(!p||p.querySelector('#ncOpenBtn'))return;
+  var b=document.createElement('button');b.id='ncOpenBtn';b.type='button';b.textContent='📋 नोटिफिकेशन में जुड़े केस देखें';
+  b.style.cssText='width:100%;margin:6px 0;padding:10px;border:0;border-radius:10px;background:#0f2a4a;color:#fff;font:800 13px system-ui';
+  b.onclick=function(ev){ev.stopPropagation();showNotifCases();};
+  p.insertBefore(b,p.firstChild);
+}
 function toggleHeaderNotification(e){
   if(e){e.preventDefault();e.stopPropagation();}
   const box=document.getElementById('dashboardNotifyQuickSel');
   const p=box&&box.querySelector('.msel-panel');
   if(!p)return;
+  ensureNotifCasesBtn(p);
   const wasHidden=p.classList.contains('hidden');
   p.classList.toggle('hidden',!wasHidden);
   if(wasHidden){
@@ -9565,6 +9573,23 @@ function buildList(){
   list.sort(function(a,b){return a.at-b.at});
   return list.slice(0,300);
 }
+function showNotifCases() {
+  var list = buildList(), seen = {}, items = [];
+  list.forEach(function (x) { var k = String(x.c.id != null ? x.c.id : '') + '|' + String(x.c.caseNo || '') + '|' + String(x.c.vadiName || x.c.party || ''); if (!seen[k]) { seen[k] = 1; items.push(x.c); } });
+  var old = document.getElementById('notifCasesOv'); if (old) old.remove();
+  var e2 = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); };
+  var rows = items.map(function (c) {
+    return '<div style="border-bottom:1px solid #e2e8f0;padding:9px 0"><div style="font-weight:800">' + e2(c.caseNo || '(नंबर नहीं)') + ' · ' + e2(c.vadiName || c.party || '—') + ' बनाम ' + e2(c.prativadiName || '—') + '</div><div style="font-size:12px;color:#64748b">अगली तारीख: ' + e2(c.nextDate || '—') + ' · कोर्ट: ' + e2(c.court || '—') + (c.time ? ' · कमरा: ' + e2(c.time) : '') + '</div></div>';
+  }).join('') || '<div style="color:#64748b;margin:10px 0">कोई केस नोटिफिकेशन में नहीं है।</div>';
+  var ov = document.createElement('div'); ov.id = 'notifCasesOv';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:10px;overflow:auto';
+  ov.innerHTML = '<div style="background:#fff;color:#142b4a;border-radius:16px;padding:12px;width:100%;max-width:520px;box-sizing:border-box;margin:auto">' +
+    '<div style="display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid #e2e8f0;position:sticky;top:0;background:#fff"><b style="flex:1;font-size:15px">🔔 नोटिफिकेशन में जुड़े केस (' + items.length + ')</b><button type="button" class="ncX" style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800">✕ बंद</button></div>' +
+    '<div style="font-size:12px;color:#64748b;margin:6px 0">कुल नोटिफिकेशन: ' + list.length + ' · केस: ' + items.length + '</div>' + rows +
+    '<button type="button" class="ncX" style="width:100%;border:0;border-radius:10px;padding:11px;margin-top:10px;font:800 14px system-ui;background:#e2e8f0;color:#142b4a">✕ बंद करें</button></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click', function (e) { if (e.target === ov || (e.target.classList && e.target.classList.contains('ncX'))) ov.remove(); });
+}
 async function schedule(opts){
   opts=opts||{};var cfg=pcfg(),ln=getLN();
   if(!ln){setStatus('⚠️ इस APK में LocalNotifications plugin उपलब्ध नहीं है। App बंद होने पर Lock-screen notification के लिए APK में LocalNotifications plugin जोड़ना जरूरी है।',true);return false}
@@ -9713,7 +9738,7 @@ function pushHtml(){
    +'<div class="small" style="font-size:11px;color:#64748b">दिन में 3 तक समय चुन सकते हैं (हर समय के आगे टिक लगाएँ)।</div>'
    +'<div style="font-size:12px;font-weight:700;margin:6px 0 2px">Notification में क्या लिखकर आए:</div>'
    +FIELDS.map(function(f){return '<label class="opt" style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="checkbox" data-adv-pf="'+f[0]+'" '+(c.fields[f[0]]?'checked':'')+'> '+f[1]+'</label>'}).join('')
-   +'<div class="actions" style="margin-top:8px"><button type="button" class="btn sm green" id="advPushSave">💾 Save + Schedule (Auto)</button><button type="button" class="btn sm gray" id="advPushTest">🧪 Test</button></div>'
+   +'<div class="actions" style="margin-top:8px"><button type="button" class="btn sm green" id="advPushSave">💾 Save + Schedule (Auto)</button><button type="button" class="btn sm gray" id="advNotifCases" onclick="showNotifCases()">📋 नोटिफिकेशन में जुड़े केस</button><button type="button" class="btn sm gray" id="advPushTest">🧪 Test</button></div>'
    +'<div class="actions" style="margin-top:6px"><button type="button" class="btn sm gold" id="advPushIcs">📅 Phone Calendar में Reminder (बिना plugin)</button></div>'
    +'<div class="small" style="font-size:11px;margin-top:4px;color:#64748b">Plugin न हो तो यह चुनें: फ़ाइल Calendar app में Import करें — App बंद होने पर भी Calendar notification देगा।</div>'
    +'<div id="advPushStatus" class="small" style="margin-top:6px;font-size:12px"></div></div>';
@@ -14121,14 +14146,14 @@ async function initFb() {
     function closeAll() { try { o.remove(); } catch (e) { } try { back.remove(); } catch (e) { } window.removeEventListener('resize', onRs); }
     var W0 = window.innerWidth; var onRs = function () { if (Math.abs(window.innerWidth - W0) > 60) closeAll(); }; back.addEventListener('click', closeAll); window.addEventListener('resize', onRs);
     var r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: 12, bottom: 90 };
-    var W = Math.min(Math.max(r.width || 0, 200), window.innerWidth - 20), L = Math.max(10, Math.min(r.left, window.innerWidth - W - 10));
+    var W = Math.min(Math.max(r.width || 0, 260, Math.ceil(String(S.prof.name || '').length * 11) + 70), window.innerWidth - 20), L = Math.max(10, Math.min(r.left, window.innerWidth - W - 10));
     o.style.cssText = 'position:fixed;left:' + L + 'px;top:' + Math.round(r.bottom + 6) + 'px;width:' + W + 'px;max-width:calc(100vw - 20px);z-index:2147483646;background:linear-gradient(160deg,#ffffff 0%,#fff6dc 100%);color:#142b4a;border:1.5px solid #e6c15a;border-radius:16px;padding:12px;box-sizing:border-box;box-shadow:0 14px 34px rgba(0,0,0,.42);font:14px/1.3 system-ui,sans-serif';
     var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:8px';
     function initials(n) { return String(n || '').trim().split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?'; }
     var av = document.createElement('div'); av.textContent = initials(S.prof.name || S.prof.email); av.style.cssText = 'flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#142b4a,#27508a);color:#ffe08a;font:800 14px/38px system-ui;text-align:center';
-    var inp = document.createElement('input'); inp.type = 'text'; inp.readOnly = true; inp.maxLength = 60; inp.value = S.prof.name || '';
-    inp.style.cssText = 'flex:1 1 auto;width:100%;min-width:0;border:1.5px solid transparent;border-radius:10px;padding:8px 9px;font:800 15px system-ui,"Noto Sans Devanagari",sans-serif;color:#142b4a;background:rgba(255,255,255,.75);outline:none;box-sizing:border-box';
-    inp.oninput = function () { av.textContent = initials(inp.value); };
+    var inp = document.createElement('textarea'); inp.rows = 2; inp.readOnly = true; inp.maxLength = 60; inp.value = S.prof.name || '';
+    inp.style.cssText = 'resize:none;white-space:pre-wrap;word-break:break-word;flex:1 1 auto;width:100%;min-width:0;border:1.5px solid transparent;border-radius:10px;padding:8px 9px;font:800 15px system-ui,"Noto Sans Devanagari",sans-serif;color:#142b4a;background:rgba(255,255,255,.75);outline:none;box-sizing:border-box';
+    inp.oninput = function () { av.textContent = initials(inp.value); inp.style.height = 'auto'; inp.style.height = (inp.scrollHeight + 2) + 'px'; o.style.width = Math.min(window.innerWidth - 20, Math.max(260, Math.ceil(inp.value.length * 11) + 70)) + 'px'; };
     var eb = document.createElement('button'); eb.type = 'button'; eb.textContent = '✏ Edit'; eb.title = 'नाम बदलें'; eb.style.cssText = 'flex:0 0 auto;border:0;border-radius:10px;padding:9px 12px;font:800 13px system-ui;background:linear-gradient(135deg,#f3cf70,#d9a441);color:#3b2a05';
     var busy = false;
     function lock() { inp.readOnly = true; inp.style.background = 'rgba(255,255,255,.75)'; inp.style.borderColor = 'transparent'; eb.textContent = '✏ Edit'; eb.title = 'नाम बदलें'; eb.style.background = 'linear-gradient(135deg,#f3cf70,#d9a441)'; eb.style.color = '#3b2a05'; busy = false; }
@@ -14136,16 +14161,16 @@ async function initFb() {
       var n = (inp.value || '').trim(); if (!n) { toast('नाम खाली नहीं हो सकता'); return; } if (busy) return; busy = true;
       if (n !== (S.prof.name || '')) {
         try { await S.fb.updateDoc(ref('users/' + S.prof.id), { name: n, updatedAt: S.fb.serverTimestamp() }); S.prof.name = n; window.__advMe = n; try { if (window.__advActor) window.__advActor.name = n; } catch (e) { } lineUpdate(); toast('✔ नाम बदल गया'); }
-        catch (e) { toast(errText(e)); busy = false; return; }
+        catch (e) { toast(errText(e)); var stf = document.getElementById('ccNameSt'); if (stf) { stf.textContent = '❌ सेव नहीं हुआ'; stf.style.color = '#b91c1c'; } busy = false; return; }
       }
-      inp.value = S.prof.name || n; av.textContent = initials(inp.value); lock();
+      inp.value = S.prof.name || n; av.textContent = initials(inp.value); lock(); var stm = document.getElementById('ccNameSt'); if (stm) { stm.textContent = '✔ नाम सेव हुआ'; stm.style.color = '#137547'; }
     }
     eb.onclick = function () {
       if (inp.readOnly) { inp.readOnly = false; inp.style.background = '#fff'; inp.style.borderColor = '#d9a441'; eb.textContent = '✔ Save'; eb.title = 'सेव करें'; eb.style.background = 'linear-gradient(135deg,#34d399,#059669)'; eb.style.color = '#fff'; inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) { } }
       else save();
     };
     inp.onkeydown = function (e) { if (e.key === 'Enter' && !inp.readOnly) { e.preventDefault(); eb.onclick(); } };
-    row.appendChild(av); row.appendChild(inp); row.appendChild(eb); o.appendChild(row);
+    row.appendChild(inp); o.appendChild(row); inp.style.height = 'auto'; inp.style.height = (inp.scrollHeight + 2) + 'px'; var brow = document.createElement('div'); brow.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px'; var st = document.createElement('div'); st.id = 'ccNameSt'; st.style.cssText = 'flex:1;font-size:12px;font-weight:700'; brow.appendChild(eb); brow.appendChild(st); o.appendChild(brow);
     var lo = document.createElement('button'); lo.type = 'button'; lo.textContent = '🚪 Logout'; lo.style.cssText = 'display:block;width:100%;margin-top:10px;border:0;border-radius:11px;padding:11px 14px;font:800 14px system-ui;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff';
     lo.onclick = function () { if (confirm('लॉग आउट करें?')) { closeAll(); doLogout(); } };
     o.appendChild(lo); document.body.appendChild(back); document.body.appendChild(o);
@@ -14411,12 +14436,32 @@ async function initFb() {
     } catch (e) { toast(errText(e)); }
     shOpen();
   }
-  function shOpen() {
+  function shGroupOrder(list) {
+  var nm = function (a) { return String(a.name || a.email || ''); };
+  var byN = function (a, b) { return nm(a).localeCompare(nm(b)); };
+  var out = [], used = {};
+  var ms = list.filter(function (a) { return a.role === 'master'; }).sort(byN);
+  var ad = list.filter(function (a) { return a.role === 'admin'; }).sort(byN);
+  var us = list.filter(function (a) { return a.role === 'user'; }).sort(byN);
+  var par = function (u) { return u.parentId || u.gid || ''; };
+  ms.forEach(function (m) {
+    out.push({ a: m, hdr: '👑 मास्टर का ग्रुप' }); used[m.id] = 1;
+    us.forEach(function (u) { if (!used[u.id] && (par(u) === m.id || u.gid === m.id)) { out.push({ a: u, hdr: '' }); used[u.id] = 1; } });
+  });
+  ad.forEach(function (a1) {
+    out.push({ a: a1, hdr: '🧑‍💼 ' + nm(a1) + ' का ग्रुप' }); used[a1.id] = 1;
+    us.forEach(function (u) { if (!used[u.id] && par(u) === a1.id) { out.push({ a: u, hdr: '' }); used[u.id] = 1; } });
+  });
+  var rest = list.filter(function (a) { return !used[a.id]; }).sort(byN);
+  rest.forEach(function (a, i) { out.push({ a: a, hdr: i === 0 ? '👤 बिना ग्रुप वाले' : '' }); });
+  return out;
+}
+function shOpen() {
     if (role() !== 'master') return;
-    var L = (S.list || []).slice().sort(function (a, b) { return String(a.name || a.email || '').localeCompare(String(b.name || b.email || '')); });
-    var rows = L.map(function (a) {
+    var L = shGroupOrder(S.list || []);
+    var rows = L.map(function (x) { var a = x.a; var hd = x.hdr ? '<div style="font-size:12px;font-weight:800;color:#0f2a4a;background:#e2e8f0;border-radius:8px;padding:6px 8px;margin-top:10px">' + esc(x.hdr) + '</div>' : '';
       var on = a.shareOn !== false, blk = a.status === 'blocked', vo = !!(a.perms && a.perms.edit === false);
-      return '<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding:9px 0"><div style="flex:1;min-width:0"><div style="font-weight:800;overflow:hidden;text-overflow:ellipsis">' + (a.role === 'admin' ? '🧑‍💼 ' : '👤 ') + esc(a.name || a.email) + '</div><div style="font-size:11px;color:#64748b">' + esc(a.role) + (blk ? ' · 🚫 ब्लॉक' : '') + '</div></div>'
+      return hd + '<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding:9px 0"><div style="flex:1;min-width:0"><div style="font-weight:800;overflow:hidden;text-overflow:ellipsis">' + (a.role === 'admin' ? '🧑‍💼 ' : '👤 ') + esc(a.name || a.email) + '</div><div style="font-size:11px;color:#64748b">' + esc(a.role) + (blk ? ' · 🚫 ब्लॉक' : '') + '</div></div>'
         + '<button style="border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;background:' + (on ? '#137547' : '#94a3b8') + ';color:#fff" onclick="advCloud.shToggle(\'' + esc(a.id) + '\')">शेयर ' + (on ? 'ON' : 'OFF') + '</button>'
         + '<button style="border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;background:' + (vo ? '#b91c1c' : '#334155') + ';color:#fff" onclick="advCloud.viewToggle(\'' + esc(a.id) + '\')">👁 View only ' + (vo ? 'ON' : 'OFF') + '</button>'
         + '<button style="border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;background:' + (blk ? '#dc2626' : '#e2e8f0') + ';color:' + (blk ? '#fff' : '#0f2a4a') + '" onclick="advCloud.shBlock(\'' + esc(a.id) + '\')">' + (blk ? 'अनब्लॉक' : 'ब्लॉक') + '</button></div>';
@@ -14651,7 +14696,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     var pend = 0, sNew = 0, lNew = 0, same = 0;
     own.forEach(function (c) { var d = TS.docs[me + '__' + c.id]; if (!d) { pend++; return; } if (d.h === fnv(tsJs(c))) { same++; return; } if (tsAtMs(d) > tsLastAt(c)) sNew++; else lNew++; });
     var wr = '—', wr2 = '—';
-    if (mine.length) { try { await F.setDoc(ref('teams/' + TS.id + '/cases/' + mine[0]), { ping: F.serverTimestamp() }, { merge: true }); wr = '✔ चल रहा है'; } catch (e) { wr = '❌ ' + (e.code || e.message); }
+    if (TS.id) { try { await F.setDoc(ref('teams/' + TS.id + '/meta/syncping'), { ping: F.serverTimestamp() }, { merge: true }); wr = '✔ चल रहा है'; } catch (e) { wr = '❌ ' + (e.code || e.message); }
       try { var d0 = TS.docs[mine[0]] || {}; await F.setDoc(ref('teams/' + TS.id + '/cases/' + mine[0]), { owner: me, byUid: me, ver: (d0.ver || 0) + 1, at: F.serverTimestamp() }, { merge: true }); wr2 = '✔ चल रहा है'; } catch (e) { wr2 = '❌ ' + (e.code || e.message); } }
     var rd = S.tsErr ? '❌ ' + S.tsErr : (TS.okAt ? '✔ चल रहा है' : '⏳ अभी जुड़ा नहीं');
     var dl = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding:6px 0"><span>' + a + '</span><b style="text-align:right;overflow-wrap:anywhere">' + b + '</b></div>'; }, dg = '';
@@ -15212,7 +15257,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     return css + '<div class="cc-main"><div class="advl" style="position:relative">' + (S.pub && S.pub.bg ? '<style>.advl .card{position:relative;z-index:1}</style><div style="position:absolute;left:0;right:0;top:0;height:' + GL + 'px;background:url(' + S.pub.bg + ') center/cover no-repeat;opacity:' + (Math.max(0, Math.min(100, Number(S.pub.bgPct) || 0)) / 100) + ';pointer-events:none"></div>' : '') + '<div class="top" style="position:relative">' + logo + '<h1>' + esc(BR.name || 'Advocate Diary') + '</h1><div class="wel">' + esc(BR.wel || 'Welcome to Advocate Diary') + '</div><div class="tag">' + esc(BR.tag || 'Your case diary — secure, simple, always with you') + '</div>' + brandLines(BR) + '</div>' +
       '<div class="card"><h2>' + T + '</h2>' +
       '<label>Sign in as</label><select id="cc-as" class="cc-in" onchange="advCloud.setAs(this.value)">' + [['auto', 'Detect automatically'], ['master', 'Sign in as Master Admin'], ['admin', 'Sign in as Admin'], ['user', 'Sign in as User']].map(function (o) { return '<option value="' + o[0] + '"' + ((S.asRole || 'auto') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-      '<label>User ID / Email</label><input id="cc-em" class="cc-in" type="text" name="username" list="ccIds" autocomplete="username" autocapitalize="none" value="' + esc(S.em || lastEmail()) + '" placeholder="Your email">' + idList() +
+      '<label>User ID / Email</label><input id="cc-em" class="cc-in" type="text" name="username" list="ccIds" onfocus="if(!this.dataset.c){this.dataset.c=1;this.value=this.value.slice(0,0)}" autocomplete="username" autocapitalize="none" value="" placeholder="Your email">' + idList() +
       '<label>Password</label><input id="cc-pw" class="cc-in" type="password" autocomplete="current-password" placeholder="Password" onkeydown="if(event.key===\'Enter\')advCloud.login()">' +
       '<label style="display:flex;gap:8px;align-items:center;margin:10px 0 2px;font-weight:700;cursor:pointer"><input type="checkbox" id="cc-keep" ' + (localStorage.getItem('advKeep') !== '0' ? 'checked' : '') + ' style="width:20px;height:20px"> Keep me logged in <span style="color:#16a34a;font-size:19px">✔</span></label>' +
       (S.msg ? '<div class="' + (/\bsent\b/i.test(S.msg) ? 'cc-info' : 'cc-err') + '">' + esc(S.msg) + '</div>' : '') +
@@ -17032,7 +17077,8 @@ setTimeout(function(){var d=Math.abs(first.getBoundingClientRect().top-off);if(d
 (function () {
   if (window.__advHdrMenu) return; window.__advHdrMenu = 1;
   var BASE = 'https://advocategovindpandey-prog.github.io/advocate-diary/';
-  var DEF = { master: BASE + 'master.html?v=17', admin: BASE + 'admin.html?v=17', user: BASE + 'user.html?v=17' };
+  var DEF = { master: BASE + 'master.html?v=18', admin: BASE + 'admin.html?v=18', user: BASE + 'user.html?v=18' };
+  function linkFresh(u, d) { if (!u) return d; var m = /v=(\d+)/.exec(u), k = /v=(\d+)/.exec(d); if (m && k && +m[1] < +k[1]) return d; return u; }
   var NAMES = { master: '👑 Master', admin: '🧑‍💼 Admin', user: '👤 User' };
   function $(id) { return document.getElementById(id); }
   function build() { try { return (window.advCloud && advCloud.build) || 'app'; } catch (e) { return 'app'; } }
@@ -17188,7 +17234,7 @@ setTimeout(function(){var d=Math.abs(first.getBoundingClientRect().top-off);if(d
   }
 
   /* ---------- link share ---------- */
-  function getLinks() { var l; try { l = JSON.parse(lsGet('advShareLinks', '{}')); } catch (e) { l = {}; } l = l || {}; return { master: l.master || DEF.master, admin: l.admin || DEF.admin, user: l.user || DEF.user }; }
+  function getLinks() { var l; try { l = JSON.parse(lsGet('advShareLinks', '{}')); } catch (e) { l = {}; } l = l || {}; return { master: linkFresh(l.master, DEF.master), admin: linkFresh(l.admin, DEF.admin), user: linkFresh(l.user, DEF.user) }; }
   function fallbackCopy(url) {
     function ok() { toast('✔ लिंक कॉपी हो गया'); }
     function legacy() { try { var t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;opacity:0;top:0'; document.body.appendChild(t); t.focus(); t.select(); var r = document.execCommand('copy'); t.remove(); if (r) { ok(); return; } } catch (e) { } try { window.prompt('लिंक कॉपी करें:', url); } catch (e) { toast(url); } }
