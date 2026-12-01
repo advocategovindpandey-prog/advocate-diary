@@ -17108,7 +17108,8 @@ if (window.__advSlGate && !window.__advSlGate()) return;
 var SL = { popAt: 0, tAt: 0, ck: 0, pend: 0, did: 0 };
 function slNum(k, d, mn, mx) { var v = parseFloat(lsGet(k, String(d))); if (!(v >= 0)) v = d; return Math.max(mn, Math.min(mx, v)); }
 function slPopSec() { return slNum('advLockPopSec', 10, 5, 60); }
-function slTouchSec() { return slNum('advLockTouchSec', 10, 0, 120); }
+function slTFmt() { var t = slTouchSec(); return t ? ((t >= 60 && t % 60 === 0) ? (t / 60) + 'मि' : t + 'से') : 'बंद'; }
+function slTouchSec() { return slNum('advLockTouchSec', 10, 0, 600); }
 function slPopupNow() {
 try {
 var q = document.querySelectorAll('.modal-overlay:not(.hidden),.special-popup-overlay:not(.hidden),.options-dialog:not(.hidden),.side-exit-popup:not(.hidden)');
@@ -17140,21 +17141,38 @@ if (SL.pend && slGate()) { SL.pend = 0; ovApply(); }
 } catch (e) { }
 }, 500);
 function slOpen() {
+var _t = slTouchSec(), _u = (_t >= 60 && _t % 60 === 0) ? '60' : '1', _tv = _u === '60' ? _t / 60 : _t;
 var p = pop('<b style="font-size:15px">🔒 स्क्रीन लॉक</b><div style="font-size:12px;color:#64748b;margin:6px 0">लॉक के समय डेटा सर्वर से आता-जाता रहेगा, पर स्क्रीन दोबारा नहीं बनेगी। लॉक हटते ही एक बार स्क्रीन ताज़ा होगी।</div>'
 + '<div style="font-weight:800;font-size:13px;margin-top:8px">① पॉपअप / फ़ॉर्म बंद होने के बाद लॉक (सेकंड, 5 से 60)</div><div style="font-size:11px;color:#64748b">पॉपअप खुला रहने तक लॉक रहता ही है।</div>'
 + '<input id="ccSlP" type="number" min="5" max="60" step="1" value="' + slPopSec() + '" style="width:100%;box-sizing:border-box;padding:10px;margin-top:4px;font:700 16px system-ui;border:1px solid #cbd5e1;border-radius:10px">'
-+ '<div style="font-weight:800;font-size:13px;margin-top:12px">② टच / स्क्रॉल / टाइपिंग के बाद लॉक (सेकंड, 0 से 120)</div><div style="font-size:11px;color:#64748b">0 = यह लॉक बंद।</div>'
-+ '<input id="ccSlT" type="number" min="0" max="120" step="1" value="' + slTouchSec() + '" style="width:100%;box-sizing:border-box;padding:10px;margin-top:4px;font:700 16px system-ui;border:1px solid #cbd5e1;border-radius:10px">'
++ '<div style="font-weight:800;font-size:13px;margin-top:12px">② टच / स्क्रॉल / टाइपिंग के बाद लॉक (0 सेकंड से 10 मिनट)</div><div style="font-size:11px;color:#64748b">0 = यह लॉक बंद।</div>'
++ '<div style="display:flex;gap:8px;margin-top:4px"><input id="ccSlT" type="number" min="0" step="any" value="' + _tv + '" style="flex:1;min-width:0;box-sizing:border-box;padding:10px;font:700 16px system-ui;border:1px solid #cbd5e1;border-radius:10px"><select id="ccSlTU" style="padding:10px;font:700 14px system-ui;border:1px solid #cbd5e1;border-radius:10px;background:#fff"><option value="1">सेकंड</option><option value="60">मिनट</option></select></div>'
 + '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"></div>');
+try { document.getElementById('ccSlTU').value = _u; } catch (e) { }
 var row = p.b.lastChild;
 row.appendChild(mk('💾 सेव', '#0f766e', function () {
-var a = parseFloat(document.getElementById('ccSlP').value), b = parseFloat(document.getElementById('ccSlT').value);
-if (!(a >= 5)) a = 5; if (a > 60) a = 60; if (!(b >= 0)) b = 0; if (b > 120) b = 120;
-lsSet('advLockPopSec', String(a)); lsSet('advLockTouchSec', String(b)); p.o.remove(); slBtns(); toast('🔒 पॉपअप ' + a + ' से · टच ' + (b ? b + ' से' : 'बंद'));
+var a = parseFloat(document.getElementById('ccSlP').value), b = parseFloat(document.getElementById('ccSlT').value) * (parseFloat(document.getElementById('ccSlTU').value) || 1);
+if (!(a >= 5)) a = 5; if (a > 60) a = 60; if (!(b >= 0)) b = 0; if (b > 600) b = 600;
+lsSet('advLockPopSec', String(a)); lsSet('advLockTouchSec', String(b)); p.o.remove(); slBtns(); toast('🔒 पॉपअप ' + a + ' से · टच ' + (b ? ((b >= 60 && b % 60 === 0) ? (b / 60) + ' मि' : b + ' से') : 'बंद'));
 }));
 row.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); }));
 }
 /* ===== "सर्वर से जुड़ो" छोटा बटन (✏ नाम के बगल में): खुलते ही + हर 2.5 मिनट पर अपने-आप ===== */
+function svSec() { var v = parseFloat(lsGet('advSrvLinkSec', '2')); if (!(v >= 2)) v = 2; return Math.min(60, v); }
+function svFmt() { var s = svSec(); return s >= 60 ? '1 मि' : (Math.round(s * 10) / 10) + ' से'; }
+function svOpen() {
+var s = svSec(), u = s >= 60 ? '60' : '1', val = u === '60' ? s / 60 : s;
+var p = pop('<b style="font-size:15px">🔗 सर्वर से जुड़ाव / डेटा ट्रांसफ़र</b><div style="font-size:12px;color:#64748b;margin:6px 0">कितने समय में एक बार सर्वर से जुड़कर डेटा आए-जाए? (कम से कम 2 सेकंड, ज़्यादा से ज़्यादा 1 मिनट)</div><div style="display:flex;gap:8px"><input id="ccSvIn" type="number" min="1" step="any" value="' + val + '" style="flex:1;min-width:0;box-sizing:border-box;padding:10px;font:700 16px system-ui;border:1px solid #cbd5e1;border-radius:10px"><select id="ccSvUn" style="padding:10px;font:700 14px system-ui;border:1px solid #cbd5e1;border-radius:10px;background:#fff"><option value="1">सेकंड</option><option value="60">मिनट</option></select></div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"></div>');
+try { document.getElementById('ccSvUn').value = u; } catch (e) { }
+var row = p.b.lastChild;
+[[2, '1', '2 से'], [5, '1', '5 से'], [10, '1', '10 से'], [30, '1', '30 से'], [1, '60', '1 मि']].forEach(function (q) { row.appendChild(mk(q[2], '#e2e8f0', function () { document.getElementById('ccSvIn').value = q[0]; document.getElementById('ccSvUn').value = q[1]; })); });
+row.appendChild(mk('💾 सेव', '#0f766e', function () {
+var v = parseFloat(document.getElementById('ccSvIn').value), un = parseFloat(document.getElementById('ccSvUn').value) || 1, sec = v * un;
+if (!(sec >= 2)) sec = 2; if (sec > 60) sec = 60;
+lsSet('advSrvLinkSec', String(sec)); p.o.remove(); slBtns(); toast('🔗 अब हर ' + (sec >= 60 ? '1 मिनट' : (Math.round(sec * 10) / 10) + ' सेकंड') + ' में सर्वर से जुड़ेगा');
+}));
+row.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); }));
+}
 var SV = { busy: 0, open: '' };
 function svLink(manual) {
 try {
@@ -17169,16 +17187,18 @@ var k = 0, t = setInterval(function () { k++; if (!TS.first || k > 30) { clearIn
 } catch (e) { SV.busy = 0; }
 }
 window.__advServerLink = svLink;
-setInterval(function () { try { if (!document.hidden && S.prof) svLink(false); } catch (e) { } }, 150000);
+(function srvTick() { try { if (!document.hidden && S.prof) svLink(false); } catch (e) { } setTimeout(srvTick, svSec() * 1000); })();
 setInterval(function () { try { if (S.prof && TS.id && !TS.first && SV.open !== S.prof.id) { SV.open = S.prof.id; svLink(false); } } catch (e) { } }, 2000);
 function slBtns() {
 try {
 if (!S.prof) return;
 var row = $('ccLoginOpts');
 if (row && !$('ccLkBtn')) { var b = document.createElement('button'); b.type = 'button'; b.id = 'ccLkBtn'; b.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:99'; b.onclick = slOpen; row.appendChild(b); }
-var lb = $('ccLkBtn'); if (lb) lb.textContent = '🔒 लॉक: ' + slPopSec() + 'से/' + (slTouchSec() || 'बंद') + (slTouchSec() ? 'से' : '');
+var lb = $('ccLkBtn'); if (lb) lb.textContent = '🔒 लॉक: ' + slPopSec() + 'से/' + slTFmt();
+if (row && !$('ccSvIntBtn')) { var sv2 = document.createElement('button'); sv2.type = 'button'; sv2.id = 'ccSvIntBtn'; sv2.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:99'; sv2.onclick = svOpen; row.appendChild(sv2); }
+var svb = $('ccSvIntBtn'); if (svb) svb.textContent = '🔗 सर्वर जुड़ाव: ' + svFmt();
 var wrap = $('ccNameWrap'), nb = $('ccNameBtn');
-if (wrap && !$('ccSrvLinkBtn')) { var s = document.createElement('button'); s.type = 'button'; s.id = 'ccSrvLinkBtn'; s.textContent = '🔄 सर्वर'; s.title = 'सर्वर से जुड़ो / डेटा सिंक'; s.style.cssText = 'flex:0 0 auto;border:0;border-radius:8px;padding:3px 7px;font:800 11px system-ui;background:#0e7490;color:#fff;margin-left:4px'; s.onclick = function (ev) { try { ev.stopPropagation(); } catch (e) { } svLink(true); }; if (nb && nb.parentNode === wrap) wrap.insertBefore(s, nb.nextSibling); else wrap.appendChild(s); }
+if (false && wrap && !$('ccSrvLinkBtn')) { var s = document.createElement('button'); s.type = 'button'; s.id = 'ccSrvLinkBtn'; s.textContent = '🔄 सर्वर'; s.title = 'सर्वर से जुड़ो / डेटा सिंक'; s.style.cssText = 'flex:0 0 auto;border:0;border-radius:8px;padding:3px 7px;font:800 11px system-ui;background:#0e7490;color:#fff;margin-left:4px'; s.onclick = function (ev) { try { ev.stopPropagation(); } catch (e) { } svLink(true); }; if (nb && nb.parentNode === wrap) wrap.insertBefore(s, nb.nextSibling); else wrap.appendChild(s); }
 } catch (e) { }
 }
 setInterval(slBtns, 1500);
@@ -17742,22 +17762,83 @@ window.advNotifTimes=function(){try{var c=(typeof settings!=='undefined'&&settin
 </script>
 <script id="adv-float-btns">
 (function () {
+var BUILD = window.ADV_BUILD || '';
+var IS_USER = BUILD === 'user', IS_MASTER = BUILD === 'master';
+var KEY = 'advFabCfg', SZ = 34;
+function load() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { } return c; }
+function save(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } }
+function allHidden(c) { c = c || load(); return c.all === undefined ? IS_USER : c.all === true; }
+function isHid(k, c) { c = c || load(); return allHidden(c) || c[k] === true; }
+var stl = document.createElement('style'); stl.id = 'adv-fab-style';
+stl.textContent = '#cc-fab{width:34px!important;height:34px!important;font-size:16px!important}'
+  + '#advUdFab{width:38px!important;height:38px!important;font-size:20px!important}'
+  + 'html.adv-h-ref #advFabRef,html.adv-h-con #advFabCon,html.adv-h-srv #advFabSrv,html.adv-h-cc #cc-fab,html.adv-h-ud #advUdFab{display:none!important}'
+  + (IS_USER ? '#ccRefBtn,#advUdFab{display:none!important}' : '');
+document.head.appendChild(stl);
 function mkFab(id, txt, title, bottom, onTap) {
-var b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.title = title;
-b.style.cssText = 'position:fixed;right:10px;bottom:' + bottom + 'px;width:46px;height:46px;border-radius:50%;border:0;background:#0f2a4a;color:#fff;font-size:21px;z-index:99989;box-shadow:0 2px 8px #0006,0 0 0 2px #d9a441;display:none;touch-action:none;padding:0;margin:0';
-document.body.appendChild(b);
-try { var p = JSON.parse(localStorage.getItem('advFabPos:' + id) || 'null'); if (p) { b.style.left = Math.max(0, Math.min(p.x, innerWidth - 46)) + 'px'; b.style.top = Math.max(0, Math.min(p.y, innerHeight - 46)) + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto'; } } catch (e) { }
-var sx, sy, ox, oy, drag = false, moved = false;
-b.addEventListener('pointerdown', function (e) { drag = true; moved = false; sx = e.clientX; sy = e.clientY; var r = b.getBoundingClientRect(); ox = r.left; oy = r.top; try { b.setPointerCapture(e.pointerId); } catch (x) { } });
-b.addEventListener('pointermove', function (e) { if (!drag) return; var dx = e.clientX - sx, dy = e.clientY - sy; if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return; moved = true; b.style.left = Math.max(0, Math.min(innerWidth - 46, ox + dx)) + 'px'; b.style.top = Math.max(0, Math.min(innerHeight - 46, oy + dy)) + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto'; e.preventDefault(); });
-b.addEventListener('pointerup', function () { if (!drag) return; drag = false; if (moved) { try { localStorage.setItem('advFabPos:' + id, JSON.stringify({ x: parseInt(b.style.left), y: parseInt(b.style.top) })); } catch (e) { } } else { try { onTap(); } catch (e) { } } });
-return b;
+  var b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.title = title;
+  b.style.cssText = 'position:fixed;right:10px;bottom:' + bottom + 'px;width:' + SZ + 'px;height:' + SZ + 'px;border-radius:50%;border:0;background:#0f2a4a;color:#fff;font-size:16px;line-height:1;z-index:99989;box-shadow:0 2px 6px #0006,0 0 0 2px #d9a441;display:none;touch-action:none;padding:0;margin:0';
+  b.dataset.defBottom = bottom;
+  document.body.appendChild(b);
+  try { var p = JSON.parse(localStorage.getItem('advFabPos:' + id) || 'null'); if (p) { b.style.left = Math.max(0, Math.min(p.x, innerWidth - SZ)) + 'px'; b.style.top = Math.max(0, Math.min(p.y, innerHeight - SZ)) + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto'; } } catch (e) { }
+  var sx, sy, ox, oy, drag = false, moved = false;
+  b.addEventListener('pointerdown', function (e) { drag = true; moved = false; sx = e.clientX; sy = e.clientY; var r = b.getBoundingClientRect(); ox = r.left; oy = r.top; try { b.setPointerCapture(e.pointerId); } catch (x) { } });
+  b.addEventListener('pointermove', function (e) { if (!drag) return; var dx = e.clientX - sx, dy = e.clientY - sy; if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return; moved = true; b.style.left = Math.max(0, Math.min(innerWidth - SZ, ox + dx)) + 'px'; b.style.top = Math.max(0, Math.min(innerHeight - SZ, oy + dy)) + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto'; e.preventDefault(); });
+  b.addEventListener('pointercancel', function () { drag = false; });
+  b.addEventListener('pointerup', function () { if (!drag) return; drag = false; if (moved) { try { localStorage.setItem('advFabPos:' + id, JSON.stringify({ x: parseInt(b.style.left), y: parseInt(b.style.top) })); } catch (e) { } } else { try { onTap(); } catch (e) { } } });
+  return b;
+}
+var fabs = {};
+function resetPos() {
+  try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('advFabPos:') === 0) localStorage.removeItem(k); }); localStorage.removeItem('advCloudFabPos'); localStorage.removeItem('advUdFabPos'); } catch (e) { }
+  Object.keys(fabs).forEach(function (k) { var b = fabs[k]; if (!b) return; b.style.left = 'auto'; b.style.top = 'auto'; b.style.right = '10px'; b.style.bottom = b.dataset.defBottom + 'px'; });
+  var f = document.getElementById('cc-fab'); if (f) { f.style.left = '10px'; f.style.top = 'auto'; f.style.bottom = '70px'; }
+  var u = document.getElementById('advUdFab'); if (u) { u.style.left = (innerWidth - 66) + 'px'; u.style.top = (innerHeight - 180) + 'px'; }
+}
+function chip() {
+  var bt = document.getElementById('advFabBarBtn');
+  if (!bt) {
+    var s0 = document.querySelector('.stats'); if (!s0 || !s0.parentNode) return;
+    var bar = document.createElement('div'); bar.id = 'advFabBar'; bar.style.cssText = 'display:flex;justify-content:flex-end;margin:0 0 6px';
+    bt = document.createElement('button'); bt.id = 'advFabBarBtn'; bt.type = 'button';
+    bt.style.cssText = 'border:1px solid #cbd5e1;background:#f1f5f9;color:#0f2a4a;border-radius:16px;padding:3px 10px;font:700 11px system-ui';
+    bt.onclick = function () { var c = load(); if (allHidden(c)) { c = { all: false }; } else { c.all = true; } save(c); tick(); };
+    bar.appendChild(bt); s0.parentNode.insertBefore(bar, s0);
+  }
+  var t = allHidden() ? '📌 मूवेबल बटन छिपे हैं — दिखाएँ' : '📌 मूवेबल बटन दिख रहे हैं — छिपाएँ';
+  if (bt.textContent !== t) bt.textContent = t;
+}
+var ROWS = [['all', '🙈 सभी मूवेबल बटन छिपाएँ', true], ['ref', '🔄 Refresh बटन', !IS_USER], ['con', '🗄 सर्वर कंसोल बटन', IS_MASTER], ['srv', '🔗 सर्वर से जुड़ो बटन', true], ['cc', '☁ सर्वर / लॉगिन बटन', true], ['ud', '↕ ऊपर-नीचे स्क्रॉल बटन', !IS_USER]];
+function settingsUI() {
+  var host = document.getElementById('fabVisOptions'); if (!host || document.getElementById('advFabSet')) return;
+  var d = document.createElement('div'); d.id = 'advFabSet'; d.style.cssText = 'margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1';
+  var h = '<b>📌 मूवेबल (खिसकने वाले) बटन — दिखाएँ / छिपाएँ</b><div class="small" style="margin:4px 0 6px">टिक = बटन छिपा रहेगा। बदलाव तुरंत लागू होता है।' + (IS_USER ? ' इस ऐप में ये अपने-आप छिपे रहते हैं; Dashboard के 📌 बटन से या यहाँ से खोलें।' : '') + ' सर्वर / लॉगिन बटन लॉग-आउट होने पर हमेशा दिखता है।</div>';
+  ROWS.forEach(function (r) { if (r[2]) h += '<label class="opt" style="display:block;margin:5px 0"><input type="checkbox" data-fabk="' + r[0] + '"> ' + r[1] + '</label>'; });
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm gray" id="advFabReset">↺ बटनों की जगह Default करें</button><button type="button" class="btn sm" id="advFabOpenCc">☁ Cloud Control खोलें</button></div>';
+  d.innerHTML = h; host.appendChild(d);
+  d.querySelectorAll('input[data-fabk]').forEach(function (i) {
+    i.onchange = function () { var k = i.dataset.fabk, c = load(); if (k === 'all') { c.all = i.checked; if (!i.checked) { ['ref', 'con', 'srv', 'cc', 'ud'].forEach(function (z) { delete c[z]; }); } } else { c[k] = i.checked; } save(c); tick(); };
+  });
+  d.querySelector('#advFabReset').onclick = resetPos;
+  d.querySelector('#advFabOpenCc').onclick = function () { try { if (window.advCloud && advCloud.open) advCloud.open(); } catch (e) { } };
+}
+function syncBoxes() {
+  var c = load(); document.querySelectorAll('#advFabSet input[data-fabk]').forEach(function (i) { var k = i.dataset.fabk, v = k === 'all' ? allHidden(c) : c[k] === true; if (i.checked !== v && document.activeElement !== i) i.checked = v; });
+}
+function tick() {
+  var on = !!window.__advUid, cfg = load(), cl = document.documentElement.classList;
+  if (fabs.ref) fabs.ref.style.display = on ? 'block' : 'none';
+  if (fabs.con) fabs.con.style.display = (on && window.__advRole === 'master') ? 'block' : 'none';
+  if (fabs.srv) fabs.srv.style.display = on ? 'block' : 'none';
+  cl.toggle('adv-h-ref', isHid('ref', cfg)); cl.toggle('adv-h-con', isHid('con', cfg)); cl.toggle('adv-h-srv', isHid('srv', cfg));
+  cl.toggle('adv-h-cc', isHid('cc', cfg) && on); cl.toggle('adv-h-ud', isHid('ud', cfg));
+  chip(); settingsUI(); syncBoxes();
 }
 function init() {
-var r = mkFab('advFabRef', '🔄', 'Refresh (खिसका सकते हैं)', 130, function () { if (window.advCloud && advCloud.doRefresh) advCloud.doRefresh(); });
-var c = null;
-if (typeof window.advOpenServerConsole === 'function') c = mkFab('advFabCon', '🗄', 'सर्वर कंसोल (खिसका सकते हैं)', 186, function () { window.advOpenServerConsole(); });
-setInterval(function () { var on = !!window.__advUid; r.style.display = on ? 'block' : 'none'; if (c) c.style.display = (on && window.__advRole === 'master') ? 'block' : 'none'; }, 1000);
+  if (!IS_USER) fabs.ref = mkFab('advFabRef', '🔄', 'Refresh (खिसका सकते हैं)', 130, function () { if (window.advCloud && advCloud.doRefresh) advCloud.doRefresh(); });
+  if (!IS_USER && typeof window.advOpenServerConsole === 'function') fabs.con = mkFab('advFabCon', '🗄', 'सर्वर कंसोल (खिसका सकते हैं)', 176, function () { window.advOpenServerConsole(); });
+  fabs.srv = mkFab('advFabSrv', '🔗', 'सर्वर से जुड़ो (खिसका सकते हैं)', IS_USER ? 130 : (fabs.con ? 222 : 176), function () { if (typeof window.__advServerLink === 'function') window.__advServerLink(true); });
+  setInterval(tick, 800); tick();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
