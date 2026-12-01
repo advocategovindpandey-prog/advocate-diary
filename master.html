@@ -13302,7 +13302,7 @@ async function initFb() {
     try { var cd = await F.getDoc(ref('config/app')); S.pub = cd.exists() ? cd.data() : {}; S.pubC = S.pub.contact || ''; if (S.pub.pageSize) localStorage.setItem('advPageSize', S.pub.pageSize); } catch (e) { }
     S.parent = null;
     if (S.prof.parentId && S.prof.role !== 'master') {
-      try { var pd = await F.getDoc(ref('users/' + S.prof.parentId)); S.parent = pd.exists() ? Object.assign({ id: pd.id }, pd.data()) : { missing: true }; } catch (e) { S.parent = { missing: true }; }
+      try { var pd = await F.getDoc(ref('users/' + S.prof.parentId)); S.parent = pd.exists() ? Object.assign({ id: pd.id }, pd.data()) : { missing: true }; } catch (e) { S.parent = null; }
     }
     return S.prof;
   }
@@ -13348,16 +13348,17 @@ async function initFb() {
     startServices();
   }
 
-  function stopServices() { try { if (TS.off) TS.off(); } catch (e) { } TS.off = null; TS.first = true; TS.docs = {}; TS.seenH = {}; TS.prevC = {}; TS.base = true; TS.retry = 0; TS.nextTry = 0; S.unsub.forEach(function (f) { try { f(); } catch (e) { } }); S.unsub = []; clearInterval(S.syncTimer); clearInterval(S.chk); S.syncTimer = null; window.ADV_ROLE = ''; if (S.mwOff) { try { S.mwOff(); } catch (e) { } S.mwOff = null; } if (S.edOff) { try { S.edOff(); } catch (e) { } S.edOff = null; } }
+  function stopServices() { try { if (TS.off) TS.off(); } catch (e) { } TS.off = null; TS.first = true; TS.docs = {}; TS.cacheFor = ''; TS.seenH = {}; TS.prevC = {}; TS.base = true; TS.retry = 0; TS.nextTry = 0; S.unsub.forEach(function (f) { try { f(); } catch (e) { } }); S.unsub = []; clearInterval(S.syncTimer); clearInterval(S.chk); S.syncTimer = null; window.ADV_ROLE = ''; if (S.mwOff) { try { S.mwOff(); } catch (e) { } S.mwOff = null; } if (S.edOff) { try { S.edOff(); } catch (e) { } S.edOff = null; } }
   function startServices() {
     stopServices(); var F = S.fb; try { gcLoad(); } catch (e) { } window.ADV_ROLE = S.prof ? S.prof.role : '';
     // real-time: own profile + parent profile -> instant block/expiry
     S.unsub.push(F.onSnapshot(ref('users/' + S.prof.id), function (d) {
-      if (!d.exists()) { S.locked = 'Your account has been removed.'; S.screen = 'locked'; S.panelOpen = true; draw(); return; }
+      if (!d.exists()) { if (d.metadata && d.metadata.fromCache) return; S.locked = 'Your account has been removed.'; S.screen = 'locked'; S.panelOpen = true; draw(); return; }
       var wasOk = !S.locked; S.prof = Object.assign({ id: d.id }, d.data()); wipeCheck(S.prof); recheck(wasOk);
     }, function () { }));
     if (S.prof.parentId && S.prof.role !== 'master') {
       S.unsub.push(F.onSnapshot(ref('users/' + S.prof.parentId), function (d) {
+        if (!d.exists() && d.metadata && d.metadata.fromCache) return;   /* नेट लौटते समय का अधूरा जवाब — खाता बंद न दिखाओ */
         S.parent = d.exists() ? Object.assign({ id: d.id }, d.data()) : { missing: true }; recheck(!S.locked);
       }, function () { }));
     }
