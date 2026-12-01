@@ -13479,12 +13479,44 @@ async function initFb() {
     S.listAt = Date.now(); S.grpAt = Date.now();
     try { ovFixNames(); } catch (e) { } try { ovApply(); } catch (e) { } try { fillFilter(); } catch (e) { }
   }
+  async function readTeamCaseCount(profile) {
+    var F = S.fb, tid = role() === 'admin' ? S.prof.id :
+      (profile.role === 'user' ? (profile.gid || profile.parentId || profile.id) : profile.id);
+    if (!tid) return null;
+    var base = col('teams/' + tid + '/cases'), docs = {}, snap;
+    if (role() === 'master') {
+      snap = await F.getDocs(base);
+      snap.forEach(function (d) { docs[d.id] = d.data(); });
+    } else {
+      // Group member can query shared cases. The Admin's own unshared cases are
+      // queried separately and merged by document id.
+      snap = await F.getDocs(F.query(base, F.where('sh', '==', true)));
+      snap.forEach(function (d) { docs[d.id] = d.data(); });
+      if (profile.id === S.prof.id) {
+        var own = await F.getDocs(F.query(base, F.where('owner', '==', S.prof.id)));
+        own.forEach(function (d) { docs[d.id] = d.data(); });
+      }
+    }
+    var n = 0;
+    Object.keys(docs).forEach(function (k) {
+      var d = docs[k];
+      if (d && d.cid != null && d.owner === profile.id && d.del !== true) n++;
+    });
+    // Legacy fallback only when the new team store has no case documents.
+    if (n === 0) {
+      try {
+        var old = await F.getDoc(ref('userData/' + profile.id));
+        if (old.exists() && Number(old.data().caseCount) > 0) return Number(old.data().caseCount);
+      } catch (e) { /* no legacy read permission: show actual team count */ }
+    }
+    return n;
+  }
   async function fetchList() {
     var F = S.fb, q = role() === 'master' ? col('users') : F.query(col('users'), F.where('parentId', '==', S.prof.id));
     var s = await F.getDocs(q); S.list = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.id !== S.prof.id; });
     if (role() === 'master' && S.list.some(function (x) { return x.role === 'admin' && !x.groupCode && x.requestStatus !== 'pending' && x.requestStatus !== 'rejected'; })) { try { await syncGroups(); } catch (e) { } }
-    await Promise.all(S.list.map(async function (x) { try { var md = await F.getDoc(ref('userData/' + x.id)); x.caseCount = md.exists() ? (Number(md.data().caseCount) || 0) : 0; } catch (e) { x.caseCount = null; } }));
-    if (role() === 'master' || role() === 'admin') { try { var om = await F.getDoc(ref('userData/' + S.prof.id)); S.ownCaseCount = om.exists() ? (Number(om.data().caseCount) || 0) : 0; } catch (e) { S.ownCaseCount = null; } }
+    await Promise.all(S.list.map(async function (x) { try { x.caseCount = await readTeamCaseCount(x); } catch (e) { x.caseCount = null; } }));
+    if (role() === 'master' || role() === 'admin') { try { S.ownCaseCount = await readTeamCaseCount(S.prof); } catch (e) { S.ownCaseCount = null; } }
     S.listAt = Date.now(); draw();
   }
 
@@ -14192,7 +14224,9 @@ async function initFb() {
   function cfTick() {
     if (!S.prof || !S.fb || !S.db || (role() !== 'master' && role() !== 'admin')) return;
     if (CF.uid !== S.prof.id) { cfStop(); CF.uid = S.prof.id; S.unsub.push(cfStop); }
-    var tids = [S.prof.id];
+    var tids = role() === 'master'
+      ? [S.prof.id].concat((S.list || []).filter(function (x) { return x.role === 'admin'; }).map(function (x) { return x.id; }))
+      : [S.prof.id];
     /* टकराव सिर्फ़ अपने ग्रुप का — दूसरे Admin ग्रुप का टकराव Master को नहीं */
     tids.forEach(function (t) {
       if (CF.offs[t]) return; CF.offs[t] = function () { };
@@ -14685,8 +14719,23 @@ function tsApply(snap) {
     var pend = 0, sNew = 0, lNew = 0, same = 0;
     own.forEach(function (c) { var d = TS.docs[me + '__' + c.id]; if (!d) { pend++; return; } if (d.h === fnv(tsJs(c))) { same++; return; } if (tsAtMs(d) > tsLastAt(c)) sNew++; else lNew++; });
     var wr = '—', wr2 = '—';
-    if (TS.id) { try { await F.setDoc(ref('teams/' + TS.id + '/meta/syncping'), { ping: F.serverTimestamp() }, { merge: true }); wr = '✔ चल रहा है'; } catch (e) { wr = '❌ ' + (e.code || e.message); }
-      try { var d0 = TS.docs[mine[0]] || {}; await F.setDoc(ref('teams/' + TS.id + '/cases/' + mine[0]), { owner: me, byUid: me, ver: (d0.ver || 0) + 1, at: F.serverTimestamp() }, { merge: true }); wr2 = '✔ चल रहा है'; } catch (e) { wr2 = '❌ ' + (e.code || e.message); } }
+    if (TS.id) {
+      var diagCid = '__diag__' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      var diagRef = ref('teams/' + TS.id + '/cases/' + me + '__' + diagCid);
+      var diagMade = false;
+      try {
+        var diagJson = '{}';
+        await F.setDoc(diagRef, { owner: me, cid: diagCid, c: diagJson, h: fnv(diagJson),
+          by: S.prof.name || S.prof.email || '', byUid: me, byEmail: S.prof.email || '',
+          role: role(), ver: 1, del: false, sh: shareFlag(), at: F.serverTimestamp() });
+        diagMade = true; wr = '✔ केस create अनुमति मिली';
+      } catch (e) { wr = '❌ ' + (e.code || e.message); }
+      if (diagMade) {
+        try { await F.updateDoc(diagRef, { ver: 2, byUid: me, at: F.serverTimestamp() }); wr2 = '✔ केस update अनुमति मिली'; }
+        catch (e) { wr2 = '❌ ' + (e.code || e.message); }
+        try { await F.deleteDoc(diagRef); } catch (e) { wr2 += ' · टेस्ट केस हटाना असफल: ' + (e.code || e.message); }
+      }
+    }
     var rd = S.tsErr ? '❌ ' + S.tsErr : (TS.okAt ? '✔ चल रहा है' : '⏳ अभी जुड़ा नहीं');
     var dl = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding:6px 0"><span>' + a + '</span><b style="text-align:right;overflow-wrap:anywhere">' + b + '</b></div>'; }, dg = '';
     try { var au = S.auth && S.auth.currentUser; dg += dl('Firebase लॉगिन', au ? (au.uid === me ? '✔ UID मेल खाता है' : '❌ UID अलग है') : '❌ लॉगिन नहीं (सिर्फ़ ऑफ़लाइन कैश)'); } catch (e) { }
@@ -14700,7 +14749,7 @@ function tsApply(snap) {
     modalBox('ccSync', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔍 सिंक जाँच</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSync\').remove()">✕</button></div>' +
       line('खाता', esc(role() + ' · ' + (S.prof.name || S.prof.email))) + infoRows() + validRow + line('टीम', esc(TS.id || '—')) + line('सर्वर से पढ़ना', rd) + line('सर्वर पर लिखना (सादा टेस्ट)', wr) + line('सर्वर पर लिखना (असली सेव जैसा)', wr2) + line('असली सेव में सर्वर ने मना किया', (S.denyN || 0) + ' बार') + dg +
       line('इस फ़ोन में मेरे केस', own.length) + line('खाली केस (नाम नहीं)', blankOwnIds().length) + line('सर्वर पर मेरे केस', mine.length) + line('दोनों में एक जैसे', same) + line('फ़ोन नया — सर्वर पर भेजना बाकी', pend + lNew) + line('सर्वर नया — फ़ोन पुराना', sNew) +
-      '<div style="font-size:12px;color:#64748b;margin:8px 0;line-height:1.5"><b>लिखना ❌ (permission-denied) का मतलब:</b> सर्वर के Firestore Rules ने लिखने से मना किया। कारण: (1) Rules Firebase Console में Publish ही नहीं हुए, (2) पुराने Rules publish हैं जिनमें नए फ़ील्ड (ver, vl, sh) या conflicts वाला हिस्सा नहीं है, (3) खाता बंद/वैधता ख़त्म, (4) फ़ोन में लॉगिन किसी और UID से है। यदि "सादा टेस्ट" ❌ पर "असली सेव जैसा" ✔ है तो Rules ठीक हैं। दोनों ❌ हों तो Rules दोबारा Publish करें। "फ़ोन नया" की संख्या बनी रहे तो नीचे वाला पहला बटन दबाइए।</div>' +
+      '<div style="font-size:12px;color:#64748b;margin:8px 0;line-height:1.5"><b>लिखना ❌ (permission-denied) का मतलब:</b> सर्वर के Firestore Rules ने लिखने से मना किया। कारण: (1) Rules Firebase Console में Publish ही नहीं हुए, (2) पुराने Rules publish हैं जिनमें नए फ़ील्ड (ver, vl, sh) या conflicts वाला हिस्सा नहीं है, (3) खाता बंद/वैधता ख़त्म, (4) फ़ोन में लॉगिन किसी और UID से है। ये जाँच अस्थायी टेस्ट केस बनाकर उसी पर वास्तविक केस-जैसा version update करती है और फिर उसे हटाती है। "फ़ोन नया" की संख्या बनी रहे तो नीचे वाला पहला बटन दबाइए।</div>' +
       '<button style="width:100%;margin-top:6px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#137547;color:#fff" onclick="advCloud.syncPush()">⬆ फ़ोन का डेटा अभी सर्वर पर भेजो</button>' +
       '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#142b4a;color:#fff" onclick="advCloud.syncPull()">⬇ सर्वर का डेटा अभी फ़ोन में लो</button>' +
       '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#7f1d1d;color:#fff" onclick="advCloud.cleanBlank()">🧹 खाली केस हटाओ (फ़ोन से)</button>' + (role() === 'master' ? '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#0e7490;color:#fff" onclick="advCloud.pushRefresh()">📲 सभी यूज़र/एडमिन ऐप (APK) अपडेट करवाओ</button>' : '') + '<div style="text-align:right;margin-top:12px"><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSync\').remove()">✕</button></div>');
