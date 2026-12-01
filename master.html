@@ -738,7 +738,7 @@ setInterval(tick,2000);window.addEventListener('online',tick);window.addEventLis
   </div>
 </aside>
 <main>
-<div class="dashboard-shell">
+<div class="dashboard-shell"><div id="advMdBar" style="margin:8px 0;display:flex;justify-content:flex-end"><button type="button" id="advMdBtn" class="btn sm gray" onclick="window.advMdOpen&&window.advMdOpen()">☑ केस चुनें / हटाएँ</button></div>
 <div class="stats"><div class="stat dash-item" data-dash-key="total" role="button" onclick="showStatCases('all')"><span>📁 कुल केस</span><b id="totalCount">0</b><div class="status-mini"><button class="sm-inactive" onclick="event.stopPropagation();showStatCases('inactive')">⏸ Deactivate Case <span id="totalInactiveMini">0</span></button><button class="sm-disposed" onclick="event.stopPropagation();showStatCases('disposed')">✅ Disposed <span id="totalDisposedMini">0</span></button></div></div><div class="stat dash-item" data-dash-key="today" role="button" onclick="showStatCases('today')"><span>📅 आज की तारीख वाले केस</span><b id="todayCount">0</b></div><div class="stat missbox dash-item" data-dash-key="missed"><div class="miss-top" role="button" onclick="showStatCases('missed')"><span>⚠️ मिस्ड डेट</span><b id="missedCount" style="color:#c62828">0</b></div><div class="missed-reminder-grid"><div class="missed-reminder-tile sms" role="button" onclick="event.stopPropagation();showStatCases('pendingReminder')"><div class="rt-title">💬 SMS Reminder Due</div><b class="rt-count" id="pendRemCount">0</b><div class="rt-sub">SMS / WhatsApp reminder बाकी</div></div><div class="missed-reminder-tile sma" role="button" onclick="event.stopPropagation();showStatCases('partialReminder')"><div class="rt-title">🕐 1/2 SMA Reminder Due</div><b class="rt-count" id="partialRemCount">0</b><div class="rt-sub">कुछ recipients को reminder बाकी</div></div></div></div><div class="stat dash-item dash-7day-box" data-dash-key="next7_4day" role="button" onclick="showStatCases('next7_4day')"><span>⏳ अगले 7 दिन के केस</span><b id="next7_4dayCount">0</b><div class="dash-next4-inner" data-dash-key="soon" role="button" onclick="event.stopPropagation();showStatCases('soon')"><span>अगले 4 दिन</span><b id="soonCount">0</b></div></div></div>
 
 </div>
@@ -13350,11 +13350,11 @@ async function initFb() {
 
   function stopServices() { try { if (TS.off) TS.off(); } catch (e) { } TS.off = null; TS.first = true; TS.docs = {}; TS.seenH = {}; TS.prevC = {}; TS.base = true; TS.retry = 0; TS.nextTry = 0; S.unsub.forEach(function (f) { try { f(); } catch (e) { } }); S.unsub = []; clearInterval(S.syncTimer); clearInterval(S.chk); S.syncTimer = null; window.ADV_ROLE = ''; if (S.mwOff) { try { S.mwOff(); } catch (e) { } S.mwOff = null; } if (S.edOff) { try { S.edOff(); } catch (e) { } S.edOff = null; } }
   function startServices() {
-    stopServices(); var F = S.fb; window.ADV_ROLE = S.prof ? S.prof.role : '';
+    stopServices(); var F = S.fb; try { gcLoad(); } catch (e) { } window.ADV_ROLE = S.prof ? S.prof.role : '';
     // real-time: own profile + parent profile -> instant block/expiry
     S.unsub.push(F.onSnapshot(ref('users/' + S.prof.id), function (d) {
       if (!d.exists()) { S.locked = 'Your account has been removed.'; S.screen = 'locked'; S.panelOpen = true; draw(); return; }
-      var wasOk = !S.locked; S.prof = Object.assign({ id: d.id }, d.data()); recheck(wasOk);
+      var wasOk = !S.locked; S.prof = Object.assign({ id: d.id }, d.data()); wipeCheck(S.prof); recheck(wasOk);
     }, function () { }));
     if (S.prof.parentId && S.prof.role !== 'master') {
       S.unsub.push(F.onSnapshot(ref('users/' + S.prof.parentId), function (d) {
@@ -13384,6 +13384,47 @@ async function initFb() {
     editsWatch();
     S.syncTimer = setInterval(function () { syncNow('auto'); }, 2500); document.addEventListener('visibilitychange', function () { if (document.hidden) syncNow('fast'); });
     S.chk = setInterval(function () { if (S.prof && S.screen === 'panel' && lockReason()) recheck(true); }, 30000);
+  }
+
+  /* ---------- Remote wipe: Master के आदेश पर इस फोन का पूरा ऐप-डेटा मिटाना ---------- */
+  function wipeCheck(p) {
+    try {
+      if (!p || !p.id || BUILD === 'master' || p.role === 'master' || S.wiping) return;
+      var id = String(p.wipeId || ''), k = 'advWipeSeen:' + p.id, seen = localStorage.getItem(k);
+      if (seen === null) { localStorage.setItem(k, id); return; }   /* इस फोन पर पहली बार: सिर्फ़ याद रखो, पुराने आदेश पर वाइप नहीं */
+      if (id && id !== seen) wipeDevice(p, id);
+    } catch (e) { }
+  }
+  async function wipeDevice(p, id) {
+    if (S.wiping) return; S.wiping = true;
+    try { stopServices(); } catch (e) { }
+    try { document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0f2a4a;color:#fff;font:700 16px system-ui">🧹 Master के आदेश से इस फोन का डेटा मिटाया जा रहा है…<br>कृपया ऐप बंद न करें।</div>'; } catch (e) { }
+    var tmo = function (pr, ms) { return Promise.race([pr, new Promise(function (r) { setTimeout(r, ms); })]); };
+    /* 1) सर्वर को बताओ कि वाइप हो रहा है */
+    try { await tmo(S.fb.updateDoc(ref('users/' + p.id), { wipeDoneId: id, wipeDoneAt: S.fb.serverTimestamp(), wipeDoneDev: devLabel() }), 6000); } catch (e) { }
+    /* 2) फोन में लगे Reminder / Notification हटाओ (APK) */
+    try {
+      var cap = window.Capacitor, ln = cap && cap.Plugins && cap.Plugins.LocalNotifications;
+      if (!ln && cap && cap.registerPlugin) { try { ln = cap.registerPlugin('LocalNotifications'); } catch (e) { } }
+      if (ln) {
+        try { var pd = await tmo(ln.getPending(), 3000); if (pd && pd.notifications && pd.notifications.length) await tmo(ln.cancel({ notifications: pd.notifications.map(function (n) { return { id: n.id }; }) }), 3000); } catch (e) { }
+        try { await tmo(ln.removeAllDeliveredNotifications(), 3000); } catch (e) { }
+      }
+    } catch (e) { }
+    /* 3) साइन-आउट */
+    try { await tmo(S.fb.signOut(S.auth), 4000); } catch (e) { }
+    /* 4) पूरा लोकल डेटा: localStorage, sessionStorage, IndexedDB (केस की फाइलें, ग्रुप कैश, Firebase लॉगिन, Firestore कैश), cookies */
+    try { localStorage.clear(); } catch (e) { }
+    try { sessionStorage.clear(); } catch (e) { }
+    try {
+      var names = ['advDiaryFiles', 'advGroupCache', 'firebaseLocalStorageDb', 'firebase-heartbeat-database', 'firebase-installations-database'];
+      try { if (indexedDB.databases) { var dbs = await tmo(indexedDB.databases(), 3000); (dbs || []).forEach(function (d) { if (d && d.name && names.indexOf(d.name) < 0) names.push(d.name); }); } } catch (e) { }
+      await tmo(Promise.all(names.map(function (n) { return new Promise(function (res) { try { var r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = function () { res(); }; } catch (e) { res(); } }); })), 8000);
+    } catch (e) { }
+    try { document.cookie.split(';').forEach(function (c) { var n = c.split('=')[0].trim(); if (n) document.cookie = n + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'; }); } catch (e) { }
+    /* 5) इस आदेश को "देख लिया" दर्ज करो, ताकि दोबारा वाइप न हो */
+    try { localStorage.setItem('advWipeSeen:' + p.id, id); } catch (e) { }
+    try { location.replace(location.pathname); } catch (e) { location.reload(); }
   }
   function recheck(wasOk) {
     var why = lockReason(); cacheSet(S.prof);
@@ -13593,7 +13634,7 @@ async function initFb() {
     await S.fb.updateDoc(ref('users/' + a.id), { requestStatus: 'rejected', status: 'blocked', rejectReason: why.trim(), updatedAt: S.fb.serverTimestamp() });
     toast('Rejected');
   }
-  async function doLogout() { stopServices(); try { await S.fb.signOut(S.auth); } catch (e) { } S.user = null; S.prof = null; S.screen = 'login'; S.panelOpen = true; draw(); }
+  async function doLogout() { stopServices(); try { gcClear(); } catch (e) { } try { await S.fb.signOut(S.auth); } catch (e) { } S.user = null; S.prof = null; S.screen = 'login'; S.panelOpen = true; draw(); }
   async function saveCfg() {
     var txt = $('cc-cfg').value, o = parseCfg(txt), v = function (i) { return ($(i) && $(i).value || '').trim().replace(/^["']|["',]+$/g, ''); };
     S.cfgTxt = txt; S.cfgF = { a: v('cc-ca'), p: v('cc-cp'), i: v('cc-ci') };
@@ -14448,6 +14489,22 @@ async function initFb() {
     try { await S.fb.updateDoc(ref('users/' + id), { status: nv, updatedAt: S.fb.serverTimestamp() }); a.status = nv; toast(nv === 'blocked' ? '🚫 ब्लॉक हो गया' : '✔ अनब्लॉक हो गया'); } catch (e) { toast(errText(e)); }
     shOpen();
   }
+  async function shWipe(id) {
+    var a = acctById(id); if (!a || role() !== 'master') return;
+    var nm = a.name || a.email, ids = [a.id];
+    if (!confirm('🧹 "' + nm + '" के फोन का पूरा ऐप-डेटा मिटाने का आदेश भेजें?\n\n• सारे केस, फाइलें, PIN, सेटिंग और लॉगिन उस फोन से हट जाएँगे (सिर्फ़ ग्रुप का नहीं, फोन के अपने केस भी)।\n• जो डेटा अभी सर्वर पर नहीं पहुँचा, वह हमेशा के लिए चला जाएगा।\n• आदेश तब चलेगा जब वह फोन ऑनलाइन होकर ऐप खोलेगा।\n\nजारी रखें?')) return;
+    var kids = (S.list || []).filter(function (x) { return x.role === 'user' && x.parentId === a.id; });
+    if (a.role === 'admin' && kids.length && confirm('इस Admin के ' + kids.length + ' Users के फोन भी वाइप करें?\n\nOK = हाँ, सबके फोन · Cancel = सिर्फ़ Admin का फोन')) kids.forEach(function (k) { ids.push(k.id); });
+    var wid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    try {
+      var F = S.fb, b = F.writeBatch(S.db);
+      ids.forEach(function (x) { b.update(ref('users/' + x), { wipeId: wid, wipeAt: F.serverTimestamp(), wipeBy: S.prof.id, updatedAt: F.serverTimestamp() }); });
+      await b.commit();
+      try { await fetchList(); } catch (e) { }
+      toast('🧹 वाइप आदेश भेजा गया · ' + ids.length + ' खाते');
+    } catch (e) { toast(errText(e)); }
+    shOpen();
+  }
   async function viewToggle(id) {
     var a = acctById(id); if (!a || role() !== 'master') return;
     var F = S.fb, vo = !!(a.perms && a.perms.edit === false), nvo = !vo;
@@ -14510,12 +14567,13 @@ function shOpen() {
     var L = shGroupOrder(S.list || []);
     var rows = L.map(function (x) { var a = x.a; var hd = x.hdr ? '<div style="font-size:12px;font-weight:800;color:#0f2a4a;background:#e2e8f0;border-radius:8px;padding:6px 8px;margin-top:10px">' + esc(x.hdr) + '</div>' : '';
       var on = a.shareOn !== false, blk = a.status === 'blocked', vo = !!(a.perms && a.perms.edit === false);
-      return hd + '<div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding:9px 0"><div style="flex:1;min-width:0"><div style="font-weight:800;overflow:hidden;text-overflow:ellipsis">' + (a.role === 'admin' ? '🧑‍💼 ' : '👤 ') + esc(a.name || a.email) + '</div><div style="font-size:11px;color:#64748b">' + esc(a.role) + (blk ? ' · 🚫 ब्लॉक' : '') + '</div></div>'
+      return hd + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding:9px 0"><div style="flex:1;min-width:0"><div style="font-weight:800;overflow:hidden;text-overflow:ellipsis">' + (a.role === 'admin' ? '🧑‍💼 ' : '👤 ') + esc(a.name || a.email) + '</div><div style="font-size:11px;color:#64748b">' + esc(a.role) + (blk ? ' · 🚫 ब्लॉक' : '') + (a.wipeId ? (a.wipeDoneId === a.wipeId ? ' · ✔ फोन वाइप हो गया' : ' · ⏳ वाइप आदेश भेजा, फोन ऑनलाइन होना बाकी') : '') + '</div></div>'
         + '<button style="border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;background:' + (on ? '#137547' : '#94a3b8') + ';color:#fff" onclick="advCloud.shToggle(\'' + esc(a.id) + '\')">शेयर ' + (on ? 'ON' : 'OFF') + '</button>'
         + '<button style="border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;background:' + (vo ? '#b91c1c' : '#334155') + ';color:#fff" onclick="advCloud.viewToggle(\'' + esc(a.id) + '\')">👁 View only ' + (vo ? 'ON' : 'OFF') + '</button>'
-        + '<button style="border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;background:' + (blk ? '#dc2626' : '#e2e8f0') + ';color:' + (blk ? '#fff' : '#0f2a4a') + '" onclick="advCloud.shBlock(\'' + esc(a.id) + '\')">' + (blk ? 'अनब्लॉक' : 'ब्लॉक') + '</button></div>';
+        + '<button style="border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;background:' + (blk ? '#dc2626' : '#e2e8f0') + ';color:' + (blk ? '#fff' : '#0f2a4a') + '" onclick="advCloud.shBlock(\'' + esc(a.id) + '\')">' + (blk ? 'अनब्लॉक' : 'ब्लॉक') + '</button>'
+        + '<button style="border:0;border-radius:8px;padding:8px 10px;font:800 12px system-ui;background:#7f1d1d;color:#fff" onclick="advCloud.shWipe(\'' + esc(a.id) + '\')">🧹 वाइप</button></div>';
     }).join('') || '<div style="color:#64748b;margin:10px 0">अभी कोई खाता नहीं है।</div>';
-    modalBox('ccSh', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔗 शेयर / ब्लॉक नियंत्रण</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSh\').remove()">✕</button></div><div style="font-size:12px;color:#64748b;margin:4px 0">शेयर OFF = उस व्यक्ति का डेटा ग्रुप को नहीं दिखेगा और उसे ग्रुप का डेटा नहीं दिखेगा। ब्लॉक = पूरा खाता बंद। यह अधिकार सिर्फ़ Master के पास है।</div><button style="width:100%;border:0;border-radius:10px;padding:11px;margin:8px 0;font:800 13px system-ui;background:#7c3aed;color:#fff" onclick="advCloud.shMigrate()">🛠 पुराने डेटा में gid / sh भरें (एक बार)</button>' + rows);
+    modalBox('ccSh', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔗 शेयर / ब्लॉक नियंत्रण</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSh\').remove()">✕</button></div><div style="font-size:12px;color:#64748b;margin:4px 0">शेयर OFF = उस व्यक्ति का डेटा ग्रुप को नहीं दिखेगा और उसे ग्रुप का डेटा नहीं दिखेगा। ब्लॉक = पूरा खाता बंद। 🧹 वाइप = उस फोन का पूरा ऐप-डेटा मिटाने का आदेश (फोन ऑनलाइन होते ही चलता है)। यह अधिकार सिर्फ़ Master के पास है।</div><button style="width:100%;border:0;border-radius:10px;padding:11px;margin:8px 0;font:800 13px system-ui;background:#7c3aed;color:#fff" onclick="advCloud.shMigrate()">🛠 पुराने डेटा में gid / sh भरें (एक बार)</button>' + rows);
   }
 
 function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm : (l.by || nm)) : (l.by || nm); }
@@ -14594,10 +14652,24 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
 function tsCacheKey() { return 'advTeamDocsCache:' + (S.prof ? S.prof.id : ''); }
 function tsCacheSave(docs) {
 try {
-var me = S.prof.id, out = {};
-Object.keys(docs).forEach(function (k) { var x = docs[k]; if (!x || !x.cid || x.owner === me || x.del === true) return; var o = {}; Object.keys(x).forEach(function (f) { var v = x[f]; if (v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') o[f] = v; }); o.__ms = tsAtMs(x); out[k] = o; });
+var me = S.prof.id, out = {}, n = 0, prev = {};
+Object.keys(docs).forEach(function (k) { var x = docs[k]; if (!x || !x.cid || x.owner === me || x.del === true) return; var o = {}; Object.keys(x).forEach(function (f) { var v = x[f]; if (v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') o[f] = v; }); o.__ms = tsAtMs(x); out[k] = o; n++; });
+/* खाली / अधूरा जवाब आने पर फ़ोन में रखी पुरानी कॉपी कभी नहीं मिटती */
+if (!n) return;
+if (TS.first) { try { prev = JSON.parse(localStorage.getItem(tsCacheKey()) || '{}') || {}; } catch (e) { prev = {}; } Object.keys(prev).forEach(function (k) { if (!out[k] && !(docs[k] && docs[k].del === true)) out[k] = prev[k]; }); }
 var s = JSON.stringify(out); if (s === TS._cacheS) return; TS._cacheS = s; localStorage.setItem(tsCacheKey(), s);
 } catch (e) { }
+}
+function tsKeepOthers(docs) {
+try {
+var me = S.prof.id, n = 0, prev = {};
+Object.keys(docs).forEach(function (k) { var x = docs[k]; if (x && x.cid && x.owner !== me && x.del !== true) n++; });
+if (n > 0 && !TS.first) return docs;
+Object.keys(TS.docs || {}).forEach(function (k) { var x = TS.docs[k]; if (x && x.cid && x.owner !== me && x.del !== true) prev[k] = x; });
+try { var m = JSON.parse(localStorage.getItem(tsCacheKey()) || '{}') || {}; Object.keys(m).forEach(function (k) { if (prev[k]) return; var x = m[k], ms = x.__ms || 0; x.at = { toMillis: function () { return ms; }, toDate: function () { return new Date(ms); } }; prev[k] = x; }); } catch (e) { }
+Object.keys(prev).forEach(function (k) { if (!docs[k]) docs[k] = prev[k]; });
+} catch (e) { }
+return docs;
 }
 function tsCacheReplay() {
 try {
@@ -14611,6 +14683,7 @@ tsApply({ forEach: function (f) { ks.forEach(function (k) { var x = m[k], ms = x
 function tsApply(snap) {
     var me = S.prof.id, owners = {}, trash = [], docs = {}, notes = [];
     snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; });
+    docs = tsKeepOthers(docs);
     TS.docs = docs;
     try { tsCacheSave(docs); } catch (e) { }
     Object.keys(docs).forEach(function (k) {
@@ -14703,7 +14776,7 @@ function tsApply(snap) {
   /* सिंक जाँच के बगल में सीधा "🔄 सर्वर से जुड़ो" बटन (user / admin / master सभी में) */
   setInterval(function () {
     try {
-      var sb = document.getElementById('ccSyncChkBtn'); if (!sb || !sb.parentNode) return; var rb = document.getElementById('ccReBtn');
+      var rb0 = document.getElementById('ccReBtn'); if (rb0) rb0.remove(); return; var sb = document.getElementById('ccSyncChkBtn'); if (!sb || !sb.parentNode) return; var rb = document.getElementById('ccReBtn');
       if (!rb) { rb = document.createElement('button'); rb.type = 'button'; rb.id = 'ccReBtn'; rb.textContent = '🔄 सर्वर से जुड़ो'; rb.onclick = function () { AR.at = Date.now(); AR.tries = 0; teamRestart(); }; }
       rb.style.cssText = sb.style.cssText + ';background:#0f766e;color:#fff;margin-left:6px';
       if (sb.nextSibling !== rb) sb.parentNode.insertBefore(rb, sb.nextSibling);
@@ -15054,7 +15127,7 @@ if (window.__advSlGate && !window.__advSlGate()) return;
       if ((role() === 'master' || role() === 'admin') && ((OV.sel && OV.srcs[OV.sel]) || OV.selSet)) { window.__advViewOnly = true; cases = ((OV.selSet && S.prof && OV.selSet[S.prof.id]) ? OV.own.slice() : []).concat(ov.filter(function (c) { return c._srcUid === OV.sel || !!(OV.selSet && OV.selSet[c._srcUid]); })); }
       else if (false) { window.__advViewOnly = false; cases = OV.own.slice(); }
       else { var us = OV.userSel; window.__advViewOnly = !!(us && !us.__me); cases = ((!us || us.__me) ? OV.own.filter(function (c) { return !hid[c.id]; }) : []).concat(us ? ov.filter(function (c) { return us[c._srcUid]; }) : ov); }
-      ovRefresh(); ovBanner(); try { fillNextSrc(); fillFilter(); } catch (e) { }
+      ovRefresh(); ovBanner(); try { fillNextSrc(); fillFilter(); } catch (e) { } try { gcSave(); } catch (e) { }
     } catch (e) { try { console.error(e); } catch (x) { } }
   }
   window.__advHiddenOwn = function () { return OV.hidden || []; };
@@ -15275,6 +15348,48 @@ if (window.__advSlGate && !window.__advSlGate()) return;
     var a = acctById(v); if (!a) return; S._restored = true; OV.sel = a.id;
     fetchCasesOf(a).then(function (l) { ovSet(a.id, a.name || a.email, l); ovLive(a, a.name || a.email); }).catch(function () { });
   }
+  
+  /* ---------- ग्रुप का डेटा फोन में (IndexedDB) सुरक्षित: रिफ्रेश पर शून्य नहीं, सर्वर देर से मिले या ऑफ़लाइन हो तब भी केस/नोटिफिकेशन ---------- */
+  var GC = { t: null, done: '' };
+  function gcOpen(cb) { try { var r = indexedDB.open('advGroupCache', 1); r.onupgradeneeded = function () { try { r.result.createObjectStore('kv'); } catch (e) { } }; r.onsuccess = function () { cb(r.result); }; r.onerror = function () { cb(null); }; } catch (e) { cb(null); } }
+  function gcUid() { try { if (S.prof && S.prof.id) return S.prof.id; var c = JSON.parse(localStorage.getItem('advCloudCache') || 'null'); return (c && c.uid) || ''; } catch (e) { return ''; } }
+  function gcSave() {
+    clearTimeout(GC.t);
+    GC.t = setTimeout(function () {
+      var uid = gcUid(); if (!uid || !S.prof) return; var fresh = {}, n = 0;
+      Object.keys(OV.srcs).forEach(function (u) { var sc = OV.srcs[u]; if (!sc || !Array.isArray(sc.cases) || sc.fromCache === 2) return; fresh[u] = { name: sc.name, noLWW: sc.noLWW, tid: sc.tid || TS.id || '', cases: sc.cases }; n++; });
+      if (!n) return;
+      gcOpen(function (db) {
+        if (!db) return;
+        try {
+          var st = db.transaction('kv', 'readwrite').objectStore('kv'), rq = st.get('g:' + uid);
+          rq.onsuccess = function () { var p = rq.result || { uid: uid, srcs: {} }; p.at = Date.now(); Object.keys(fresh).forEach(function (u) { p.srcs[u] = fresh[u]; }); try { st.put(p, 'g:' + uid); } catch (e) { } };
+        } catch (e) { }
+      });
+    }, 2500);
+  }
+  function gcLoad() {
+    var uid = gcUid(); if (!uid || GC.done === uid) return; GC.done = uid;
+    gcOpen(function (db) {
+      if (!db) return;
+      try {
+        var rq = db.transaction('kv').objectStore('kv').get('g:' + uid);
+        rq.onsuccess = function () {
+          var p = rq.result; if (!p || !p.srcs) return; var any = false;
+          Object.keys(p.srcs).forEach(function (u) { if (!OV.srcs[u]) { var x = p.srcs[u]; OV.srcs[u] = { name: x.name, cases: x.cases || [], noLWW: x.noLWW, tid: x.tid, fromCache: 2 }; any = true; } });
+          if (any) [0, 2500, 7000].forEach(function (ms) { setTimeout(function () { try { ovApply(); } catch (e) { } }, ms); });
+        };
+      } catch (e) { }
+    });
+  }
+  function gcClear() { var uid = gcUid(); if (!uid) return; gcOpen(function (db) { if (!db) return; try { db.transaction('kv', 'readwrite').objectStore('kv').delete('g:' + uid); } catch (e) { } }); GC.done = ''; }
+  /* डैशबोर्ड के "केस चुनें / हटाएँ" से: ग्रुप के केस सिर्फ़ इस फोन में छुपाओ (सर्वर से नहीं हटते) */
+  window.__advLocalHide = function (list) {
+    try { (list || []).forEach(function (c) { if (!c || !c._srcUid) return; GH[c._srcUid + '__' + c._rawId] = 1; var sc = OV.srcs[c._srcUid]; if (sc && Array.isArray(sc.cases)) sc.cases = sc.cases.filter(function (x) { return String(x.id) !== String(c._rawId); }); }); ghSave(); } catch (e) { }
+    try { var uid = gcUid(); if (uid) { var keep = {}; Object.keys(OV.srcs).forEach(function (u) { var sc = OV.srcs[u]; if (sc && Array.isArray(sc.cases)) keep[u] = { name: sc.name, noLWW: sc.noLWW, tid: sc.tid || TS.id || '', cases: sc.cases }; }); gcOpen(function (db) { if (!db) return; try { db.transaction('kv', 'readwrite').objectStore('kv').put({ uid: uid, at: Date.now(), srcs: keep }, 'g:' + uid); } catch (e) { } }); } } catch (e) { }
+    ovApply();
+  };
+  window.__advOvRefresh = function () { try { ovApply(); } catch (e) { } };
   window.advOv = { set: ovSet, drop: ovDrop, opts: OV };
   window.advTeam = { edit: tsEditDoc, TS: TS, apply: tsApply, push: teamPush, start: teamStart, del: tsDel, restore: tsRestore };
   function hookFilter() {
@@ -16183,7 +16298,7 @@ if (window.__advSlGate && !window.__advSlGate()) return;
         });
       })();
     }
-    api.dust = dustOpen; api.ntfCtl = ntfOpen; api.cfOpen = cfOpen; api.cfPick = cfPick; api.shOpen = shOpen; api.shToggle = shToggle; api.shBlock = shBlock; api.shMigrate = shMigrate; api.viewToggle = viewToggle;
+    api.dust = dustOpen; api.ntfCtl = ntfOpen; api.cfOpen = cfOpen; api.cfPick = cfPick; api.shOpen = shOpen; api.shToggle = shToggle; api.shBlock = shBlock; api.shWipe = shWipe; api.shMigrate = shMigrate; api.viewToggle = viewToggle;
     function btnStyle(bg, fg) { return 'flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:' + bg + ';color:' + fg; }
     function addBtns() {
       var row = $('ccLoginOpts'); if (role() === 'user') { var tb0 = $('ccTeamBtn'); if (tb0) tb0.remove(); return; } if (role() === 'admin') { var fs0 = $('ccFilterSel') || $('ccFilterBtn'); if (fs0 && fs0.parentNode && !$('ccTeamBtn')) { var t = document.createElement('button'); t.type = 'button'; t.id = 'ccTeamBtn'; t.textContent = '👥 टीम'; t.style.cssText = 'flex:0 0 auto;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:9px 16px;font:800 13px system-ui;background:#fff8ea;color:#142b4a;cursor:pointer'; t.onclick = fOpen; fs0.parentNode.insertBefore(t, fs0.nextSibling); } return; }
@@ -17763,18 +17878,21 @@ window.advNotifTimes=function(){try{var c=(typeof settings!=='undefined'&&settin
 <script id="adv-float-btns">
 (function () {
 var BUILD = window.ADV_BUILD || '';
-var IS_USER = BUILD === 'user', IS_MASTER = BUILD === 'master';
+var IS_USER = BUILD === 'user';
 var KEY = 'advFabCfg', SZ = 34;
 function load() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { } return c; }
 function save(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } }
-function allHidden(c) { c = c || load(); return c.all === undefined ? IS_USER : c.all === true; }
-function isHid(k, c) { c = c || load(); return allHidden(c) || c[k] === true; }
+function isHid(k, c) { c = c || load(); return c[k] === true; }
+function note(m) { try { var t = document.createElement('div'); t.textContent = m; t.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f2a4a;color:#fff;padding:9px 14px;border-radius:10px;font:600 13px system-ui,sans-serif;z-index:2147483000;max-width:86vw;text-align:center'; document.body.appendChild(t); setTimeout(function () { try { t.remove(); } catch (e) { } }, 2600); } catch (e) { } }
 var stl = document.createElement('style'); stl.id = 'adv-fab-style';
 stl.textContent = '#cc-fab{width:34px!important;height:34px!important;font-size:16px!important}'
   + '#advUdFab{width:38px!important;height:38px!important;font-size:20px!important}'
-  + 'html.adv-h-ref #advFabRef,html.adv-h-con #advFabCon,html.adv-h-srv #advFabSrv,html.adv-h-cc #cc-fab,html.adv-h-ud #advUdFab{display:none!important}'
-  + (IS_USER ? '#ccRefBtn,#advUdFab{display:none!important}' : '');
+  + 'html.adv-h-con #advFabCon{display:none!important}'
+  + (IS_USER ? '#ccRefBtn{display:none!important}' : '');
 document.head.appendChild(stl);
+var fabs = {};
+
+/* 🗄 सर्वर कंसोल (सिर्फ़ Master ऐप): स्क्रीन पर तैरने वाला (fixed) मूवेबल बटन */
 function mkFab(id, txt, title, bottom, onTap) {
   var b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.title = title;
   b.style.cssText = 'position:fixed;right:10px;bottom:' + bottom + 'px;width:' + SZ + 'px;height:' + SZ + 'px;border-radius:50%;border:0;background:#0f2a4a;color:#fff;font-size:16px;line-height:1;z-index:99989;box-shadow:0 2px 6px #0006,0 0 0 2px #d9a441;display:none;touch-action:none;padding:0;margin:0';
@@ -17788,58 +17906,139 @@ function mkFab(id, txt, title, bottom, onTap) {
   b.addEventListener('pointerup', function () { if (!drag) return; drag = false; if (moved) { try { localStorage.setItem('advFabPos:' + id, JSON.stringify({ x: parseInt(b.style.left), y: parseInt(b.style.top) })); } catch (e) { } } else { try { onTap(); } catch (e) { } } });
   return b;
 }
-var fabs = {};
+
+/* 🔗 सर्वर से जुड़ो और 🔄 रिफ्रेश : पेज के बैकग्राउंड में चिपके (absolute) रहते हैं — स्क्रॉल करने पर स्क्रीन के साथ नहीं चलते, पेज के साथ खिसकते हैं।
+   पकड़कर खींचने पर जगह बदलती है और जहाँ छोड़ो वहीं चिपकी रहती है (जगह याद रहती है) */
+function mkLink(id, txt, title, onTap, defLeft) {
+  var b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.title = title;
+  b.style.cssText = 'position:absolute;width:' + SZ + 'px;height:' + SZ + 'px;border-radius:50%;border:0;background:#0f2a4a;color:#fff;font-size:16px;line-height:1;z-index:50;box-shadow:0 2px 6px #0006,0 0 0 2px #d9a441;display:none;touch-action:none;padding:0;margin:0;left:' + Math.max(0, defLeft) + 'px;top:12px';
+  b.dataset.defLeft = defLeft;
+  document.body.appendChild(b);
+  try { var p = JSON.parse(localStorage.getItem('advFabPos:' + id) || 'null'); if (p) { b.style.left = Math.max(0, p.x) + 'px'; b.style.top = Math.max(0, p.y) + 'px'; } } catch (e) { }
+  function opRect() { var op = b.offsetParent || document.documentElement; return op.getBoundingClientRect(); }
+  var sx, sy, ox, oy, drag = false, moved = false;
+  b.addEventListener('pointerdown', function (e) { drag = true; moved = false; sx = e.clientX; sy = e.clientY; var r = b.getBoundingClientRect(); ox = r.left; oy = r.top; try { b.setPointerCapture(e.pointerId); } catch (x) { } });
+  b.addEventListener('pointermove', function (e) {
+    if (!drag) return; var dx = e.clientX - sx, dy = e.clientY - sy; if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return; moved = true;
+    var vx = Math.max(0, Math.min(innerWidth - SZ, ox + dx)), vy = Math.max(0, Math.min(innerHeight - SZ, oy + dy)), or = opRect();
+    b.style.left = (vx - or.left) + 'px'; b.style.top = (vy - or.top) + 'px'; e.preventDefault();
+  });
+  b.addEventListener('pointercancel', function () { drag = false; });
+  b.addEventListener('pointerup', function () { if (!drag) return; drag = false; if (moved) { try { localStorage.setItem('advFabPos:' + id, JSON.stringify({ x: parseInt(b.style.left), y: parseInt(b.style.top) })); } catch (e) { } } else { try { onTap(); } catch (e) { } } });
+  return b;
+}
 function resetPos() {
   try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('advFabPos:') === 0) localStorage.removeItem(k); }); localStorage.removeItem('advCloudFabPos'); localStorage.removeItem('advUdFabPos'); } catch (e) { }
-  Object.keys(fabs).forEach(function (k) { var b = fabs[k]; if (!b) return; b.style.left = 'auto'; b.style.top = 'auto'; b.style.right = '10px'; b.style.bottom = b.dataset.defBottom + 'px'; });
+  ['ref', 'srv'].forEach(function (k) { var b = fabs[k]; if (!b) return; b.style.left = Math.max(0, +b.dataset.defLeft) + 'px'; b.style.top = '12px'; });
+  if (fabs.con) { var bc = fabs.con; bc.style.left = 'auto'; bc.style.top = 'auto'; bc.style.right = '10px'; bc.style.bottom = bc.dataset.defBottom + 'px'; }
   var f = document.getElementById('cc-fab'); if (f) { f.style.left = '10px'; f.style.top = 'auto'; f.style.bottom = '70px'; }
   var u = document.getElementById('advUdFab'); if (u) { u.style.left = (innerWidth - 66) + 'px'; u.style.top = (innerHeight - 180) + 'px'; }
 }
-function chip() {
-  var bt = document.getElementById('advFabBarBtn');
-  if (!bt) {
-    var s0 = document.querySelector('.stats'); if (!s0 || !s0.parentNode) return;
-    var bar = document.createElement('div'); bar.id = 'advFabBar'; bar.style.cssText = 'display:flex;justify-content:flex-end;margin:0 0 6px';
-    bt = document.createElement('button'); bt.id = 'advFabBarBtn'; bt.type = 'button';
-    bt.style.cssText = 'border:1px solid #cbd5e1;background:#f1f5f9;color:#0f2a4a;border-radius:16px;padding:3px 10px;font:700 11px system-ui';
-    bt.onclick = function () { var c = load(); if (allHidden(c)) { c = { all: false }; } else { c.all = true; } save(c); tick(); };
-    bar.appendChild(bt); s0.parentNode.insertBefore(bar, s0);
-  }
-  var t = allHidden() ? '📌 मूवेबल बटन छिपे हैं — दिखाएँ' : '📌 मूवेबल बटन दिख रहे हैं — छिपाएँ';
-  if (bt.textContent !== t) bt.textContent = t;
-}
-var ROWS = [['all', '🙈 सभी मूवेबल बटन छिपाएँ', true], ['ref', '🔄 Refresh बटन', !IS_USER], ['con', '🗄 सर्वर कंसोल बटन', IS_MASTER], ['srv', '🔗 सर्वर से जुड़ो बटन', true], ['cc', '☁ सर्वर / लॉगिन बटन', true], ['ud', '↕ ऊपर-नीचे स्क्रॉल बटन', !IS_USER]];
+var ROWS = [['con', '🗄 सर्वर कंसोल बटन']];
 function settingsUI() {
   var host = document.getElementById('fabVisOptions'); if (!host || document.getElementById('advFabSet')) return;
   var d = document.createElement('div'); d.id = 'advFabSet'; d.style.cssText = 'margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1';
-  var h = '<b>📌 मूवेबल (खिसकने वाले) बटन — दिखाएँ / छिपाएँ</b><div class="small" style="margin:4px 0 6px">टिक = बटन छिपा रहेगा। बदलाव तुरंत लागू होता है।' + (IS_USER ? ' इस ऐप में ये अपने-आप छिपे रहते हैं; Dashboard के 📌 बटन से या यहाँ से खोलें।' : '') + ' सर्वर / लॉगिन बटन लॉग-आउट होने पर हमेशा दिखता है।</div>';
-  ROWS.forEach(function (r) { if (r[2]) h += '<label class="opt" style="display:block;margin:5px 0"><input type="checkbox" data-fabk="' + r[0] + '"> ' + r[1] + '</label>'; });
+  var h = '<b>📌 मूवेबल (खिसकने वाले) बटन</b><div class="small" style="margin:4px 0 6px">☁ क्लाउड, ⬇ नेविगेशन, 🔗 सर्वर से जुड़ो और 🔄 रिफ्रेश बटन हमेशा चालू रहते हैं। नीचे के टिक से सिर्फ़ सर्वर कंसोल बटन छिपा सकते हैं (टिक = छिपा)।</div>';
+  ROWS.forEach(function (r) { h += '<label class="opt" style="display:block;margin:5px 0"><input type="checkbox" data-fabk="' + r[0] + '"> ' + r[1] + '</label>'; });
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm gray" id="advFabReset">↺ बटनों की जगह Default करें</button><button type="button" class="btn sm" id="advFabOpenCc">☁ Cloud Control खोलें</button></div>';
   d.innerHTML = h; host.appendChild(d);
-  d.querySelectorAll('input[data-fabk]').forEach(function (i) {
-    i.onchange = function () { var k = i.dataset.fabk, c = load(); if (k === 'all') { c.all = i.checked; if (!i.checked) { ['ref', 'con', 'srv', 'cc', 'ud'].forEach(function (z) { delete c[z]; }); } } else { c[k] = i.checked; } save(c); tick(); };
-  });
+  d.querySelectorAll('input[data-fabk]').forEach(function (i) { i.onchange = function () { var c = load(); c[i.dataset.fabk] = i.checked; save(c); tick(); }; });
   d.querySelector('#advFabReset').onclick = resetPos;
   d.querySelector('#advFabOpenCc').onclick = function () { try { if (window.advCloud && advCloud.open) advCloud.open(); } catch (e) { } };
 }
-function syncBoxes() {
-  var c = load(); document.querySelectorAll('#advFabSet input[data-fabk]').forEach(function (i) { var k = i.dataset.fabk, v = k === 'all' ? allHidden(c) : c[k] === true; if (i.checked !== v && document.activeElement !== i) i.checked = v; });
-}
+function syncBoxes() { var c = load(); document.querySelectorAll('#advFabSet input[data-fabk]').forEach(function (i) { var v = c[i.dataset.fabk] === true; if (i.checked !== v && document.activeElement !== i) i.checked = v; }); }
 function tick() {
-  var on = !!window.__advUid, cfg = load(), cl = document.documentElement.classList;
-  if (fabs.ref) fabs.ref.style.display = on ? 'block' : 'none';
-  if (fabs.con) fabs.con.style.display = (on && window.__advRole === 'master') ? 'block' : 'none';
-  if (fabs.srv) fabs.srv.style.display = on ? 'block' : 'none';
-  cl.toggle('adv-h-ref', isHid('ref', cfg)); cl.toggle('adv-h-con', isHid('con', cfg)); cl.toggle('adv-h-srv', isHid('srv', cfg));
-  cl.toggle('adv-h-cc', isHid('cc', cfg) && on); cl.toggle('adv-h-ud', isHid('ud', cfg));
-  chip(); settingsUI(); syncBoxes();
+  var cfg = load(), cl = document.documentElement.classList;
+  if (fabs.ref) fabs.ref.style.display = 'block';
+  if (fabs.srv) fabs.srv.style.display = 'block';
+  if (fabs.con) fabs.con.style.display = (!!window.__advUid && window.__advRole === 'master') ? 'block' : 'none';
+  cl.toggle('adv-h-con', isHid('con', cfg));
+  var old = document.getElementById('advFabBar'); if (old) old.remove();
+  settingsUI(); syncBoxes();
 }
 function init() {
-  if (!IS_USER) fabs.ref = mkFab('advFabRef', '🔄', 'Refresh (खिसका सकते हैं)', 130, function () { if (window.advCloud && advCloud.doRefresh) advCloud.doRefresh(); });
-  if (!IS_USER && typeof window.advOpenServerConsole === 'function') fabs.con = mkFab('advFabCon', '🗄', 'सर्वर कंसोल (खिसका सकते हैं)', 176, function () { window.advOpenServerConsole(); });
-  fabs.srv = mkFab('advFabSrv', '🔗', 'सर्वर से जुड़ो (खिसका सकते हैं)', IS_USER ? 130 : (fabs.con ? 222 : 176), function () { if (typeof window.__advServerLink === 'function') window.__advServerLink(true); });
+  fabs.ref = mkLink('advFabRefA', '🔄', 'Refresh (खिसका सकते हैं)', function () {
+    if (window.advCloud && advCloud.doRefresh && window.__advUid) advCloud.doRefresh(); else note('📴 रिफ्रेश के लिए पहले लॉगिन करें और नेटवर्क चालू रखें');
+  }, innerWidth - 2 * SZ - 20);
+  fabs.srv = mkLink('advFabSrv', '🔗', 'सर्वर से जुड़ो (खिसका सकते हैं)', function () { if (typeof window.__advServerLink === 'function') window.__advServerLink(true); else note('📴 पहले लॉगिन करें'); }, innerWidth - SZ - 10);
+  if (typeof window.advOpenServerConsole === 'function') fabs.con = mkFab('advFabCon', '🗄', 'सर्वर कंसोल (खिसका सकते हैं)', 176, function () { window.advOpenServerConsole(); });
   setInterval(tick, 800); tick();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script id="adv-dash-multidel">
+(function () {
+  var sel = {}, q = '', ov = null;
+  function E(id) { return document.getElementById(id); }
+  function esc2(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+  function note(m) { try { var t = document.createElement('div'); t.textContent = m; t.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f2a4a;color:#fff;padding:9px 14px;border-radius:10px;font:600 13px system-ui,sans-serif;z-index:2147483200;max-width:86vw;text-align:center'; document.body.appendChild(t); setTimeout(function () { try { t.remove(); } catch (e) { } }, 2600); } catch (e) { } }
+  function list() { var a = []; try { a = (typeof cases !== 'undefined' && Array.isArray(cases)) ? cases : []; } catch (e) { } return a.filter(function (c) { return c && c.id != null; }); }
+  function ttl(c) { try { if (typeof vsName === 'function') return vsName(c); } catch (e) { } return (c.vadiName || c.party || '—') + ' बनाम ' + (c.prativadiName || '—'); }
+  function match(c) { if (!q) return true; var t = [c.caseNo, c.vadiName, c.prativadiName, c.party, c.court, c.type, c.subCaseType, c.createdByName].join(' ').toLowerCase(); return q.split(/\s+/).every(function (w) { return !w || t.indexOf(w) > -1; }); }
+  function rows() { return list().filter(match); }
+  function nSel() { return Object.keys(sel).filter(function (k) { return sel[k]; }).length; }
+  function fmtD(d) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
+  function drawList() {
+    var box = E('advMdList'); if (!box) return; var r = rows(), MAX = 400, h = '';
+    r.slice(0, MAX).forEach(function (c) {
+      var id = String(c.id), on = !!sel[id];
+      h += '<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid #e2e8f0;background:' + (on ? '#fef2f2' : '#fff') + '">'
+        + '<input type="checkbox" data-mdid="' + esc2(id) + '" ' + (on ? 'checked' : '') + ' style="width:22px;height:22px;margin-top:2px;flex:none">'
+        + '<span style="flex:1;min-width:0"><b style="display:block;font-size:14px;color:#0f172a;word-break:break-word">' + esc2(ttl(c)) + '</b>'
+        + '<span style="display:block;font-size:12px;color:#475569;word-break:break-word">' + esc2([c.caseNo, c.court, c.type].filter(Boolean).join(' · ')) + (c.nextDate ? ' · अगली: ' + esc2(fmtD(c.nextDate)) : '') + '</span>'
+        + (c._ov ? '<span style="display:inline-block;margin-top:3px;font-size:11px;font-weight:700;background:#e0e7ff;color:#3730a3;border-radius:6px;padding:1px 6px">👥 ग्रुप का केस' + (c.createdByName ? ' — ' + esc2(c.createdByName) : '') + '</span>' : '')
+        + '</span></label>';
+    });
+    if (!r.length) h = '<div style="padding:20px;text-align:center;color:#64748b">कोई केस नहीं मिला</div>';
+    if (r.length > MAX) h += '<div style="padding:12px;text-align:center;color:#64748b;font-size:12px">पहले ' + MAX + ' दिख रहे हैं — बाकी के लिए ऊपर खोज में लिखें।</div>';
+    box.innerHTML = h;
+    [].forEach.call(box.querySelectorAll('input[data-mdid]'), function (i) {
+      i.onchange = function () { if (i.checked) sel[i.getAttribute('data-mdid')] = 1; else delete sel[i.getAttribute('data-mdid')]; i.parentNode.style.background = i.checked ? '#fef2f2' : '#fff'; counts(); };
+    });
+    counts();
+  }
+  function counts() {
+    var n = nSel(), b = E('advMdDel'), c = E('advMdCnt'), all = E('advMdAll'), r = rows();
+    if (b) { b.textContent = '🗑 चुने हुए ' + n + ' केस हटाएँ'; b.style.background = n ? '#b91c1c' : '#94a3b8'; }
+    if (c) c.textContent = 'कुल ' + list().length + ' केस · दिख रहे ' + r.length + ' · चुने ' + n;
+    if (all) all.checked = r.length > 0 && r.every(function (x) { return sel[String(x.id)]; });
+  }
+  function close() { if (ov) { try { ov.remove(); } catch (e) { } ov = null; } document.body.style.overflow = ''; }
+  function open() {
+    close(); sel = {}; q = '';
+    ov = document.createElement('div'); ov.id = 'advMdOv';
+    ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147482500;background:#fff;display:flex;flex-direction:column;font-family:system-ui,sans-serif';
+    ov.innerHTML = '<div style="background:#0f2a4a;color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:16px">☑ केस चुनकर हटाएँ (इस फोन की मेमोरी से)</b><button type="button" id="advMdX" style="border:0;border-radius:8px;padding:7px 12px;font-weight:800;background:#e2e8f0;color:#0f172a">✕ बंद</button></div>'
+      + '<div style="padding:8px 12px;border-bottom:1px solid #e2e8f0;background:#f8fafc"><input id="advMdQ" type="search" placeholder="🔎 केस नंबर / नाम / कोर्ट से खोजें" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px">'
+      + '<label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:700;font-size:14px"><input type="checkbox" id="advMdAll" style="width:22px;height:22px"> दिख रहे सभी केस चुनें</label><div id="advMdCnt" style="font-size:12px;color:#64748b;margin-top:4px"></div></div>'
+      + '<div id="advMdList" style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch"></div>'
+      + '<div style="padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #e2e8f0;background:#fff"><button type="button" id="advMdDel" style="width:100%;border:0;border-radius:12px;padding:13px;font:800 15px system-ui,sans-serif;color:#fff;background:#94a3b8">🗑 चुने हुए 0 केस हटाएँ</button></div>';
+    document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+    E('advMdX').onclick = close;
+    E('advMdQ').oninput = function () { q = this.value.trim().toLowerCase(); drawList(); };
+    E('advMdAll').onchange = function () { var on = this.checked; rows().forEach(function (c) { if (on) sel[String(c.id)] = 1; else delete sel[String(c.id)]; }); drawList(); };
+    E('advMdDel').onclick = doDelete;
+    drawList();
+  }
+  function doDelete() {
+    var chosen = list().filter(function (c) { return sel[String(c.id)]; });
+    if (!chosen.length) return note('पहले केस चुनें');
+    if (window.__advRole === 'user' && !window.__advSys && window.__advPerms && !window.__advPerms.del) return note('🔒 आपको केस हटाने की अनुमति नहीं है');
+    var n = chosen.length, ng = chosen.filter(function (c) { return c._ov; }).length;
+    var run = function () {
+      var mine = {}, ovl = [];
+      chosen.forEach(function (c) { if (c._ov) { ovl.push(c); if (c._merged && c._ownId) mine[String(c._ownId)] = 1; } else mine[String(c.id)] = 1; });
+      try { if (Object.keys(mine).length) { cases = cases.filter(function (x) { return !mine[String(x.id)]; }); try { persist(); } catch (e) { } } } catch (e) { }
+      try { if (ovl.length && typeof window.__advLocalHide === 'function') window.__advLocalHide(ovl); else if (typeof window.__advOvRefresh === 'function') window.__advOvRefresh(); } catch (e) { }
+      try { renderAll(); } catch (e) { } try { renderNextFilterButtons(); } catch (e) { }
+      sel = {}; drawList(); note('🗑 ' + n + ' केस इस फोन से हटा दिए');
+    };
+    var warn = '<b>चेतावनी:</b> ' + n + ' केस इस फोन की मेमोरी से हट जाएँगे — इनकी तारीखें, History और Notes भी।<br>' + (ng ? '👥 इनमें ' + ng + ' ग्रुप के केस हैं: ये सिर्फ़ इस फोन में छुपेंगे, सर्वर से नहीं हटेंगे।<br>' : '') + 'यह क्रिया वापस नहीं होगी। बेहतर है कि पहले Backup ले लें।';
+    try { var zo = E('deleteCaptchaOverlay'); if (zo) zo.style.zIndex = '2147483100'; } catch (e) { }
+    if (typeof askCaptcha === 'function') askCaptcha({ title: '⚠️ ' + n + ' केस हटाएं?', warn: warn, okLabel: 'चुने हुए केस हटाएं (Confirm)', onOk: run });
+    else if (confirm(n + ' केस इस फोन से हटाएँ?')) run();
+  }
+  window.advMdOpen = open;
 })();
 </script>
