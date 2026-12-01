@@ -14083,6 +14083,7 @@ async function initFb() {
   function shareFlag() { return !(S.prof && S.prof.shareOn === false); }
 
   /* members read: own cases + cases shared by others (rules need these two constrained queries); Master reads the whole folder */
+  function shRetry() { S._shN = (S._shN || 0) + 1; if (S._shN > 8) return; clearTimeout(S._shT); S._shT = setTimeout(function () { try { tsAutoRe('sh-error'); } catch (e) { } }, Math.min(30000, 2000 * S._shN)); }
   function tsListen(tid, cb, eb) {
     var c = col('teams/' + tid + '/cases');
     if (role() === 'master') return S.fb.onSnapshot(c, function (s) { var fc = !!(s && s.metadata && s.metadata.fromCache); cb({ forEach: function (f) { s.forEach(f); }, __auth: !fc, __partial: fc }); }, eb);
@@ -14094,7 +14095,7 @@ async function initFb() {
       cb({ forEach: function (f) { Object.keys(map).forEach(function (k) { f(map[k]); }); }, __auth: okAuth, __partial: !okAuth });
     }
     offs.push(S.fb.onSnapshot(S.fb.query(c, S.fb.where('owner', '==', me)), function (s) { parts.own = s; fire(); }, eb));
-    if (shareFlag()) offs.push(S.fb.onSnapshot(S.fb.query(c, S.fb.where('sh', '==', true)), function (s) { parts.sh = s; S.shErr = ''; fire(); }, function (e) { S.shErr = (e && e.code) || 'error'; if (!parts.sh) parts.sh = { forEach: function () { } }; try { toast('⚠ ग्रुप का दूसरों का डेटा नहीं आ पाया (' + S.shErr + ') — Firestore rules जाँचें'); } catch (x) { } fire(); }));
+    if (shareFlag()) offs.push(S.fb.onSnapshot(S.fb.query(c, S.fb.where('sh', '==', true)), function (s) { parts.sh = s; S.shErr = ''; S._shN = 0; fire(); }, function (e) { S.shErr = (e && e.code) || 'error'; if (!parts.sh) parts.sh = { forEach: function () { } }; try { shRetry(); } catch (x) { } try { toast('⚠ ग्रुप का दूसरों का डेटा नहीं आ पाया (' + S.shErr + ') — Firestore rules जाँचें'); } catch (x) { } fire(); }));
     return function () { offs.forEach(function (f) { try { f(); } catch (e) { } }); };
   }
 
@@ -14525,6 +14526,7 @@ function tsApply(snap) {
       if (TS.first && AR.tries < 30 && Date.now() - AR.at > Math.min(6000 + AR.tries * 3000, 30000)) { AR.tries++; tsAutoRe('retry'); }
     } catch (e) { }
   }, 500);
+  setInterval(function () { try { if (!S.prof || !S.fb || !S.auth || !S.auth.currentUser || role() === 'master' || TS.first || !navigator.onLine || !TS.id) return; var oth = 0; Object.keys(TS.docs || {}).forEach(function (k) { var x = TS.docs[k]; if (x && x.cid && x.owner !== S.prof.id && x.del !== true) oth++; }); if (oth || Object.keys(OV.srcs).length) { S._wdN = 0; return; } var gap = Math.min(120000, 15000 * Math.pow(2, S._wdN || 0)); if (Date.now() - (S._wdAt || 0) < gap) return; S._wdAt = Date.now(); S._wdN = (S._wdN || 0) + 1; tsAutoRe('watchdog'); } catch (e) { } }, 5000);
   document.addEventListener('visibilitychange', function () { if (document.hidden) { AR.hid = Date.now(); return; } if (AR.hid && Date.now() - AR.hid > 20000) { AR.tries = 0; tsAutoRe('resume'); } });
   window.addEventListener('online', function () { AR.tries = 0; setTimeout(function () { tsAutoRe('online'); }, 600); });
   /* सिंक जाँच के बगल में सीधा "🔄 सर्वर से जुड़ो" बटन (user / admin / master सभी में) */
@@ -14630,6 +14632,7 @@ function tsApply(snap) {
     var h = '';
     if (S.prof && S.prof.email) h += row('ईमेल', esc(S.prof.email));
     if (S.prevLogin) h += row('Last login', esc(S.prevLogin));
+    if (S.shErr) h += row('Shared-data error', '<span style="color:#b91c1c">' + esc(String(S.shErr)) + '</span>');
     if (S.syncErr) h += row('सिंक', '<span style="color:#b91c1c">⚠ ' + esc(String(S.syncErr)) + '</span>');
     else if (pub) h += row('सर्वर पर आख़िरी अपडेट', esc(pub));
     if (TS && TS.lastPushAt) h += row('अंतिम सेव', esc(new Date(TS.lastPushAt).toLocaleTimeString()));
