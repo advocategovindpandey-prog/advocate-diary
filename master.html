@@ -13417,7 +13417,7 @@ async function initFb() {
     try { localStorage.clear(); } catch (e) { }
     try { sessionStorage.clear(); } catch (e) { }
     try {
-      var names = ['advDiaryFiles', 'advGroupCache', 'firebaseLocalStorageDb', 'firebase-heartbeat-database', 'firebase-installations-database'];
+      var names = ['advDiaryFiles', 'advGroupCache', 'advTeamDocs', 'firebaseLocalStorageDb', 'firebase-heartbeat-database', 'firebase-installations-database'];
       try { if (indexedDB.databases) { var dbs = await tmo(indexedDB.databases(), 3000); (dbs || []).forEach(function (d) { if (d && d.name && names.indexOf(d.name) < 0) names.push(d.name); }); } } catch (e) { }
       await tmo(Promise.all(names.map(function (n) { return new Promise(function (res) { try { var r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = function () { res(); }; } catch (e) { res(); } }); })), 8000);
     } catch (e) { }
@@ -14322,12 +14322,13 @@ async function initFb() {
   /* members read: own cases + cases shared by others (rules need these two constrained queries); Master reads the whole folder */
   function tsListen(tid, cb, eb) {
     var c = col('teams/' + tid + '/cases');
-    if (role() === 'master') return S.fb.onSnapshot(c, cb, eb);
+    if (role() === 'master') return S.fb.onSnapshot(c, function (s) { var fc = !!(s && s.metadata && s.metadata.fromCache); cb({ forEach: function (f) { s.forEach(f); }, __auth: !fc, __partial: fc }); }, eb);
     var me = S.prof.id, parts = { own: null, sh: null }, offs = [];
     function fire() {
       if (!parts.own || (shareFlag() && !parts.sh)) return; var map = {};
       [parts.sh, parts.own].forEach(function (s) { if (s) s.forEach(function (d) { map[d.id] = d; }); });
-      cb({ forEach: function (f) { Object.keys(map).forEach(function (k) { f(map[k]); }); } });
+      var fcOf = function (s) { return !!(s && s.metadata && s.metadata.fromCache); }, okAuth = !!(parts.own && parts.own.metadata) && !fcOf(parts.own) && (!shareFlag() || (!!(parts.sh && parts.sh.metadata) && !fcOf(parts.sh) && !S.shErr));
+      cb({ forEach: function (f) { Object.keys(map).forEach(function (k) { f(map[k]); }); }, __auth: okAuth, __partial: !okAuth });
     }
     offs.push(S.fb.onSnapshot(S.fb.query(c, S.fb.where('owner', '==', me)), function (s) { parts.own = s; fire(); }, eb));
     if (shareFlag()) offs.push(S.fb.onSnapshot(S.fb.query(c, S.fb.where('sh', '==', true)), function (s) { parts.sh = s; S.shErr = ''; fire(); }, function (e) { S.shErr = (e && e.code) || 'error'; if (!parts.sh) parts.sh = { forEach: function () { } }; try { toast('⚠ ग्रुप का दूसरों का डेटा नहीं आ पाया (' + S.shErr + ') — Firestore rules जाँचें'); } catch (x) { } fire(); }));
@@ -14650,6 +14651,42 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
   function tsOwnLocal(cid) { return cases.filter(function (c) { return !c._ov && String(c.id) === String(cid); })[0]; }
   /* ग्रुप का डेटा फ़ोन में सेव (जैसा सर्वर पर है वैसा ही, मालिक के नाम से) — नेटवर्क के बिना भी नोटिफिकेशन के लिए */
 function tsCacheKey() { return 'advTeamDocsCache:' + (S.prof ? S.prof.id : ''); }
+/* ===== v3: ग्रुप के दूसरों के केस की पक्की कॉपी फोन में (IndexedDB 'advTeamDocs') — रिफ्रेश / ऑफ़लाइन / सर्वर देर पर भी 0 नहीं ===== */
+var TD = { n: 0, at: 0, err: '', used: 0, t: null };
+function tdOpen(cb) { try { var r = indexedDB.open('advTeamDocs', 1); r.onupgradeneeded = function () { try { r.result.createObjectStore('kv'); } catch (e) { } }; r.onsuccess = function () { cb(r.result); }; r.onerror = function () { TD.err = 'IndexedDB नहीं खुला'; cb(null); }; } catch (e) { TD.err = 'IndexedDB उपलब्ध नहीं'; cb(null); } }
+function tdSave(docs) {
+  var uid = S.prof && S.prof.id; if (!uid) return; var out = {}, n = 0;
+  Object.keys(docs).forEach(function (k) { var x = docs[k]; if (!x || !x.cid || x.owner === uid || x.del === true) return; var o = {}; Object.keys(x).forEach(function (f) { var v = x[f]; if (v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') o[f] = v; }); o.__ms = tsAtMs(x); out[k] = o; n++; });
+  if (!n) return;   /* खाली जवाब से पुरानी कॉपी कभी नहीं मिटती */
+  clearTimeout(TD.t);
+  TD.t = setTimeout(function () {
+    tdOpen(function (db) {
+      if (!db) return;
+      try { var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put({ at: Date.now(), docs: out }, 'd:' + uid); tx.oncomplete = function () { TD.n = n; TD.at = Date.now(); TD.err = ''; try { db.close(); } catch (e) { } }; tx.onerror = function () { TD.err = 'सेव नहीं हो पाया (मेमोरी भरी हो सकती है)'; }; } catch (e) { TD.err = String((e && e.message) || e); }
+    });
+  }, 300);
+}
+function tdClear() { var uid = S.prof && S.prof.id; if (!uid) return; clearTimeout(TD.t); tdOpen(function (db) { if (!db) return; try { db.transaction('kv', 'readwrite').objectStore('kv').delete('d:' + uid); } catch (e) { } }); TD.n = 0; }
+function tdReplay() {
+  var uid = S.prof && S.prof.id; if (!uid) return;
+  tdOpen(function (db) {
+    if (!db) return;
+    try {
+      var rq = db.transaction('kv').objectStore('kv').get('d:' + uid);
+      rq.onsuccess = function () {
+        try {
+          var p = rq.result; if (!p || !p.docs || !S.prof || S.prof.id !== uid) return; var m = p.docs, ks = Object.keys(m); if (!ks.length) return;
+          TD.n = ks.length; TD.at = p.at || TD.at;
+          if (TS.okAt) return;   /* सर्वर से जवाब आ चुका है — पुरानी कॉपी उसके ऊपर नहीं चढ़ेगी */
+          var have = 0; Object.keys(TS.docs || {}).forEach(function (k) { var x = TS.docs[k]; if (x && x.cid && x.owner !== uid && x.del !== true) have++; });
+          if (have >= ks.length) return;
+          TD.used = ks.length;
+          tsApply({ forEach: function (f) { ks.forEach(function (k) { var x = m[k], ms = x.__ms || 0; x.at = { toMillis: function () { return ms; }, toDate: function () { return new Date(ms); } }; f({ id: k, data: function () { return x; } }); }); } });
+        } catch (e) { TD.err = String((e && e.message) || e); }
+      };
+    } catch (e) { }
+  });
+}
 function tsCacheSave(docs) {
 try {
 var me = S.prof.id, out = {}, n = 0, prev = {};
@@ -14660,11 +14697,11 @@ if (TS.first) { try { prev = JSON.parse(localStorage.getItem(tsCacheKey()) || '{
 var s = JSON.stringify(out); if (s === TS._cacheS) return; TS._cacheS = s; localStorage.setItem(tsCacheKey(), s);
 } catch (e) { }
 }
-function tsKeepOthers(docs) {
+function tsKeepOthers(docs, partial) {
 try {
 var me = S.prof.id, n = 0, prev = {};
 Object.keys(docs).forEach(function (k) { var x = docs[k]; if (x && x.cid && x.owner !== me && x.del !== true) n++; });
-if (n > 0 && !TS.first) return docs;
+if (n > 0 && !TS.first && !partial) return docs;
 Object.keys(TS.docs || {}).forEach(function (k) { var x = TS.docs[k]; if (x && x.cid && x.owner !== me && x.del !== true) prev[k] = x; });
 try { var m = JSON.parse(localStorage.getItem(tsCacheKey()) || '{}') || {}; Object.keys(m).forEach(function (k) { if (prev[k]) return; var x = m[k], ms = x.__ms || 0; x.at = { toMillis: function () { return ms; }, toDate: function () { return new Date(ms); } }; prev[k] = x; }); } catch (e) { }
 Object.keys(prev).forEach(function (k) { if (!docs[k]) docs[k] = prev[k]; });
@@ -14673,7 +14710,7 @@ return docs;
 }
 function tsCacheReplay() {
 try {
-if (!S.prof || TS.cacheFor === S.prof.id) return; TS.cacheFor = S.prof.id;
+if (!S.prof || TS.cacheFor === S.prof.id) return; TS.cacheFor = S.prof.id; try { tdReplay(); } catch (e) { }
 if (Object.keys(TS.docs || {}).length) return;
 var raw = localStorage.getItem(tsCacheKey()); if (!raw) return; var m = JSON.parse(raw), ks = Object.keys(m); if (!ks.length) return;
 TS._cacheS = raw;
@@ -14683,9 +14720,13 @@ tsApply({ forEach: function (f) { ks.forEach(function (k) { var x = m[k], ms = x
 function tsApply(snap) {
     var me = S.prof.id, owners = {}, trash = [], docs = {}, notes = [];
     snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; });
-    docs = tsKeepOthers(docs);
+    var authEmpty = false;
+    try { if (snap && snap.__auth === true && !TS.first) { var oN = 0; Object.keys(docs).forEach(function (k) { var x = docs[k]; if (x && x.cid && x.owner !== me && x.del !== true) oN++; }); authEmpty = !oN; } } catch (e) { }
+    if (authEmpty) { try { tdClear(); localStorage.removeItem(tsCacheKey()); TS._cacheS = ''; gcClear(); } catch (e) { } }
+    else docs = tsKeepOthers(docs, snap && snap.__partial === true);
     TS.docs = docs;
     try { tsCacheSave(docs); } catch (e) { }
+    try { if (!authEmpty) tdSave(docs); } catch (e) { }
     Object.keys(docs).forEach(function (k) {
       var x = docs[k]; if (!x || !x.cid) return;
       if (x.owner === me) {
@@ -14768,7 +14809,7 @@ function tsApply(snap) {
       if (!S.prof || !S.fb || !S.auth || !S.auth.currentUser) return;
       if (AR.for !== S.prof.id) { AR.for = S.prof.id; AR.tries = 0; AR.at = 0; tsAutoRe('open'); return; }
       /* अगर 6 सेकंड में भी सर्वर से केस नहीं आए तो फिर से जोड़ो (ज़्यादा से ज़्यादा 4 बार) */
-      if (TS.first && AR.tries < 4 && Date.now() - AR.at > 6000) { AR.tries++; tsAutoRe('retry'); }
+      if (TS.first && AR.tries < 30 && Date.now() - AR.at > Math.min(6000 + AR.tries * 3000, 30000)) { AR.tries++; tsAutoRe('retry'); }
     } catch (e) { }
   }, 500);
   document.addEventListener('visibilitychange', function () { if (document.hidden) { AR.hid = Date.now(); return; } if (AR.hid && Date.now() - AR.hid > 20000) { AR.tries = 0; tsAutoRe('resume'); } });
@@ -14879,6 +14920,10 @@ function tsApply(snap) {
     if (S.syncErr) h += row('सिंक', '<span style="color:#b91c1c">⚠ ' + esc(String(S.syncErr)) + '</span>');
     else if (pub) h += row('सर्वर पर आख़िरी अपडेट', esc(pub));
     if (TS && TS.lastPushAt) h += row('अंतिम सेव', esc(new Date(TS.lastPushAt).toLocaleTimeString()));
+    try { var oth = Object.keys(TS.docs || {}).filter(function (k) { var x = TS.docs[k]; return x && x.cid && S.prof && x.owner !== S.prof.id && x.del !== true; }).length; h += row('ग्रुप के दूसरों के केस (अभी ऐप में)', oth);
+      h += row('फोन में ग्रुप की कॉपी', TD.n ? (TD.n + ' केस · ' + (TD.at ? new Date(TD.at).toLocaleTimeString() : '')) : '<span style="color:#b45309">अभी नहीं बनी</span>');
+      if (TD.used) h += row('इस बार फोन की कॉपी से दिखे', TD.used + ' केस');
+      if (TD.err) h += row('कॉपी में गड़बड़ी', '<span style="color:#b91c1c">' + esc(TD.err) + '</span>'); } catch (e) { }
     return h;
   }
   async function syncCheck() {
@@ -15366,7 +15411,7 @@ if (window.__advSlGate && !window.__advSlGate()) return;
           rq.onsuccess = function () { var p = rq.result || { uid: uid, srcs: {} }; p.at = Date.now(); Object.keys(fresh).forEach(function (u) { p.srcs[u] = fresh[u]; }); try { st.put(p, 'g:' + uid); } catch (e) { } };
         } catch (e) { }
       });
-    }, 2500);
+    }, 400);
   }
   function gcLoad() {
     var uid = gcUid(); if (!uid || GC.done === uid) return; GC.done = uid;
@@ -15375,9 +15420,9 @@ if (window.__advSlGate && !window.__advSlGate()) return;
       try {
         var rq = db.transaction('kv').objectStore('kv').get('g:' + uid);
         rq.onsuccess = function () {
-          var p = rq.result; if (!p || !p.srcs) return; var any = false;
+          var p = rq.result; if (!p || !p.srcs) return; var any = false; try { if (!TS.id) TS.id = teamId(); } catch (e) { }
           Object.keys(p.srcs).forEach(function (u) { if (!OV.srcs[u]) { var x = p.srcs[u]; OV.srcs[u] = { name: x.name, cases: x.cases || [], noLWW: x.noLWW, tid: x.tid, fromCache: 2 }; any = true; } });
-          if (any) [0, 2500, 7000].forEach(function (ms) { setTimeout(function () { try { ovApply(); } catch (e) { } }, ms); });
+          if (any) [0, 400, 1500, 4000, 8000].forEach(function (ms) { setTimeout(function () { try { ovApply(); } catch (e) { } }, ms); });
         };
       } catch (e) { }
     });
@@ -17974,7 +18019,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   function esc2(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
   function note(m) { try { var t = document.createElement('div'); t.textContent = m; t.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f2a4a;color:#fff;padding:9px 14px;border-radius:10px;font:600 13px system-ui,sans-serif;z-index:2147483200;max-width:86vw;text-align:center'; document.body.appendChild(t); setTimeout(function () { try { t.remove(); } catch (e) { } }, 2600); } catch (e) { } }
   function list() { var a = []; try { a = (typeof cases !== 'undefined' && Array.isArray(cases)) ? cases : []; } catch (e) { } return a.filter(function (c) { return c && c.id != null; }); }
-  function ttl(c) { try { if (typeof vsName === 'function') return vsName(c); } catch (e) { } return (c.vadiName || c.party || '—') + ' बनाम ' + (c.prativadiName || '—'); }
+  function ttl(c) { return (c.vadiName || c.party || '—') + (c.side === 'vadi' ? ' ⭐' : '') + ' vs ' + (c.prativadiName || '—') + (c.side === 'prativadi' ? ' ⭐' : ''); }
   function match(c) { if (!q) return true; var t = [c.caseNo, c.vadiName, c.prativadiName, c.party, c.court, c.type, c.subCaseType, c.createdByName].join(' ').toLowerCase(); return q.split(/\s+/).every(function (w) { return !w || t.indexOf(w) > -1; }); }
   function rows() { return list().filter(match); }
   function nSel() { return Object.keys(sel).filter(function (k) { return sel[k]; }).length; }
