@@ -14573,12 +14573,43 @@ function tsApply(snap) {
   var TX = { offs: {}, docs: {} };
   function txChosen() { try { return JSON.parse(localStorage.getItem('advMasterTeams') || '[]'); } catch (e) { return []; } }
   function txApplyTeam(tid, snap) {
-    var owners = {}, docs = {}; snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; if (x && x.cid && x.del !== true) (function (ow0) { if (x.byUid === x.owner && x.role) ow0.role = x.role; return ow0; })(owners[x.owner] = owners[x.owner] || { name: x.ownerName || 'User', cases: [] }).cases.push(JSON.parse(x.c || '{}')); });
+    /* Firestore cache snapshot can be incomplete on mobile/reconnect. Never use it to erase
+       previously received team cases. A server snapshot is authoritative; soft-deleted docs
+       remain as del:true tombstones and are therefore still respected. */
+    var owners = {}, docs = {}, prev = TX.docs[tid] || {};
+    var fromCache = !!(snap && snap.metadata && snap.metadata.fromCache);
+    snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; });
+    if (fromCache || !Object.keys(docs).length) {
+      Object.keys(prev).forEach(function (k) { if (!docs[k]) docs[k] = prev[k]; });
+    }
+    Object.keys(docs).forEach(function (k) {
+      var x = docs[k];
+      if (x && x.cid && x.del !== true && x.owner) {
+        var ow = owners[x.owner] = owners[x.owner] || { name: x.ownerName || 'User', cases: [] };
+        if (x.byUid === x.owner && x.role) ow.role = x.role;
+        try { ow.cases.push(JSON.parse(x.c || '{}')); } catch (e) { }
+      }
+    });
     TX.docs[tid] = docs;
-    Object.keys(OV.srcs).forEach(function (u) { if (OV.srcs[u].tid === tid && !owners[u] && Object.keys(owners).length) delete OV.srcs[u]; });
-    Object.keys(owners).forEach(function (u) { var pv = OV.srcs[u]; OV.srcs[u] = { name: (function () { var ac = (S.list || []).filter(function (x) { return x.id === u; })[0]; return ac ? (ac.name || ac.email || owners[u].name) : (S.prof && S.prof.id === u ? (S.prof.name || owners[u].name) : owners[u].name); })(), cases: owners[u].cases, role: owners[u].role || '', noLWW: pv && pv.noLWW, team: true, tid: tid }; });
+    Object.keys(owners).forEach(function (u) {
+      var pv = OV.srcs[u];
+      OV.srcs[u] = {
+        name: (function () { var ac = (S.list || []).filter(function (x) { return x.id === u; })[0]; return ac ? (ac.name || ac.email || owners[u].name) : (S.prof && S.prof.id === u ? (S.prof.name || owners[u].name) : owners[u].name); })(),
+        cases: owners[u].cases, role: owners[u].role || '', noLWW: pv && pv.noLWW, team: true, tid: tid
+      };
+    });
+    /* If a cache/empty response omitted an owner, retain that owner's last visible cases. */
+    if (fromCache || !Object.keys(snap && snap.docs ? snap.docs : {}).length && !Object.keys(owners).length) {
+      Object.keys(OV.srcs).forEach(function (u) {
+        var pv = OV.srcs[u];
+        if (pv && pv.tid === tid && Array.isArray(pv.cases) && pv.cases.length && !owners[u]) {
+          owners[u] = { name: pv.name || 'User', cases: pv.cases.slice(), role: pv.role || '' };
+        }
+      });
+    }
     clearTimeout(TS.tmA); TS.tmA = setTimeout(function () { try { ovApply(); } catch (e) { } }, 80);
   }
+
   function txSync() {
     if (role() !== 'master' || !S.fb) return; var want = txChosen();
     Object.keys(TX.offs).forEach(function (t) { if (want.indexOf(t) < 0) { try { TX.offs[t](); } catch (e) { } delete TX.offs[t]; delete TX.docs[t]; Object.keys(OV.srcs).forEach(function (u) { if (OV.srcs[u].tid === t) delete OV.srcs[u]; }); ovApply(); } });

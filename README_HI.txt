@@ -1,24 +1,21 @@
-ADVOCATE DIARY — CASE ZERO DISPLAY FIX
+ADVOCATE DIARY — CASE ZERO DISPLAY FIX v2
 
-इस पैच में तीनों मूल HTML फाइलों में ग्रुप डेटा के अस्थायी खाली सर्वर जवाब से पुराने केस मिटने/छिपने की समस्या को रोका गया है।
+इस v2 पैच में तीनों मूल HTML फाइलों में Master/Admin द्वारा देखी जाने वाली दूसरी टीमों के snapshot handling को सुधारा गया है।
 
-मुख्य सुधार:
-1. userData manifest में n=0 या chunks अस्थायी रूप से खाली आने पर पहले से प्राप्त non-empty केस सूची को खाली सूची से replace नहीं किया जाएगा।
-2. सफल non-empty group data को localStorage में प्रति account सुरक्षित रखा जाएगा और अस्थायी empty response पर वही fallback मिलेगा।
-3. autoSources अब सीधे OV.srcs को overwrite नहीं करेगा; वह ovSet guard का उपयोग करेगा। इससे teams listener द्वारा आए team source को userData की खाली/पुरानी copy overwrite नहीं कर सकेगी।
-4. Filter, multi-select और group loader paths भी उसी guarded setter का उपयोग करते हैं।
-5. IndexedDB cache restore किसी मौजूदा खाली source को cached non-empty group data से ठीक कर सकता है।
+पहले वाले पैच में userData manifest/chunks से आने वाले खाली डेटा को रोकने का सुधार था, लेकिन teams/{gid}/cases के live listener में Firestore के cache snapshot से किसी owner की पहले से दिखाई दे रही केस सूची हट सकती थी।
 
-फाइलें:
-- master.html = master(5).html से
-- admin.html = admin(2).html से
-- user.html = user(4).html से
+v2 सुधार:
+1. txApplyTeam अब Firestore cache snapshot को अधूरा मानकर पहले से प्राप्त team case documents को सुरक्षित रखता है।
+2. टीम का snapshot खाली आने पर पिछली non-empty सूची अस्थायी रूप से नहीं हटती।
+3. server snapshot में मौजूद del:true tombstones का सम्मान किया जाता है; वास्तविक soft-delete केस फिर भी हटे हुए रहेंगे।
+4. तीनों HTML में एक जैसा सुधार लागू है।
 
 जाँच:
-तीनों HTML में सभी 125 inline JavaScript blocks की Node syntax check पास हुई। यह syntax validation है; आपके Firebase project पर live runtime test नहीं है।
+- Master/Admin/User प्रत्येक HTML में 121 inline JavaScript blocks की Node syntax check पास हुई।
+- Firebase project पर live test या deployed app test नहीं हुआ है। इसलिए इसे अभी live में निश्चित रूप से ठीक हुआ कहना सही नहीं होगा।
 
 लगाने का तरीका:
-GitHub में संबंधित तीन पुरानी HTML फाइलों को इनसे replace करें। यदि आपके repo में अलग filenames हैं, तो उन्हीं existing filenames को बनाए रखें ताकि URL न बदले। इस zero-display patch के लिए Firestore Rules बदलना आवश्यक नहीं है।
+GitHub में तीनों मौजूदा HTML फाइलों को संबंधित नई फाइलों से बदलें। Repository में पुराने filenames वही रखें, ताकि URL न बदले।
 
-महत्वपूर्ण:
-यह पैच transient empty/partial data response पर पहले से प्राप्त group cases को सुरक्षित रखता है। वास्तविक deletion के लिए ऐप के मौजूदा delete controls का उपयोग करें। तस्वीरों में दिखा permission-denied write error अलग समस्या है; यह पैच उसे ठीक करने का दावा नहीं करता।
+ध्यान दें:
+यह पैच खाली/cache snapshot से पुरानी टीम केस सूची गायब होने के जोखिम को ठीक करता है। Firestore permission-denied write error अलग है और इस पैच से ठीक नहीं होगा। पुराने डेटा या Firestore collections को delete न करें।
