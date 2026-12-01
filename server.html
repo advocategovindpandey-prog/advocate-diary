@@ -67,7 +67,7 @@ async function loadAll(){
   for(const tid of tids){
     try{const s=await Fs.getDocs(C('teams',tid,'cases'));
       s.forEach(d=>{const x=d.data();let c={};try{c=x.c?JSON.parse(x.c):{}}catch(e){}
-        rows.push({k:'t:'+tid+'/'+d.id,src:'team',tid,docId:d.id,cid:String(x.cid!=null?x.cid:d.id.split('__').slice(1).join('__')),owner:x.owner||d.id.split('__')[0],ownerName:nm(x.owner||d.id.split('__')[0]),teamName:nm(tid),c,deleted:x.del===true,flags:[]})})
+        rows.push({k:'t:'+tid+'/'+d.id,src:'team',tid,docId:d.id,ver:Number(x.ver)||1,cid:String(x.cid!=null?x.cid:d.id.split('__').slice(1).join('__')),owner:x.owner||d.id.split('__')[0],ownerName:nm(x.owner||d.id.split('__')[0]),teamName:nm(tid),c,deleted:x.del===true,flags:[]})})
     }catch(e){errs.push('टीम '+nm(tid)+': '+(e.code||e.message))}
   }
   for(const u of users){
@@ -105,6 +105,7 @@ function filtered(){const q=ui.q.toLowerCase();return rows.filter(r=>{
 
 function draw(){
   const f=filtered(),shown=f.slice(0,400),n=Object.keys(sel).filter(k=>sel[k]).length;
+  const nr=rows.filter(r=>sel[r.k]&&((r.src==='team'&&r.deleted)||(r.src==='legacy'&&r.owner===me.id))).length;
   const tm=rows.filter(r=>r.src==='team'&&!r.deleted).length,lg=rows.filter(r=>r.src==='legacy').length,dl=rows.filter(r=>r.deleted).length;
   const owners=[...new Map(rows.map(r=>[r.owner,r.ownerName])).entries()];
   root.innerHTML='<h1>🗄 सर्वर कंसोल <span class="sm">· '+esc(me.name||me.email)+'</span></h1>'+
@@ -117,6 +118,7 @@ function draw(){
   '<label class="sm" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="hard" style="width:18px;height:18px"'+(ui.hard?' checked':'')+'> स्थायी मिटाओ (टीम के केस सीधे delete, वापस नहीं आएँगे)</label>'+
   '<div style="max-height:56vh;overflow:auto">'+(shown.map(r=>{const c=r.c||{};return '<label class="it"><input type="checkbox" data-k="'+esc(r.k)+'"'+(sel[r.k]?' checked':'')+'><span style="flex:1;min-width:0"><b>'+esc(title(r))+'</b><div class="sm">'+esc(r.ownerName)+' · '+esc(c.nextDate||'—')+' · <span class="tg '+(r.src==='team'?'g':'')+'">'+(r.src==='team'?'टीम':'स्नैपशॉट')+'</span>'+(r.deleted?'<span class="tg y">हटाया हुआ</span>':'')+'</div>'+(r.flags.length?'<div>'+r.flags.map(x=>'<span class="tg '+x[1]+'">'+esc(x[0])+'</span>').join('')+'</div>':'')+'</span></label>'}).join('')||'<div class="sm">कोई केस नहीं</div>')+'</div>'+
   (f.length>400?'<div class="sm">पहले 400 दिख रहे हैं — खोज/फ़िल्टर से छाँटिए।</div>':'')+
+  '<div class="row"><button class="b1" id="rest" style="margin-top:8px;padding:13px">↩ चुने हुए '+nr+' केस टीम में वापस लाओ</button></div>'+
   '<button class="b3" id="del" style="width:100%;margin-top:8px;padding:13px">🗑 चुने हुए '+n+' केस सर्वर से हटाओ</button></div>'+
   '<div class="row"><button class="b4" id="out">Sign out</button></div>';
   $('scan').onclick=()=>{scan();draw();toast('🤖 स्कैन पूरा: '+flagged().length+' केस चिह्नित')};
@@ -124,7 +126,7 @@ function draw(){
   const of=$('onlyflag'); if(of)of.onclick=()=>{ui.flag=ui.flag==='1'?'':'1';draw()};
   $('q').onchange=e=>{ui.q=e.target.value;draw()}; $('src').onchange=e=>{ui.src=e.target.value;draw()};
   $('all').onclick=()=>{f.forEach(r=>sel[r.k]=true);draw()}; $('none').onclick=()=>{sel={};draw()}; $('rl').onclick=loadAll;
-  $('hard').onchange=e=>ui.hard=e.target.checked; $('out').onclick=()=>Au.signOut(auth); $('del').onclick=doDel;
+  $('hard').onchange=e=>ui.hard=e.target.checked; $('out').onclick=()=>Au.signOut(auth); $('del').onclick=doDel; $('rest').onclick=restoreSel;
   root.querySelectorAll('input[data-k]').forEach(i=>i.onchange=()=>{sel[i.dataset.k]=i.checked;const b=$('del');b.textContent='🗑 चुने हुए '+Object.keys(sel).filter(k=>sel[k]).length+' केस सर्वर से हटाओ'});
 }
 
@@ -136,6 +138,24 @@ async function rewriteLegacy(uid,ids){
   for(let i=n;i<old;i++)await Fs.deleteDoc(D('userData',uid,'chunks','c'+String(i).padStart(3,'0')));
   await Fs.setDoc(D('userData',uid),{n,size:b.length,caseCount:keep.length,hash:'m'+Date.now(),name:L.meta.name||'',email:L.meta.email||'',updatedAt:Fs.serverTimestamp(),byMaster:me.id});
   return gone;
+}
+async function restoreSel(){
+  const pick=rows.filter(r=>sel[r.k]&&((r.src==='team'&&r.deleted)||(r.src==='legacy'&&r.owner===me.id)));
+  if(!pick.length){toast('वापस लाने लायक कोई केस नहीं चुना (हटाए हुए टीम केस या आपके स्नैपशॉट केस चुनें)');return}
+  if(!confirm(pick.length+' केस टीम में वापस लाएँ?'))return;
+  let ok=0,bad=[];
+  for(const r of pick){
+    try{
+      if(r.src==='team'){
+        await Fs.setDoc(D('teams',r.tid,'cases',r.docId),{del:false,ver:(r.ver||1)+1,byUid:me.id,at:Fs.serverTimestamp(),rest:true,restBy:me.name||me.email},{merge:true});
+      }else{
+        await Fs.setDoc(D('teams',me.id,'cases',me.id+'__'+r.cid),{c:JSON.stringify(r.c||{}),cid:String(r.cid),owner:me.id,byUid:me.id,ver:1,del:false,sh:me.shareOn!==false,at:Fs.serverTimestamp()});
+      }
+      ok++;
+    }catch(e){bad.push(title(r)+' → '+(e.code||e.message))}
+  }
+  toast('↩ '+ok+' केस टीम में वापस'+(bad.length?'\n❌ '+bad.length+' नहीं हुए:\n'+bad.slice(0,3).join('\n'):''));
+  await loadAll();
 }
 async function doDel(){
   const pick=rows.filter(r=>sel[r.k]); if(!pick.length){toast('कोई केस चुना नहीं');return}
