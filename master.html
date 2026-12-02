@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="hi">
-<head>
+<head><style>html:not(.adv-boot-done) *:not(#pendingBar .nb-track){animation:none!important}</style>
 <script id="adv-early">
 /* adv-early: safe stubs + DD-MMM-YYYY (हिंदी दिन) date helpers */
 (function () {
@@ -18199,27 +18199,35 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 <script id="adv-anim-ctl">
 (function(){
   var KEY='advAnimCfg';
+  /* हर ऐनिमेशन का अपना बटन। noAnim = सिर्फ़ outline/shadow वाली हाइलाइट */
   var GROUPS=[
-    {k:'rem',t:'🔔 2nd Reminder पल्स',sel:'.rem-anim',base:1.3,spd:true},
-    {k:'da', t:'📊 डैशबोर्ड टाइल इफ़ेक्ट (Blink / Zoom / Pulse…)',sel:'.da-anim:not(#pendingBar .da-anim)',spd:true},
-    {k:'nb', t:'📢 नोटिफिकेशन रो के पिल इफ़ेक्ट',sel:'#pendingBar .nb-track span.da-anim',spd:true},
-    {k:'nbs',t:'➡ नोटिफिकेशन रो का स्क्रॉल',sel:'#pendingBar.nb-scroll .nb-track',spd:false},
-    {k:'tw', t:'↔ Tab Edit मोड का हिलना',sel:'.tab-edit .tab',base:0.6,spd:true}
+    {k:'rem', t:'🔔 2nd Reminder पल्स (लगातार चमकना)', sel:'.rem-anim', base:1.3, spd:true},
+    {k:'da',  t:'📊 डैशबोर्ड टाइल इफ़ेक्ट (Blink / Zoom / Pulse / Bounce / Shake / Glow)', sel:'.da-anim:not(#pendingBar .da-anim)', spd:true},
+    {k:'nb',  t:'📢 नोटिफिकेशन रो के पिल इफ़ेक्ट', sel:'#pendingBar .nb-track span.da-anim', spd:true},
+    {k:'nbs', t:'➡ नोटिफिकेशन रो का स्क्रॉल', sel:'#pendingBar.nb-scroll .nb-track', spd:false, defOn:true},
+    {k:'tw',  t:'↔ Tab Edit मोड में बटन का हिलना', sel:'.tab-edit .tab', base:0.6, spd:true},
+    {k:'spin',t:'⏳ लोडिंग स्पिनर का घूमना', sel:'.app-busy-note .spin', spd:false},
+    {k:'p3',  t:'✨ केस कार्ड की चमकती हाइलाइट', sel:'#nextList .case-card.p3-flash', spd:false, noAnim:true}
   ];
   var MIN=0.25, MAX=8, STEP=0.5;
   function cfg(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
-  function get(k){var c=cfg()[k]||{};var m=Number(c.mul);return {on:c.on===true,mul:(m>0?m:1)}}
+  function get(k){var g=GROUPS.filter(function(x){return x.k===k})[0]||{};var c=cfg()[k]||{};var m=Number(c.mul);
+    var on=(c.on===undefined)?(g.defOn===true):(c.on===true);
+    return {on:on,mul:(m>0?m:1)}}
   function save(k,p){var c=cfg();c[k]=Object.assign(get(k),p);try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}apply();}
   function apply(){
-    var css='';
+    var css='', onSels=[];
     GROUPS.forEach(function(g){var s=get(g.k);
-      if(!s.on) css+=g.sel+'{animation:none!important}';
-      else if(g.base && s.mul!==1) css+=g.sel+'{animation-duration:'+(g.base*s.mul)+'s!important}';
+      if(g.noAnim){ if(!s.on) css+=g.sel+'{outline:none!important;box-shadow:none!important}'; return; }
+      if(s.on){ onSels.push(g.sel); if(g.base && s.mul!==1) css+=g.sel+'{animation-duration:'+(g.base*s.mul)+'s!important}'; }
     });
+    /* चालू न किए गए हर ऐनिमेशन पर रोक: जो ग्रुप चालू है, सिर्फ़ वही इस रोक से बाहर */
+    css+='*'+onSels.map(function(x){return ':not('+x+')'}).join('')+'{animation:none!important}';
+    if(!get('nbs').on) css+='#pendingBar .nb-track{white-space:normal!important;width:100%!important;flex-wrap:wrap!important;justify-content:center!important;padding:2px 6px!important;gap:6px!important;animation:none!important}#pendingBar .nb-grp{display:none!important}';
     var st=document.getElementById('adv-anim-css');
     if(!st){st=document.createElement('style');st.id='adv-anim-css';document.head.appendChild(st)}
-    if(!get('nbs').on) css+='#pendingBar .nb-track{white-space:normal!important;width:100%!important;flex-wrap:wrap!important;justify-content:center!important;padding:2px 6px!important;gap:6px!important;animation:none!important}#pendingBar .nb-grp{display:none!important}';
     st.textContent=css;
+    document.documentElement.classList.add('adv-boot-done');
   }
   window.advAnimMul=function(k){return get(k).mul};
   window.advAnimOn=function(k){return get(k).on};
@@ -18231,7 +18239,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     o.style.cssText='position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:12px';
     var box=document.createElement('div');
     box.style.cssText='background:#fff;color:#0f172a;border-radius:14px;max-width:480px;width:100%;max-height:90vh;overflow:auto;padding:14px;font:600 13px system-ui;box-shadow:0 10px 30px rgba(0,0,0,.35)';
-    box.innerHTML='<div style="font:900 15px system-ui;margin-bottom:4px">🎞 Animation / Blink कंट्रोल</div><div style="font-size:12px;color:#64748b;margin-bottom:10px">हर ब्लिंक अलग से बंद कर सकते हैं, या ⏱ से टाइमिंग घटा/बढ़ा सकते हैं। बदलाव इसी फ़ोन पर सेव रहता है।</div>';
+    box.innerHTML='<div style="font:900 15px system-ui;margin-bottom:4px">🎞 Animation / Blink कंट्रोल</div><div style="font-size:12px;color:#64748b;margin-bottom:10px">हर ऐनिमेशन का अलग बटन है। जो बंद है वह नहीं चलेगा, जो खोलेंगे वही चलेगा। नोटिफिकेशन स्क्रॉल "सब बंद" से नहीं रुकता, उसका बटन अलग है।</div>';
     function rerender(){o.remove();window.advAnimOpen()}
     GROUPS.forEach(function(g){
       var s=get(g.k);
@@ -18247,23 +18255,13 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
       box.appendChild(row);
     });
     var all=document.createElement('div'); all.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:10px';
-    all.appendChild(btn('सब बंद करें (ब्लिंक रोकें)','#dc2626',function(){GROUPS.forEach(function(g){save(g.k,{on:false})});rerender()}));
+    all.appendChild(btn('सब बंद करें (स्क्रॉल छोड़कर)','#dc2626',function(){GROUPS.forEach(function(g){if(g.k!=='nbs')save(g.k,{on:false})});rerender()}));
     all.appendChild(btn('सब चालू करें','#16a34a',function(){GROUPS.forEach(function(g){save(g.k,{on:true,mul:1})});rerender()}));
     all.appendChild(btn('बंद करें','#0f172a',function(){o.remove()}));
     box.appendChild(all);
     o.appendChild(box); o.addEventListener('click',function(e){if(e.target===o)o.remove()});
     document.body.appendChild(o);
   };
-  /* ⚙ मेनू में भी बटन: मेनू में "Multiple Delete" वाले बटन के बगल में */
-  function menuBtn(){
-    if(document.getElementById('advAnimMenuBtn')) return;
-    var ref=[].slice.call(document.querySelectorAll('button')).find(function(b){return /Multiple Delete|Dustbin/.test(b.textContent||'')});
-    if(!ref||!ref.parentNode) return;
-    var b=document.createElement('button'); b.id='advAnimMenuBtn'; b.type='button'; b.className=ref.className; b.textContent='🎞 Blink / Animation'; if(ref.getAttribute('style')) b.setAttribute('style',ref.getAttribute('style'));
-    b.onclick=function(){window.advAnimOpen()};
-    ref.parentNode.appendChild(b);
-  }
-  setInterval(menuBtn,1000);
   apply();
 })();
 </script>
