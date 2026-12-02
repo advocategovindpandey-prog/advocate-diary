@@ -176,7 +176,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:12px}
 .pill-yel{background:#fde047;color:#5c4200;border:1px solid #d4a800}.pill-red{background:#c62828;color:#fff;border:1px solid #9b1c1c}
 .case-card.pendrem:not(.missed){border:2px solid #e0b400;border-left:4px solid #f5c400;background:#fffbe0}
 .stat .stat-sub{display:block;margin-top:6px}
-#pendingBar{position:relative;z-index:62;overflow:hidden;white-space:nowrap;padding:6px 0;background:#fff;box-shadow:0 2px 8px #0003}#pendingBar .nb-track{display:inline-flex;gap:8px;padding:0 10px;white-space:nowrap;width:max-content}#pendingBar:not(.nb-scroll) .nb-track{justify-content:center;width:100%}#pendingBar.nb-scroll .nb-track{animation:nbScroll linear infinite;padding:0;gap:0}#pendingBar .nb-grp{display:inline-flex;align-items:center;gap:8px;padding:0 10px;flex:0 0 auto;white-space:nowrap}#pendingBar .pill-yel,#pendingBar .pill-red{margin:0;font-size:13px;padding:5px 12px;flex:0 0 auto;display:inline-block}@keyframes nbScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+#pendingBar{position:relative;z-index:62;overflow:hidden;white-space:nowrap;padding:6px 0;background:#fff;box-shadow:0 2px 8px #0003}#pendingBar .nb-track{display:inline-flex;gap:8px;padding:0 10px;white-space:nowrap;width:max-content}#pendingBar:not(.nb-scroll) .nb-track{justify-content:center;width:100%}#pendingBar.nb-scroll .nb-track{animation:nbScroll linear infinite;padding:0;gap:0;will-change:transform;backface-visibility:hidden}#pendingBar .nb-grp{display:inline-flex;align-items:center;gap:8px;padding:0 10px;flex:0 0 auto;white-space:nowrap}#pendingBar .pill-yel,#pendingBar .pill-red{margin:0;font-size:13px;padding:5px 12px;flex:0 0 auto;display:inline-block}@keyframes nbScroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
 .badge-line{margin-bottom:4px}.part-scroll-controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:14px 0 4px;padding:8px;border-top:1px solid #e2e8f0}
 .part-scroll-controls .btn{min-width:130px}#nextList,#updateMatches,#catalogue,#caseForm,#settings{scroll-margin-top:52px}
 .cprow{padding:10px 6px;border-bottom:1px solid #e2e8f0;cursor:pointer}.cprow:active{background:#eef3fb}
@@ -2222,7 +2222,7 @@ function liveCases(){return cases.filter(c=>!c.inactive&&!c.disposed)}
 function isMissed(c){return !c.inactive&&!c.disposed&&c.nextDate<today()}
 function vsName(c){return `${esc(c.vadiName||c.party||'—')}${c.side==='vadi'?' ⭐':''} <span class="vs-word">vs</span> ${esc(c.prativadiName||'—')}${c.side==='prativadi'?' ⭐':''}`}
 function dayTag(s,col){if(!s)return '';const d=new Date(s+'T00:00:00');if(isNaN(d))return '';const n=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];return ` <span class="day3" style="font-weight:800;color:${col||(d.getDay()===0?'#c62828':'#8b4513')}">(${n})</span>`}
-function card(c,i){return `<article data-case-id="${c.id}" class="case-card ${c.inactive?'inactive':''} ${c.disposed?'disposed':''} ${isMissed(c)?'missed':''} ${partialRem(c)?'partial':(pendRem(c)?'pendrem':'')}">${c.inactive?`<div class="badge-line"><span class="pill-off">⏸ Deactivated</span></div>`:''}${c.disposed?`<div class="badge-line"><span class="pill-disposed">✅ Disposed</span></div>`:''}${(isMissed(c)||pendRem(c))?`<div class="badge-line">${isMissed(c)?'<span class="pill-red">⚠️ Missed Date</span>':''}${partialRem(c)?'<span class="pill-part">👥 '+remProgress(c).done+'/'+remProgress(c).total+' को भेजा — बाकी को भेजें</span>':(pendRem(c)?'<span class="pill-yel">📵 SMS/WhatsApp बाकी</span>':'')}</div>`:''}<div><span class="serial">${i+1}</span><b class="case-vs">${vsName(c)}</b> <span class="small">(${esc(c.caseNo)})</span>${c.type?`<span class="type-watermark">${esc(c.type)}</span>`:''}</div><div class="meta">${c.inactive&&c.inactiveReason?`<div class="small">⏸ कारण: ${esc(c.inactiveReason)}</div>`:''}${(caseAdvNames(c)||(settings.advocates&&settings.advocates.length>1))?`<div class="small">👤 Advocate: ${esc(caseAdvNames(c)||'—')}</div>`:''}${caseMukhtars(c).length?`<div class="small">मुख्तार आम: ${esc(caseMukhtars(c).map(m=>m.name||m.mobile).join(', '))}</div>`:''}<b style="color:${isMissed(c)?'#c62828':'#142b4a'}">Next Date: ${cardFmt(c.nextDate)}${dayTag(c.nextDate,isMissed(c)?'#c62828':'#142b4a')} <span class="days-left" style="white-space:nowrap">${daysRemaining(c.nextDate)}</span>${isMissed(c)?' · MISSED DATE':''}</b>${(c.notes&&String(c.notes).trim())?'<div class="p3-note" style="margin:6px 0 8px;padding:8px 10px;border-radius:10px;background:#fff7e6;border-left:4px solid #d97706;font-size:13px;color:#7c2d12;white-space:pre-wrap;line-height:1.35"><b>📝 नोट'+''+':</b> '+esc(c.notes)+'</div>':''}<br>कोर्ट: ${esc(c.court||'—')}${c.time?' · कोर्ट रूम: '+esc(c.time):''}<br>पिछली तारीख: <span style="font-family:'Poppins','Noto Sans Devanagari',system-ui,-apple-system,Arial,sans-serif;font-weight:400;font-size:inherit;text-decoration:line-through;text-decoration-color:currentColor;text-decoration-thickness:1px;text-decoration-skip-ink:none">${previousDateOf(c)?cardFmt(previousDateOf(c))+' ('+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(previousDateOf(c)+'T00:00:00').getDay()]+')':'—'}</span></div>${nextSpecialFieldHtml(c)}<div class="actions"><button type="button" class="btn sm gold" id="nextSpecialBtn-${c.id}" onclick="toggleNextSpecialDetails('${c.id}')">🔎 Special Details देखें</button><button class="btn" data-optbtn="1" onclick="toggleOptions('${c.id}')">⋮ विकल्प</button></div><div id="options-${c.id}" class="options-dialog hidden"><div class="actions"><button class="btn" onclick="loadEdit('${c.id}')">Edit</button>${c.inactive?'':`<button class="btn gray" onclick="toggleInlineDate('${c.id}')">Update Date</button><button class="btn green" onclick="openSendOptions('${c.id}')">📤 भेजें</button>`}<button class="btn gold" onclick="showHistory('${c.id}')">📜 History (${(c.history||[]).length})</button>${c.inactive?`<button class="btn green" onclick="activateCase('${c.id}')">▶ Activate</button>`:`<button class="btn gray" onclick="deactivateCase('${c.id}')">⏸ Deactivate</button>`}${c.disposed?`<button class="btn gray" onclick="undisposeCase('${c.id}')">↩ Mark Active</button>`:`<button class="btn green" onclick="disposeCase('${c.id}')">✅ Disposed</button>`}<button class="btn red" onclick="deleteCase('${c.id}')">Delete</button><button class="btn gray" onclick="toggleOptions('${c.id}')">⬅ Back</button></div></div><div id="inlineDate-${c.id}" class="inline-date hidden" style="margin-top:12px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc"><div style="font-size:18px;font-weight:900;color:#142b4a;margin-bottom:10px;border-bottom:1px solid #dbe3ee;padding-bottom:8px">📁 ${vsName(c)} <span class="small">(${esc(c.caseNo)})</span></div><label>नई अगली तारीख</label><input id="inlineDateInput-${c.id}" type="date" value="${c.nextDate||''}" style="display:block;margin:6px 0 10px;width:100%;padding:10px"><label>नोट / अगली तारीख का विवरण</label><textarea id="inlineNote-${c.id}" placeholder="वैकल्पिक विवरण" style="display:block;width:100%;min-height:80px;margin:6px 0 10px;padding:10px;box-sizing:border-box">${esc(c.notes||'')}</textarea><div class="actions"><button class="btn green" onclick="saveInlineDate('${c.id}')">यहीं सेव करें</button><button class="btn gold" onclick="openSendOptions('${c.id}')">📤 रिमाइंडर भेजें</button><button class="btn gray" onclick="showHistory('${c.id}')">History</button><button class="btn gray" onclick="toggleInlineDate('${c.id}')">⬅ Back</button></div></div><span class="case-file-watermark">Case File Date: ${cardFmt(c.caseDate||c.nextDate)}${cardDay(c.caseDate||c.nextDate)}</span></article>`}
+function card(c,i){return `<article data-case-id="${c.id}" class="case-card ${c.inactive?'inactive':''} ${c.disposed?'disposed':''} ${isMissed(c)?'missed':''} ${partialRem(c)?'partial':(pendRem(c)?'pendrem':'')}">${c.inactive?`<div class="badge-line"><span class="pill-off">⏸ Deactivated</span></div>`:''}${c.disposed?`<div class="badge-line"><span class="pill-disposed">✅ Disposed</span></div>`:''}${(isMissed(c)||pendRem(c))?`<div class="badge-line">${isMissed(c)?'<span class="pill-red">⚠️ Missed Date</span>':''}${partialRem(c)?'<span class="pill-part">👥 '+remProgress(c).done+'/'+remProgress(c).total+' को भेजा — बाकी को भेजें</span>':(pendRem(c)?'<span class="pill-yel">📵 SMS/WhatsApp बाकी</span>':'')}</div>`:''}<div><span class="serial">${i+1}</span><b class="case-vs">${vsName(c)}</b> <span class="small">(${esc(c.caseNo)})</span>${c.type?`<span class="type-watermark">${esc(c.type)}</span>`:''}</div><div class="meta">${c.inactive&&c.inactiveReason?`<div class="small">⏸ कारण: ${esc(c.inactiveReason)}</div>`:''}${(caseAdvNames(c)||(settings.advocates&&settings.advocates.length>1))?`<div class="small">👤 Advocate: ${esc(caseAdvNames(c)||'—')}</div>`:''}${caseMukhtars(c).length?`<div class="small">मुख्तार आम: ${esc(caseMukhtars(c).map(m=>m.name||m.mobile).join(', '))}</div>`:''}<b style="color:${isMissed(c)?'#c62828':'#142b4a'}">Next Date: ${cardFmt(c.nextDate)}${dayTag(c.nextDate,isMissed(c)?'#c62828':'#142b4a')} <span class="days-left" style="white-space:nowrap">${daysRemaining(c.nextDate)}</span>${isMissed(c)?' · MISSED DATE':''}</b>${(c.notes&&String(c.notes).trim())?'<div class="p3-note" style="margin:6px 0 8px;padding:8px 10px;border-radius:10px;background:#fff7e6;border-left:4px solid #d97706;font-size:13px;color:#7c2d12;white-space:pre-wrap;line-height:1.35"><b>📝 नोट'+''+':</b> '+esc(c.notes)+'</div>':''}<br>कोर्ट: ${esc(c.court||'—')}${c.time?' · कोर्ट रूम: '+esc(c.time):''}<br>पिछली तारीख: <span style="font-family:'Poppins','Noto Sans Devanagari',system-ui,-apple-system,Arial,sans-serif;font-weight:400;font-size:inherit;text-decoration:line-through;text-decoration-color:currentColor;text-decoration-thickness:1px;text-decoration-skip-ink:none">${previousDateOf(c)?cardFmt(previousDateOf(c))+' ('+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(previousDateOf(c)+'T00:00:00').getDay()]+')':'—'}</span></div>${nextSpecialFieldHtml(c)}<div class="actions"><button type="button" class="btn sm gold" id="nextSpecialBtn-${c.id}" onclick="toggleNextSpecialDetails('${c.id}')">🔎 Special Details देखें</button><button class="btn" data-optbtn="1" onclick="toggleOptions('${c.id}')">⋮ विकल्प</button></div><div id="options-${c.id}" class="options-dialog hidden"><div class="actions"><button class="btn" onclick="loadEdit('${c.id}')">Edit</button>${c.inactive?'':`<button class="btn gray" onclick="toggleInlineDate('${c.id}')">Update Date</button><button class="btn green" onclick="openSendOptions('${c.id}')">📤 भेजें</button>`}<button class="btn" onclick="advAnimOpen()">🎞 Blink</button><button class="btn gold" onclick="showHistory('${c.id}')">📜 History (${(c.history||[]).length})</button>${c.inactive?`<button class="btn green" onclick="activateCase('${c.id}')">▶ Activate</button>`:`<button class="btn gray" onclick="deactivateCase('${c.id}')">⏸ Deactivate</button>`}${c.disposed?`<button class="btn gray" onclick="undisposeCase('${c.id}')">↩ Mark Active</button>`:`<button class="btn green" onclick="disposeCase('${c.id}')">✅ Disposed</button>`}<button class="btn red" onclick="deleteCase('${c.id}')">Delete</button><button class="btn gray" onclick="toggleOptions('${c.id}')">⬅ Back</button></div></div><div id="inlineDate-${c.id}" class="inline-date hidden" style="margin-top:12px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc"><div style="font-size:18px;font-weight:900;color:#142b4a;margin-bottom:10px;border-bottom:1px solid #dbe3ee;padding-bottom:8px">📁 ${vsName(c)} <span class="small">(${esc(c.caseNo)})</span></div><label>नई अगली तारीख</label><input id="inlineDateInput-${c.id}" type="date" value="${c.nextDate||''}" style="display:block;margin:6px 0 10px;width:100%;padding:10px"><label>नोट / अगली तारीख का विवरण</label><textarea id="inlineNote-${c.id}" placeholder="वैकल्पिक विवरण" style="display:block;width:100%;min-height:80px;margin:6px 0 10px;padding:10px;box-sizing:border-box">${esc(c.notes||'')}</textarea><div class="actions"><button class="btn green" onclick="saveInlineDate('${c.id}')">यहीं सेव करें</button><button class="btn gold" onclick="openSendOptions('${c.id}')">📤 रिमाइंडर भेजें</button><button class="btn gray" onclick="showHistory('${c.id}')">History</button><button class="btn gray" onclick="toggleInlineDate('${c.id}')">⬅ Back</button></div></div><span class="case-file-watermark">Case File Date: ${cardFmt(c.caseDate||c.nextDate)}${cardDay(c.caseDate||c.nextDate)}</span></article>`}
 
 function showInline(id){let el=$('inlineDate-'+id);if(!el)return;el.classList.remove('hidden')}
 function toggleInlineDate(id){let el=$('inlineDate-'+id);if(!el)return;let wasHidden=el.classList.contains('hidden');closeAllDialogs();if(!wasHidden)return;showInline(id);let i=$('inlineDateInput-'+id);if(i)i.focus()}
@@ -2234,7 +2234,7 @@ function saveInlineDate(id){let c=cases.find(x=>String(x.id)===String(id));if(!c
 function renderStats(){let LC=liveCases(),t=today(),tom=new Date(t+'T00:00:00');tom.setDate(tom.getDate()+1);let tomorrow=dateKey(tom),end=new Date(t+'T00:00:00');end.setDate(end.getDate()+7);let weekEnd=dateKey(end),up=LC.filter(c=>c.nextDate>=t),soon=up.filter(c=>(new Date(c.nextDate+'T00:00:00')-new Date(t+'T00:00:00'))/86400000<=4);let mc=LC.filter(isMissed).length,pc=LC.filter(pendRem).length;let e7=document.getElementById('next7_4dayCount'),e4=document.getElementById('soonCount');if(e7)e7.textContent=String(up.filter(c=>c.nextDate<=weekEnd).length);if(e4)e4.textContent=String(soon.length);if(typeof updateDashboardValues==='function')updateDashboardValues();renderNotifyBar();applyFollow()}
 const NOTIFY_BAR_META={
 rem2Due:['🔔 3 दिन पहले 2nd Reminder','pill-yel rem-anim',''],total:['📁 कुल केस','pill-yel',''],today:['📅 आज के केस','pill-yel',''],missed:['⚠️ Missed','pill-red',''],soon:['⏳ अगले 4 दिन','pill-yel',''],tomorrow:['🌅 कल','pill-yel',''],week:['🗓️ अगले 7 दिन','pill-yel',''],pendingReminder:['💬 SMS Reminder Due','pill-yel','background:#ffe5e8;color:#8e2432;border-color:#e7aab2'],partialReminder:['🕐 1/2 SMA Due','pill-yel','background:#dfeaff;color:#163f73;border-color:#9dbce8'],inactive:['⏸ Deactivate','pill-yel','background:#e2e8f0;color:#475569;border-color:#cbd5e1'],disposed:['✅ Disposed','pill-yel','background:#d9f2df;color:#14532d;border-color:#bfe3c9'],updatedSinceBackup:['💾 Backup के बाद Update','pill-yel','background:#e6ddff;color:#3b2a7a;border-color:#b9a8ee'],advNotifyUpdate:['👤 Advocate Notification Update','pill-yel','background:#ffe0b2;color:#7a3b00;border-color:#f0b872']};
-function renderNotifyBar(){let bar=$('pendingBar');if(!bar)return;var __prevT=null;try{var __old=bar.querySelector('.nb-track');var __an=(__old&&__old.getAnimations)?__old.getAnimations()[0]:null;if(__an&&__an.currentTime!=null)__prevT=__an.currentTime}catch(e){}if(settings.showNotifyBar===false){bar.classList.add('hidden');bar.innerHTML='';bar.classList.remove('nb-scroll');return}let keys=(settings.dashboardNotifyLinked!==false&&Array.isArray(settings.dashboardNotifyFilters))?settings.dashboardNotifyFilters:(Array.isArray(settings.notifyBarFilters)?settings.notifyBarFilters:[]);keys=keys.slice();keys=keys.map(k=>k==='next7_4day'?'week':k==='next7'?'week':k);if(!settings.nbUbkOff&&!keys.includes('updatedSinceBackup'))keys.push('updatedSinceBackup');if(settings.showRemRow!==false&&!Array.isArray(settings.dashboardNotifyFilters)&&!Array.isArray(settings.notifyBarFilters)&&!keys.includes('rem2Due'))keys.push('rem2Due');keys=keys.filter(k=>k!=='advNotifyUpdate');if(settings.nbRem2Off===true)keys=keys.filter(k=>k!=='rem2Due');if(!settings.nbAdvOff)keys.unshift('advNotifyUpdate');let data=dashboardMetricData(),html='',any=false,cols=settings.notifyBarColors||{};keys.forEach(k=>{let d=data[k];if(!d||d[0]===undefined||d[0]===null)return;if(Number(d[0])===0&&(settings.notifyShowZero!==true||k==='updatedSinceBackup'||k==='advNotifyUpdate'))return;any=true;let meta=NOTIFY_BAR_META[k]||['🔔 '+k,'pill-yel',''];let style=meta[2];if(cols[k]){style=`background:${cols[k]};color:#1a1a1a;border-color:${cols[k]}`}html+=`<span class="${meta[1]}" style="${style}" onclick="${k==='updatedSinceBackup'?'openGoogleBackupFromNotify()':`goPending('${d[1]}')`}">${meta[0]}: ${d[0]}</span>`});bar.classList.toggle('hidden',!any);bar.classList.remove('nb-scroll');bar.style.removeProperty('--nbdur');if(!any){bar.innerHTML='';return}bar.innerHTML=`<div class="nb-track">${html}</div>`;requestAnimationFrame(()=>{let track=bar.querySelector('.nb-track');if(!track)return;if(track.scrollWidth>bar.clientWidth+2){track.innerHTML='<div class="nb-grp">'+html+'</div><div class="nb-grp">'+html+'</div>';let dur=Math.max(8,track.scrollWidth/60);bar.style.setProperty('--nbdur',dur+'s');track.style.animationDuration=dur+'s';bar.classList.add('nb-scroll');if(__prevT!=null){try{var __na=track.getAnimations()[0];if(__na)__na.currentTime=__prevT%(dur*1000)}catch(e){}}}})}
+function renderNotifyBar(){let bar=$('pendingBar');if(!bar)return;var __prevT=null;try{var __old=bar.querySelector('.nb-track');var __an=(__old&&__old.getAnimations)?__old.getAnimations()[0]:null;if(__an&&__an.currentTime!=null)__prevT=__an.currentTime}catch(e){}if(settings.showNotifyBar===false){bar.classList.add('hidden');bar.innerHTML='';bar.classList.remove('nb-scroll');return}let keys=(settings.dashboardNotifyLinked!==false&&Array.isArray(settings.dashboardNotifyFilters))?settings.dashboardNotifyFilters:(Array.isArray(settings.notifyBarFilters)?settings.notifyBarFilters:[]);keys=keys.slice();keys=keys.map(k=>k==='next7_4day'?'week':k==='next7'?'week':k);if(!settings.nbUbkOff&&!keys.includes('updatedSinceBackup'))keys.push('updatedSinceBackup');if(settings.showRemRow!==false&&!Array.isArray(settings.dashboardNotifyFilters)&&!Array.isArray(settings.notifyBarFilters)&&!keys.includes('rem2Due'))keys.push('rem2Due');keys=keys.filter(k=>k!=='advNotifyUpdate');if(settings.nbRem2Off===true)keys=keys.filter(k=>k!=='rem2Due');if(!settings.nbAdvOff)keys.unshift('advNotifyUpdate');let data=dashboardMetricData(),html='',any=false,cols=settings.notifyBarColors||{};keys.forEach(k=>{let d=data[k];if(!d||d[0]===undefined||d[0]===null)return;if(Number(d[0])===0&&(settings.notifyShowZero!==true||k==='updatedSinceBackup'||k==='advNotifyUpdate'))return;any=true;let meta=NOTIFY_BAR_META[k]||['🔔 '+k,'pill-yel',''];let style=meta[2];if(cols[k]){style=`background:${cols[k]};color:#1a1a1a;border-color:${cols[k]}`}html+=`<span class="${meta[1]}" style="${style}" onclick="${k==='updatedSinceBackup'?'openGoogleBackupFromNotify()':`goPending('${d[1]}')`}">${meta[0]}: ${d[0]}</span>`});var __nbSig=(any?'v':'h')+'|'+html;if(bar.__nbSig===__nbSig&&bar.querySelector('.nb-track')&&bar.classList.contains('nb-scroll')===(bar.__nbScroll===true))return;bar.__nbSig=__nbSig;bar.classList.toggle('hidden',!any);bar.classList.remove('nb-scroll');bar.style.removeProperty('--nbdur');if(!any){bar.innerHTML='';return}bar.innerHTML=`<div class="nb-track">${html}</div>`;requestAnimationFrame(()=>{let track=bar.querySelector('.nb-track');if(!track)return;if(track.scrollWidth>bar.clientWidth+2){track.innerHTML='<div class="nb-grp">'+html+'</div><div class="nb-grp">'+html+'</div>';let dur=Math.max(8,track.scrollWidth/60);bar.style.setProperty('--nbdur',dur+'s');track.style.animationDuration=dur+'s';bar.classList.add('nb-scroll');bar.__nbScroll=true;if(__prevT!=null){try{var __na=track.getAnimations()[0];if(__na)__na.currentTime=__prevT%(dur*1000)}catch(e){}}}})}
 function pendRem(c){if(c.inactive||c.disposed)return false;return partialRem(c)||!!(c.updatedAt&&(!c.reminderSentAt||new Date(c.reminderSentAt).getTime()<new Date(c.updatedAt).getTime()))}
 function goPending(f){if(f==='rem2Due')return rem2OpenList();showStatCases(f)}
 function openGoogleBackupFromNotify(){
@@ -7626,7 +7626,7 @@ function clear(el){
 function play(el,c,opt){
   opt=opt||{};
   if(!el||!KF[c.style])return;
-  var dur=c.speed==='slow'?'2.4s':c.speed==='high'?'.55s':'1.2s';
+  var dur=c.speed==='slow'?'2.4s':c.speed==='high'?'.55s':'1.2s';dur=(parseFloat(dur)*(typeof window.advAnimMul==='function'?window.advAnimMul(el&&el.closest&&el.closest('#pendingBar')?'nb':'da'):1))+'s';
   var sig=[c.style,c.speed,c.color,opt.amp||'',opt.keepColor?'k':''].join('|');
   if(el.dataset.daSig===sig&&el.classList.contains('da-anim'))return; /* already running — don't restart */
   clear(el);
@@ -16516,13 +16516,13 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     /* 8. Update e-mail: JPG card + text */
     var EDK = ['caseNo', 'type', 'court', 'vadiName', 'prativadiName', 'caseDate', 'nextDate', 'time', 'notes', 'vadiMobile'];
     function diffC(a, b) { var out = []; EDK.forEach(function (k) { var o = String((a && a[k]) || ''), n = String((b && b[k]) || ''); if (o !== n && (o || n)) out.push({ f: k, o: o, n: n }); }); return out; }
-    function st(t) { return String(t == null ? '' : t).split('').map(function (c) { return c + '\u0336'; }).join(''); }
+    function st(t) { return String(t == null ? '' : t).split('').map(function (c) { return /[A-Za-z0-9\-]/.test(c) ? c + '\u0336' : c; }).join(''); }
     function fd(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v || '')); return m ? window.advFmtIso(v) : (v || '—'); }
     function ff(k) { return !(GN.mailF && GN.mailF[k] === false); }
     function mInfo(n) {
       var c = n.c || {}, ch = n.changes || [], nd = ch.filter(function (x) { return x.f === 'nextDate'; })[0], pv = '', adv = '';
       try { pv = typeof previousDateOf === 'function' ? previousDateOf(c) : ''; } catch (e) { } try { adv = typeof caseAdvNames === 'function' ? caseAdvNames(c) : ''; } catch (e) { }
-      return { caseNo: c.caseNo || '', vadi: c.vadiName || '', prati: c.prativadiName || '', court: c.court || '', room: c.time || '', adv: adv, notes: c.notes || '', type: c.type || '', prev: nd ? nd.o : (pv || (c.history && c.history[0] && c.history[0].date) || ''), next: c.nextDate || '', changes: ch, by: n.by || '', email: n.byEmail || '', at: n.at || Date.now(), title: n.title || '', due: n.due == null ? null : n.due };
+      return { cref: c, caseNo: c.caseNo || '', vadi: c.vadiName || '', prati: c.prativadiName || '', court: c.court || '', room: c.time || '', adv: adv, notes: c.notes || '', type: c.type || '', prev: nd ? nd.o : (pv || (c.history && c.history[0] && c.history[0].date) || ''), next: c.nextDate || '', changes: ch, by: n.by || '', email: n.byEmail || '', at: n.at || Date.now(), title: n.title || '', due: n.due == null ? null : n.due };
     }
     function mSubj(i) { return (i.title ? i.title + ': ' : '⚖️ केस अपडेट: ') + i.caseNo + ' — ' + i.vadi + ' बनाम ' + i.prati; }
     function mText(i) {
@@ -16570,35 +16570,51 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
       var im = document.createElement('img'); im.src = cv.toDataURL('image/jpeg', .92); im.style.cssText = 'width:100%;border-radius:10px;border:1px solid #e2e8f0'; p.b.appendChild(im);
       var pre = document.createElement('pre'); pre.style.cssText = 'white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;font:13px/1.5 system-ui,sans-serif;margin:8px 0'; pre.textContent = txt; p.b.appendChild(pre);
       p.b.appendChild(mk('📤 JPG + Text भेजें', '#0f766e', function () { cv.toBlob(function (bl) { var f = new File([bl], 'case-update.jpg', { type: 'image/jpeg' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: mSubj(i), text: txt }).catch(function () { }); return; } } catch (e) { } var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'case-update.jpg'; a.click(); toast('JPG डाउनलोड हुआ — Email में जोड़ें'); }, 'image/jpeg', .92); }));
-      p.b.appendChild(mk('📲 WhatsApp पर भेजें', '#16a34a', function () { var f = waFmtGet(); if (f === 'email' || f === 'mobile') waSend(i, f); else waFmtAsk(i); }));
-      p.b.appendChild(mk('⚙ WhatsApp फॉर्मेट: ' + (waFmtGet() === 'email' ? 'ईमेल' : waFmtGet() === 'mobile' ? 'मोबाइल' : 'चुनें') + ' (बदलें)', '#e2e8f0', function () { waFmtAsk(i); }));
+      p.b.appendChild(mk('📲 WhatsApp पर सीधे नंबर पे भेजें', '#16a34a', function () { waGo(i); }));
+      p.b.appendChild(mk('⚙ WhatsApp फॉर्मेट: ' + (waFmtGet() === 'email' ? 'ईमेल' : waFmtGet() === 'mobile' ? 'मोबाइल' : 'चुनें') + ' (बदलें)', '#e2e8f0', function () { waFmtAsk(i, false); }));
       p.b.appendChild(mk('✉ Email ऐप (सबको)', '#1d4ed8', function () { var r = recips(); location.href = 'mailto:?bcc=' + encodeURIComponent(r.join(',')) + '&subject=' + encodeURIComponent(mSubj(i)) + '&body=' + encodeURIComponent(txt); }));
       p.b.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); }));
     }
     function waFmtGet() { try { return localStorage.getItem('advWaFmt') || ''; } catch (e) { return ''; } }
     function waFmtSet(v) { try { localStorage.setItem('advWaFmt', v); } catch (e) { } }
-    function waSend(i, fmt) {
-      var txt = fmt === 'email' ? (mSubj(i) + '\n\n' + mText(i)) : mText(i).replace(/\n\n— Advocate Diary$/, '');
+    function waTxt(i, fmt) { return fmt === 'email' ? (mSubj(i) + '\n\n' + mText(i)) : mText(i).replace(/\n\n— Advocate Diary$/, ''); }
+    function waSendWA(i, fmt, num) {
+      var url = mkUrl('whatsapp', num, waTxt(i, fmt));
+      var w = window.open(url, '_blank');
+      if (!w) toast('पॉप-अप बंद है — WhatsApp खोलने की अनुमति दें');
       var cv = mCanvas(i);
-      cv.toBlob(function (bl) {
-        var f = new File([bl], 'case-update.jpg', { type: 'image/jpeg' });
-        try { if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], text: txt, title: mSubj(i) }).catch(function () { }); return; } } catch (e) { }
-        var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'case-update.jpg'; a.click();
-        toast('JPG डाउनलोड हुआ — WhatsApp में फोटो जोड़ें');
-        window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
-      }, 'image/jpeg', .92);
+      cv.toBlob(function (png) {
+        try {
+          navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
+            .then(function () { toast('📋 फोटो कॉपी हो गई — WhatsApp चैट में पेस्ट करें'); })
+            .catch(function () { toast('फोटो कॉपी नहीं हो सकी — नीचे JPG + Text बटन से भेजें'); });
+        } catch (e) { toast('फोटो कॉपी नहीं हो सकी'); }
+      }, 'image/png');
     }
-    function waFmtAsk(i) {
+    function waPick(i, fmt) {
+      var c = i.cref || {};
+      var tg = (typeof mkTargets === 'function' ? mkTargets(c) : []).filter(function (t) { return t && t.num; });
+      if (!tg.length) { var ml = (typeof mobileList === 'function' ? mobileList(c) : []); tg = ml.slice(0, 1).map(function (n) { return { num: n, name: '' }; }); }
+      if (!tg.length) return toast('इस केस में WhatsApp नंबर दर्ज नहीं है');
+      if (tg.length === 1) return waSendWA(i, fmt, tg[0].num);
+      var p = pop('<b style="font-size:15px">📲 किस नंबर पर भेजें?</b>');
+      tg.forEach(function (t) { p.b.appendChild(mk((t.name || '') + ' · ' + t.num, '#16a34a', function () { p.o.remove(); waSendWA(i, fmt, t.num); })); });
+      p.b.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); }));
+    }
+    function waGo(i) {
+      var f = waFmtGet();
+      if (f === 'email' || f === 'mobile') return waPick(i, f);
+      waFmtAsk(i, true);
+    }
+    function waFmtAsk(i, thenSend) {
       var p = pop('<b style="font-size:15px">📱 WhatsApp फॉर्मेट चुनें</b><div style="font-size:12px;color:#64748b;margin:4px 0">जो चुनेंगे वह अगली बार अपने-आप लगेगा।</div>');
-      p.b.appendChild(mk('📧 ईमेल फॉर्मेट', '#1d4ed8', function () { p.o.remove(); waFmtSet('email'); waSend(i, 'email'); }));
-      p.b.appendChild(mk('📱 मोबाइल फॉर्मेट', '#16a34a', function () { p.o.remove(); waFmtSet('mobile'); waSend(i, 'mobile'); }));
+      p.b.appendChild(mk('📧 ईमेल फॉर्मेट', '#1d4ed8', function () { p.o.remove(); waFmtSet('email'); if (thenSend) waPick(i, 'email'); }));
+      p.b.appendChild(mk('📱 मोबाइल फॉर्मेट', '#16a34a', function () { p.o.remove(); waFmtSet('mobile'); if (thenSend) waPick(i, 'mobile'); }));
       p.b.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); }));
     }
     window.waSendCase = function (id) {
       var c = cases.find(function (x) { return x && x.id === id; }); if (!c) return;
-      var i = mInfo({ c: c, changes: [], by: '', at: Date.now(), title: '⚖️ केस सूचना', due: 1 });
-      var f = waFmtGet();
-      if (f === 'email' || f === 'mobile') waSend(i, f); else waFmtAsk(i);
+      waGo(mInfo({ c: c, changes: [], by: '', at: Date.now(), title: '⚖️ केस सूचना', due: 1 }));
     };
     function mailSample() {
       var c = gnCases().filter(function (z) { return z && z.nextDate; })[0] || { caseNo: '123/2026', type: 'Civil Suit', court: 'Civil Judge', vadiName: 'राम प्रसाद', prativadiName: 'श्याम लाल', nextDate: ymd(new Date(Date.now() + 864e5 * 14)) };
@@ -18045,7 +18061,7 @@ function mkFab(id, txt, title, bottom, onTap) {
 function mkLink(id, txt, title, onTap, defLeft, defTop, sz) {
   var Z = sz || SZ;
   var b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.title = title;
-  b.style.cssText = 'position:absolute;width:' + Z + 'px;height:' + Z + 'px;border-radius:50%;border:0;background:#0f2a4a;color:#fff;font-size:' + Math.round(Z * 0.48) + 'px;line-height:1;z-index:50;box-shadow:0 2px 6px #0006,0 0 0 2px #d9a441;display:none;touch-action:none;padding:0;margin:0;left:' + Math.max(0, defLeft) + 'px;top:' + (defTop || 12) + 'px';
+  b.style.cssText = 'position:fixed;width:' + Z + 'px;height:' + Z + 'px;border-radius:50%;border:0;background:#0f2a4a;color:#fff;font-size:' + Math.round(Z * 0.48) + 'px;line-height:1;z-index:2147483640;box-shadow:0 2px 6px #0006,0 0 0 2px #d9a441;display:none;touch-action:none;padding:0;margin:0;left:' + Math.max(0, defLeft) + 'px;top:' + (defTop || 12) + 'px';
   b.dataset.defLeft = defLeft; b.dataset.defTop = defTop || 12;
   document.body.appendChild(b);
   try { var p = JSON.parse(localStorage.getItem('advFabPos:' + id) || 'null'); if (p) { b.style.left = Math.max(0, p.x) + 'px'; b.style.top = Math.max(0, p.y) + 'px'; } } catch (e) { }
@@ -18055,7 +18071,7 @@ function mkLink(id, txt, title, onTap, defLeft, defTop, sz) {
   b.addEventListener('pointermove', function (e) {
     if (!drag) return; var dx = e.clientX - sx, dy = e.clientY - sy; if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return; moved = true;
     var vx = Math.max(0, Math.min(innerWidth - Z, ox + dx)), vy = Math.max(0, Math.min(innerHeight - Z, oy + dy)), or = opRect();
-    b.style.left = (vx - or.left) + 'px'; b.style.top = (vy - or.top) + 'px'; e.preventDefault();
+    b.style.left = vx + 'px'; b.style.top = vy + 'px'; e.preventDefault();
   });
   b.addEventListener('pointercancel', function () { drag = false; });
   b.addEventListener('pointerup', function () { if (!drag) return; drag = false; if (moved) { try { localStorage.setItem('advFabPos:' + id, JSON.stringify({ x: parseInt(b.style.left), y: parseInt(b.style.top) })); } catch (e) { } } else { try { onTap(); } catch (e) { } } });
@@ -18068,11 +18084,11 @@ function resetPos() {
   var f = document.getElementById('cc-fab'); if (f) { f.style.left = '10px'; f.style.top = 'auto'; f.style.bottom = '70px'; }
   var u = document.getElementById('advUdFab'); if (u) { u.style.left = (innerWidth - 66) + 'px'; u.style.top = (innerHeight - 180) + 'px'; }
 }
-var ROWS = [];
+var ROWS = [['hideRef','🔄 Refresh बटन'],['hideSrv','🔗 सर्वर से जुड़ो बटन'],['hideMd','☑ केस चुनें / हटाएँ बटन'],['hideUd','⬆⬇ Up / Down बटन'],['hideCc','☁ Cloud बटन']];
 function settingsUI() {
   var host = document.getElementById('fabVisOptions'); if (!host || document.getElementById('advFabSet')) return;
   var d = document.createElement('div'); d.id = 'advFabSet'; d.style.cssText = 'margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1';
-  var h = '<b>📌 मूवेबल (खिसकने वाले) बटन</b><div class="small" style="margin:4px 0 6px">☁ क्लाउड, ⬇ नेविगेशन, 🔗 सर्वर से जुड़ो और 🔄 रिफ्रेश बटन हमेशा चालू रहते हैं। नीचे के टिक से सिर्फ़ सर्वर कंसोल बटन छिपा सकते हैं (टिक = छिपा)।</div>';
+  var h = '<b>📌 मूवेबल (खिसकने वाले) बटन</b><div class="small" style="margin:4px 0 6px">☁ क्लाउड, ⬇ नेविगेशन, 🔗 सर्वर से जुड़ो और 🔄 रिफ्रेश बटन हमेशा चालू रहते हैं। नीचे के टिक से हर बटन अलग-अलग छिपा सकते हैं (टिक = छिपा)।</div>';
   ROWS.forEach(function (r) { h += '<label class="opt" style="display:block;margin:5px 0"><input type="checkbox" data-fabk="' + r[0] + '"> ' + r[1] + '</label>'; });
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm gray" id="advFabReset">↺ बटनों की जगह Default करें</button><button type="button" class="btn sm" id="advFabOpenCc">☁ Cloud Control खोलें</button></div>';
   d.innerHTML = h; host.appendChild(d);
@@ -18083,9 +18099,11 @@ function settingsUI() {
 function syncBoxes() { var c = load(); document.querySelectorAll('#advFabSet input[data-fabk]').forEach(function (i) { var v = c[i.dataset.fabk] === true; if (i.checked !== v && document.activeElement !== i) i.checked = v; }); }
 function tick() {
   var cfg = load(), cl = document.documentElement.classList;
-  if (fabs.ref) fabs.ref.style.display = 'block';
-  if (fabs.srv) fabs.srv.style.display = 'block';
-  if (fabs.md) { var ds = document.querySelector('.dashboard-shell'); fabs.md.style.display = (ds && ds.offsetParent !== null) ? 'block' : 'none'; }
+  if (fabs.ref) fabs.ref.style.display = cfg.hideRef ? 'none' : 'block';
+  if (fabs.srv) fabs.srv.style.display = cfg.hideSrv ? 'none' : 'block';
+  if (fabs.md) { var ds = document.querySelector('.dashboard-shell'); fabs.md.style.display = (ds && ds.offsetParent !== null && !cfg.hideMd) ? 'block' : 'none'; }
+  var __u = document.getElementById('advUdFab'); if (__u) __u.style.display = cfg.hideUd ? 'none' : '';
+  var __c = document.getElementById('cc-fab'); if (__c) __c.style.display = cfg.hideCc ? 'none' : '';
   cl.toggle('adv-h-con', isHid('con', cfg));
   var old = document.getElementById('advFabBar'); if (old) old.remove();
   settingsUI(); syncBoxes();
@@ -18177,3 +18195,76 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   window.advMdOpen = open;
 })();
 </script>
+
+<script id="adv-anim-ctl">
+(function(){
+  var KEY='advAnimCfg';
+  var GROUPS=[
+    {k:'rem',t:'🔔 2nd Reminder पल्स',sel:'.rem-anim',base:1.3,spd:true},
+    {k:'da', t:'📊 डैशबोर्ड टाइल इफ़ेक्ट (Blink / Zoom / Pulse…)',sel:'.da-anim:not(#pendingBar .da-anim)',spd:true},
+    {k:'nb', t:'📢 नोटिफिकेशन रो के पिल इफ़ेक्ट',sel:'#pendingBar .nb-track span.da-anim',spd:true},
+    {k:'nbs',t:'➡ नोटिफिकेशन रो का स्क्रॉल',sel:'#pendingBar.nb-scroll .nb-track',spd:false},
+    {k:'tw', t:'↔ Tab Edit मोड का हिलना',sel:'.tab-edit .tab',base:0.6,spd:true}
+  ];
+  var MIN=0.25, MAX=8, STEP=0.5;
+  function cfg(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
+  function get(k){var c=cfg()[k]||{};var m=Number(c.mul);return {on:c.on===true,mul:(m>0?m:1)}}
+  function save(k,p){var c=cfg();c[k]=Object.assign(get(k),p);try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}apply();}
+  function apply(){
+    var css='';
+    GROUPS.forEach(function(g){var s=get(g.k);
+      if(!s.on) css+=g.sel+'{animation:none!important}';
+      else if(g.base && s.mul!==1) css+=g.sel+'{animation-duration:'+(g.base*s.mul)+'s!important}';
+    });
+    var st=document.getElementById('adv-anim-css');
+    if(!st){st=document.createElement('style');st.id='adv-anim-css';document.head.appendChild(st)}
+    if(!get('nbs').on) css+='#pendingBar .nb-track{white-space:normal!important;width:100%!important;flex-wrap:wrap!important;justify-content:center!important;padding:2px 6px!important;gap:6px!important;animation:none!important}#pendingBar .nb-grp{display:none!important}';
+    st.textContent=css;
+  }
+  window.advAnimMul=function(k){return get(k).mul};
+  window.advAnimOn=function(k){return get(k).on};
+  function btn(txt,bg,fn){var b=document.createElement('button');b.type='button';b.textContent=txt;b.style.cssText='border:0;border-radius:8px;padding:7px 10px;font:800 12px system-ui;color:#fff;background:'+bg+';margin:2px;cursor:pointer';b.onclick=fn;return b}
+  function fmt(m){return (Math.round(m*100)/100)+'x'}
+  window.advAnimOpen=function(){
+    var old=document.getElementById('advAnimPop'); if(old){old.remove();return}
+    var o=document.createElement('div'); o.id='advAnimPop';
+    o.style.cssText='position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:12px';
+    var box=document.createElement('div');
+    box.style.cssText='background:#fff;color:#0f172a;border-radius:14px;max-width:480px;width:100%;max-height:90vh;overflow:auto;padding:14px;font:600 13px system-ui;box-shadow:0 10px 30px rgba(0,0,0,.35)';
+    box.innerHTML='<div style="font:900 15px system-ui;margin-bottom:4px">🎞 Animation / Blink कंट्रोल</div><div style="font-size:12px;color:#64748b;margin-bottom:10px">हर ब्लिंक अलग से बंद कर सकते हैं, या ⏱ से टाइमिंग घटा/बढ़ा सकते हैं। बदलाव इसी फ़ोन पर सेव रहता है।</div>';
+    function rerender(){o.remove();window.advAnimOpen()}
+    GROUPS.forEach(function(g){
+      var s=get(g.k);
+      var row=document.createElement('div'); row.style.cssText='border:1px solid #e2e8f0;border-radius:10px;padding:8px;margin:6px 0';
+      var lab=document.createElement('div'); lab.style.cssText='font-weight:800;margin-bottom:4px'; lab.textContent=g.t; row.appendChild(lab);
+      row.appendChild(btn(s.on?'● चालू (बंद करें)':'○ बंद (चालू करें)', s.on?'#16a34a':'#64748b', function(){save(g.k,{on:!s.on});rerender()}));
+      if(g.spd){
+        row.appendChild(btn('⏱ धीमा ➕', '#1d4ed8', function(){save(g.k,{mul:Math.min(MAX,s.mul+STEP)});rerender()}));
+        row.appendChild(btn('⏱ तेज़ ➖', '#1d4ed8', function(){save(g.k,{mul:Math.max(MIN,s.mul-STEP)});rerender()}));
+        row.appendChild(btn('सामान्य (1x)', '#94a3b8', function(){save(g.k,{mul:1});rerender()}));
+        var v=document.createElement('span'); v.style.cssText='margin-left:6px;font-weight:800;color:#0f172a'; v.textContent='अभी: '+fmt(s.mul); row.appendChild(v);
+      }
+      box.appendChild(row);
+    });
+    var all=document.createElement('div'); all.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:10px';
+    all.appendChild(btn('सब बंद करें (ब्लिंक रोकें)','#dc2626',function(){GROUPS.forEach(function(g){save(g.k,{on:false})});rerender()}));
+    all.appendChild(btn('सब चालू करें','#16a34a',function(){GROUPS.forEach(function(g){save(g.k,{on:true,mul:1})});rerender()}));
+    all.appendChild(btn('बंद करें','#0f172a',function(){o.remove()}));
+    box.appendChild(all);
+    o.appendChild(box); o.addEventListener('click',function(e){if(e.target===o)o.remove()});
+    document.body.appendChild(o);
+  };
+  /* ⚙ मेनू में भी बटन: मेनू में "Multiple Delete" वाले बटन के बगल में */
+  function menuBtn(){
+    if(document.getElementById('advAnimMenuBtn')) return;
+    var ref=[].slice.call(document.querySelectorAll('button')).find(function(b){return /Multiple Delete|Dustbin/.test(b.textContent||'')});
+    if(!ref||!ref.parentNode) return;
+    var b=document.createElement('button'); b.id='advAnimMenuBtn'; b.type='button'; b.className=ref.className; b.textContent='🎞 Blink / Animation'; if(ref.getAttribute('style')) b.setAttribute('style',ref.getAttribute('style'));
+    b.onclick=function(){window.advAnimOpen()};
+    ref.parentNode.appendChild(b);
+  }
+  setInterval(menuBtn,1000);
+  apply();
+})();
+</script>
+
