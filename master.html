@@ -1851,6 +1851,10 @@ function resendRow(id,kind,idx,mode){let c=cases.find(x=>x.id===id);let r=c&&rec
 function resendEmail(id,idx){let c=cases.find(x=>x.id===id),e=c&&emailList(c)[idx];if(!e)return;askResend(()=>{window._fk=window._fk||{};window._fk[nk(e)]=1;doSend(id,idx,'email')})}
 function recRow(c,id,r){let done=isSent(c,r.num),fn=r.kind==='mk'?'sendMukhtar':'doSend',bs='style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:8px;border:1.5px solid '+(done?'#e2e8f0':'#d9a441')+';border-radius:10px;background:'+(done?'#f1f5f9':'#fffdf5')+'"';return `<div ${bs}><span style="flex:1;min-width:130px;${done?'opacity:.45':''}"><b>${esc(r.name)}</b> <span class="small">(${r.role})</span><div class="small">${esc(r.num)}</div></span>`+(done?`<button class="btn sm gray" disabled>✅ भेजा गया</button><button class="btn sm gray" onclick="resendRow('${id}','${r.kind}',${r.idx},'whatsapp')">🔁 WhatsApp</button><button class="btn sm gray" onclick="resendRow('${id}','${r.kind}',${r.idx},'sms')">🔁 SMS</button>`:`<button class="btn sm green" onclick="${fn}('${id}',${r.idx},'whatsapp')">🟢 WhatsApp</button><button class="btn sm gray" onclick="${fn}('${id}',${r.idx},'sms')">💬 SMS</button>`)+`</div>`}
 function emailRow(c,id,e,i){let done=isSent(c,e);return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:8px;border:1.5px solid #e2e8f0;border-radius:10px;background:${done?'#f1f5f9':'#fff'}"><span style="flex:1;min-width:130px;${done?'opacity:.45':''}" class="small">${esc(e)}</span>`+(done?`<button class="btn sm gray" disabled>✅ भेजा गया</button><button class="btn sm gray" onclick="resendEmail('${id}',${i})">🔁 दोबारा</button>`:`<button class="btn sm green" onclick="doSend('${id}',${i},'email')">✉️ Email</button>`)+`</div>`}
+function waFmtGet(){try{return localStorage.getItem('advWaFmt')||''}catch(e){return ''}}
+function waFmtSet(v){try{localStorage.setItem('advWaFmt',v)}catch(e){}}
+function waFmtRow(id){var f=waFmtGet();var lab=f==='email'?'📧 ईमेल':f==='mobile'?'📱 मोबाइल':'अभी चुना नहीं';return '<div class="small" style="margin:10px 0 4px;color:#0f2a4a;font-weight:800">📱 WhatsApp फॉर्मेट: '+lab+'</div><div class="actions compact"><button class="btn sm" onclick="waFmtPickSet(\'email\',\''+id+'\')">📧 ईमेल फॉर्मेट</button><button class="btn sm" onclick="waFmtPickSet(\'mobile\',\''+id+'\')">📱 मोबाइल फॉर्मेट</button></div><div class="actions compact" style="margin-top:6px"><button class="btn green" onclick="waSendCase(\''+id+'\')">📲 WhatsApp (फोटो + टेक्स्ट)</button></div>'}
+function waFmtPickSet(v,id){waFmtSet(v);try{toast('WhatsApp फॉर्मेट: '+(v==='email'?'ईमेल':'मोबाइल')+' सेट')}catch(e){};openSendOptions(id)}
 function openSendOptions(id){
   document.querySelectorAll('.options-dialog:not(.hidden)').forEach(o=>o.classList.add('hidden'));document.querySelectorAll('.inline-date:not(.hidden)').forEach(o=>o.classList.add('hidden'));
   let c=cases.find(x=>x.id===id);if(!c)return;
@@ -1859,7 +1863,7 @@ function openSendOptions(id){
   let pend=recs.filter(r=>!isSent(c,r.num)),done=recs.filter(r=>isSent(c,r.num));
   let r2on=rem2Eligible(c);if(r2on&&rem2OnlyMode(c))pend=[];
   let html=`<h2>रिमाइंडर भेजें</h2><p class="small">केस: ${vsName(c)} (${esc(c.caseNo)})</p>`;
-  if(r2on)html+=rem2Section(c,id);
+  if(r2on)html+=rem2Section(c,id);html+=waFmtRow(id);
   if(pend.length){if(!r2on)html+=`<div class="small" style="margin:10px 0 4px;color:#8a6418;font-weight:800">🔔 अभी भेजना बाकी (${pend.length})</div>`+pend.map(r=>recRow(c,id,r)).join('');if(pend.length>1)html+=`<div class="actions compact"><button class="btn green" onclick="bulkPending('${id}','whatsapp')">📤 सभी बाकी को WhatsApp (एक-एक करके)</button><button class="btn gray" onclick="bulkPending('${id}','sms')">📤 सभी बाकी को SMS</button></div>`}
   if(done.length)html+=`<div class="small" style="margin:14px 0 4px;color:#64748b;font-weight:800">✅ भेजा जा चुका — नया Date Update होने तक बंद</div>`+done.map(r=>recRow(c,id,r)).join('');
   if(emails.length)html+=`<div class="small" style="margin:14px 0 4px;color:#64748b;font-weight:800">✉️ Email</div>`+emails.map((e,i)=>emailRow(c,id,e,i)).join('');
@@ -16566,9 +16570,36 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
       var im = document.createElement('img'); im.src = cv.toDataURL('image/jpeg', .92); im.style.cssText = 'width:100%;border-radius:10px;border:1px solid #e2e8f0'; p.b.appendChild(im);
       var pre = document.createElement('pre'); pre.style.cssText = 'white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;font:13px/1.5 system-ui,sans-serif;margin:8px 0'; pre.textContent = txt; p.b.appendChild(pre);
       p.b.appendChild(mk('📤 JPG + Text भेजें', '#0f766e', function () { cv.toBlob(function (bl) { var f = new File([bl], 'case-update.jpg', { type: 'image/jpeg' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: mSubj(i), text: txt }).catch(function () { }); return; } } catch (e) { } var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'case-update.jpg'; a.click(); toast('JPG डाउनलोड हुआ — Email में जोड़ें'); }, 'image/jpeg', .92); }));
+      p.b.appendChild(mk('📲 WhatsApp पर भेजें', '#16a34a', function () { var f = waFmtGet(); if (f === 'email' || f === 'mobile') waSend(i, f); else waFmtAsk(i); }));
+      p.b.appendChild(mk('⚙ WhatsApp फॉर्मेट: ' + (waFmtGet() === 'email' ? 'ईमेल' : waFmtGet() === 'mobile' ? 'मोबाइल' : 'चुनें') + ' (बदलें)', '#e2e8f0', function () { waFmtAsk(i); }));
       p.b.appendChild(mk('✉ Email ऐप (सबको)', '#1d4ed8', function () { var r = recips(); location.href = 'mailto:?bcc=' + encodeURIComponent(r.join(',')) + '&subject=' + encodeURIComponent(mSubj(i)) + '&body=' + encodeURIComponent(txt); }));
       p.b.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); }));
     }
+    function waFmtGet() { try { return localStorage.getItem('advWaFmt') || ''; } catch (e) { return ''; } }
+    function waFmtSet(v) { try { localStorage.setItem('advWaFmt', v); } catch (e) { } }
+    function waSend(i, fmt) {
+      var txt = fmt === 'email' ? (mSubj(i) + '\n\n' + mText(i)) : mText(i).replace(/\n\n— Advocate Diary$/, '');
+      var cv = mCanvas(i);
+      cv.toBlob(function (bl) {
+        var f = new File([bl], 'case-update.jpg', { type: 'image/jpeg' });
+        try { if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], text: txt, title: mSubj(i) }).catch(function () { }); return; } } catch (e) { }
+        var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'case-update.jpg'; a.click();
+        toast('JPG डाउनलोड हुआ — WhatsApp में फोटो जोड़ें');
+        window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+      }, 'image/jpeg', .92);
+    }
+    function waFmtAsk(i) {
+      var p = pop('<b style="font-size:15px">📱 WhatsApp फॉर्मेट चुनें</b><div style="font-size:12px;color:#64748b;margin:4px 0">जो चुनेंगे वह अगली बार अपने-आप लगेगा।</div>');
+      p.b.appendChild(mk('📧 ईमेल फॉर्मेट', '#1d4ed8', function () { p.o.remove(); waFmtSet('email'); waSend(i, 'email'); }));
+      p.b.appendChild(mk('📱 मोबाइल फॉर्मेट', '#16a34a', function () { p.o.remove(); waFmtSet('mobile'); waSend(i, 'mobile'); }));
+      p.b.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); }));
+    }
+    window.waSendCase = function (id) {
+      var c = cases.find(function (x) { return x && x.id === id; }); if (!c) return;
+      var i = mInfo({ c: c, changes: [], by: '', at: Date.now(), title: '⚖️ केस सूचना', due: 1 });
+      var f = waFmtGet();
+      if (f === 'email' || f === 'mobile') waSend(i, f); else waFmtAsk(i);
+    };
     function mailSample() {
       var c = gnCases().filter(function (z) { return z && z.nextDate; })[0] || { caseNo: '123/2026', type: 'Civil Suit', court: 'Civil Judge', vadiName: 'राम प्रसाद', prativadiName: 'श्याम लाल', nextDate: ymd(new Date(Date.now() + 864e5 * 14)) };
       mailPreview(mInfo({ c: c, by: (S.prof && S.prof.name) || 'Gopal', byEmail: (S.prof && S.prof.email) || '', at: Date.now(), changes: [{ f: 'nextDate', o: c.caseDate || ymd(new Date()), n: c.nextDate }, { f: 'notes', o: '', n: 'अगली पेशी पर गवाही' }] }));
