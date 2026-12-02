@@ -2651,7 +2651,7 @@ function renderNext(){
   }
   const _ps=Math.max(20,parseInt(localStorage.getItem('advPageSize'))||100); const _sig=_sv+'|'+q+'|'+from+'|'+to+'|'+nextFilter+'|'+_ps; if(window._nextSig!==_sig){window._nextSig=_sig;window._nextLim=_ps;}
   window._nextListCur=list; const _lim=window._nextLim||_ps;
-  patchKeyedCaseList($('nextList'),list.length?list.slice(0,_lim).map(card).join('')+(list.length>_lim?'<button class="btn" type="button" style="width:100%;margin:10px 0" onclick="window._nextLim=(window._nextLim||'+_ps+')+'+_ps+';renderNext()">⬇ और '+_ps+' दिखाएँ ('+Math.min(_lim,list.length)+' / '+list.length+')</button>':''):'<div class="empty">चुनी गई तारीख/अवधि में कोई केस नहीं।</div>');
+  $('nextList').innerHTML=list.length?list.slice(0,_lim).map(card).join('')+(list.length>_lim?'<button class="btn" type="button" style="width:100%;margin:10px 0" onclick="window._nextLim=(window._nextLim||'+_ps+')+'+_ps+';renderNext()">⬇ और '+_ps+' दिखाएँ ('+Math.min(_lim,list.length)+' / '+list.length+')</button>':''):'<div class="empty">चुनी गई तारीख/अवधि में कोई केस नहीं।</div>';
 }
 function nextMonth(offset,fromQuickButtons){
   let base=$('nextFromDate').value?new Date($('nextFromDate').value+'T00:00:00'):new Date();
@@ -2702,7 +2702,7 @@ function daysRemaining(date){if(!date)return '';let a=new Date();a.setHours(0,0,
 function renderUpdateMatches(){
   let q=$('updateQuery').value.toLowerCase().trim();
   let list=sorted(mukFilterList(advFilt(liveCases(),'updAdvBox')).filter(c=>!q||[c.party,c.vadiName,c.prativadiName,c.caseNo,c.court,...Object.values(customFieldValues(c))].some(v=>String(v||'').toLowerCase().includes(q))));
-  patchKeyedCaseList($('updateMatches'),list.length?list.map(c=>`<div data-case-id="${esc(c.id)}" class="case-card"><b class="case-vs">${vsName(c)}</b> <span class="small">(${esc(c.caseNo)})</span><div class="meta"><div class="small">👤 Advocate: ${esc(caseAdvNames(c)||'—')}</div>अगली तारीख:<div class="update-next-highlight"><span class="date-label">NEXT DATE</span><span>${fmt(c.nextDate)} ${daysRemaining(c.nextDate)}</span></div><br>कोर्ट: ${esc(c.court||'—')}</div><button class="btn" data-update-btn="${c.id}" onclick="openUpdate('${c.id}')">यह केस चुनें</button></div>`).join(''):'<div class="empty">कोई केस नहीं मिला।</div>');
+  $('updateMatches').innerHTML=list.length?list.map(c=>`<div class="case-card"><b class="case-vs">${vsName(c)}</b> <span class="small">(${esc(c.caseNo)})</span><div class="meta"><div class="small">👤 Advocate: ${esc(caseAdvNames(c)||'—')}</div>अगली तारीख:<div class="update-next-highlight"><span class="date-label">NEXT DATE</span><span>${fmt(c.nextDate)} ${daysRemaining(c.nextDate)}</span></div><br>कोर्ट: ${esc(c.court||'—')}</div><button class="btn" data-update-btn="${c.id}" onclick="openUpdate('${c.id}')">यह केस चुनें</button></div>`).join(''):'<div class="empty">कोई केस नहीं मिला।</div>';
 }
 function placeUpdatePopup(){
   let el=$('updateDetails');
@@ -3810,48 +3810,6 @@ function checkReminders(){
 }
 
 function updateFixedSaveBar(){let bar=$('fixedSaveBar'),btn=$('fixedSaveBtn');if(!bar||!btn)return;let active=[...document.querySelectorAll('.panel.page')].find(x=>!x.classList.contains('hidden'))?.id||'';let show=['new','settings'].includes(active);bar.style.display=show?'flex':'none';document.body.classList.toggle('has-fixed-save',show);if(active==='new'){btn.textContent='💾 Save Case';btn.onclick=()=>document.getElementById('caseForm')?.requestSubmit()}else if(active==='settings'){btn.textContent='💾 Save Settings';btn.onclick=()=>{let part=document.querySelector('#settings .settings-part:not(.hidden)')?.id||'advDetails';if(part==='advDetails')saveAdvocateDetails();else if(part==='backupStore')saveBackupStorage();else saveAppLayout()}}}
-
-
-/* WhatsApp-style sync rendering: preserve unchanged case-card DOM nodes. */
-function patchKeyedCaseList(el, html) {
-  if (!el) return;
-  var tmp = document.createElement('div');
-  tmp.innerHTML = html;
-  var old = Array.prototype.slice.call(el.children), keyed = {}, used = [];
-  old.forEach(function (n) {
-    var k = n.getAttribute && n.getAttribute('data-case-id');
-    if (k) keyed[k] = n;
-  });
-  Array.prototype.slice.call(tmp.children).forEach(function (n, i) {
-    var k = n.getAttribute && n.getAttribute('data-case-id');
-    var keep = k && keyed[k] && used.indexOf(keyed[k]) < 0 ? keyed[k] : null;
-    if (!keep && !k) keep = old.filter(function (o) {
-      return used.indexOf(o) < 0 && !o.getAttribute('data-case-id') && o.outerHTML === n.outerHTML;
-    })[0] || null;
-    if (keep) {
-      used.push(keep);
-      if (keep.outerHTML !== n.outerHTML) {
-        keep.replaceWith(n); keep = n; used[used.length - 1] = n; if (k) keyed[k] = n;
-      }
-      if (el.children[i] !== keep) el.insertBefore(keep, el.children[i] || null);
-    } else {
-      el.insertBefore(n, el.children[i] || null); used.push(n);
-    }
-  });
-  Array.prototype.slice.call(el.children).forEach(function (n) {
-    if (used.indexOf(n) < 0) n.remove();
-  });
-}
-function renderSyncVisible() {
-  try { if (typeof renderStats === 'function') renderStats(); } catch (e) {}
-  var active = document.querySelector('.panel.page:not(.hidden)');
-  if (!active) return;
-  try {
-    if (active.id === 'next' && typeof renderNext === 'function') renderNext();
-    else if (active.id === 'update' && typeof renderUpdateMatches === 'function') renderUpdateMatches();
-    else if (active.id === 'report' && typeof renderReport === 'function') renderReport();
-  } catch (e) { try { console.error('sync view update', e); } catch (x) {} }
-}
 
 function renderAll(){renderHeaderProfile();renderStats();renderNext();renderUpdateMatches();renderCatalogue();renderReport();checkReminders()}
 renderCaseTypeSelects();renderSubTypeManager();refreshBandLogoPreview();updateHeader();checkAutoBackup();renderAll();renderPartManage();renderDashboardManage();showSettingsPart('advDetails');setTimeout(function(){try{checkDailyBackupPrompt()}catch(e){}},700);(typeof slowInterval==='function'?slowInterval:setInterval)(checkAutoBackup,60*60*1000);(typeof slowInterval==='function'?slowInterval:setInterval)(checkReminders,60*60*1000);
@@ -13958,7 +13916,7 @@ async function initFb() {
     if (window.__advViewOnly) throw new Error('पहले Cloud फ़िल्टर हटाइए — आपका अपना डेटा अभी छुपा है');
     var had = cases.some(function (c) { return c._ov; }), ovSaved = [];
     if (had) { ovSaved = cases.filter(function (c) { return c._ov; }); cases = cases.filter(function (c) { return !c._ov; }); }
-    try { return fn(); } finally { try { persist(); } catch (e) { } if (had) { /* NEVER-ZERO: दूसरों के केस तुरंत वापस रखो, स्क्रीन-लॉक में ovApply रुका हो तब भी ख़ाली न दिखे */ try { cases = cases.concat(ovSaved); } catch (e) { } try { window.__advForceOv = 1; ovApply(); } catch (e) { } finally { window.__advForceOv = 0; } } else { try { renderSyncVisible(); } catch (e) { } } }
+    try { return fn(); } finally { try { persist(); } catch (e) { } if (had) { /* NEVER-ZERO: दूसरों के केस तुरंत वापस रखो, स्क्रीन-लॉक में ovApply रुका हो तब भी ख़ाली न दिखे */ try { cases = cases.concat(ovSaved); } catch (e) { } try { window.__advForceOv = 1; ovApply(); } catch (e) { } finally { window.__advForceOv = 0; } } else { try { renderAll(); } catch (e) { } } }
   }
   function edPop0() {
     var o = document.getElementById('ccEdPop'), q = EDL.q;
@@ -14708,7 +14666,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
   function sendChange(uid, rawId, ch) {
     var src = OV.srcs[uid];
     if (false && src && src.team && role() === 'user' && String(uid) !== String(S.prof.id) && !(S.prof.canEditMaster === true || (S.prof.perms && S.prof.perms.grpEdit === true))) { toast('🔒 ग्रुप के दूसरे केस में बदलाव का अधिकार Master ने नहीं दिया'); try { ovApply(); } catch (e) { } return Promise.resolve(); }
-    if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return tsEditDoc(uid, rawId, ch).then(function (r) { r = r || {}; if (r.r === 'q') toast('📴 ऑफ़लाइन — बदलाव सेव है, नेट आते ही आधार वर्ज़न के साथ भेजा जाएगा'); else if (r.r === 'conf') tsVerToast(1, 0); else if (r.r === 'old') tsVerToast(0, 1); else toast('✔ अपडेट हो गया'); try { OV._rsig = ''; window.__advForceOv = 1; ovApply(); } catch (e) { } finally { window.__advForceOv = 0; } /* UI refresh is coalesced by ovApply/ovRefresh; avoid a second full redraw. */ }).catch(function (e) { toast(errText(e)); });
+    if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return tsEditDoc(uid, rawId, ch).then(function (r) { r = r || {}; if (r.r === 'q') toast('📴 ऑफ़लाइन — बदलाव सेव है, नेट आते ही आधार वर्ज़न के साथ भेजा जाएगा'); else if (r.r === 'conf') tsVerToast(1, 0); else if (r.r === 'old') tsVerToast(0, 1); else toast('✔ अपडेट हो गया'); try { OV._rsig = ''; window.__advForceOv = 1; ovApply(); } catch (e) { } finally { window.__advForceOv = 0; } try { renderAll(); } catch (e) { } }).catch(function (e) { toast(errText(e)); });
     return sendEdit('update', rawId, ch, uid);
   }
   function tsStored(cid) { try { return JSON.parse(localStorage.getItem('advDiaryCases') || '[]').filter(function (c) { return String(c.id) === String(cid); })[0]; } catch (e) { return null; } }
@@ -15213,16 +15171,9 @@ function tsApply(snap) {
     throw new Error('Master data was changing; try again');
   }
   function ovSig() { var p = []; cases.forEach(function (c) { if (!c) return; var s = ''; for (var k in c) { var v = c[k]; if (v !== null && v !== undefined && typeof v !== 'object' && typeof v !== 'function') s += k + '=' + v + ';'; } var h = c.hist; s += 'h' + (h && h.length ? h[h.length - 1].at : 0) + '/' + (h ? h.length : 0); p.push(s); }); return p.join('\n') + '#' + (window.__advViewOnly ? 1 : 0) + '#' + (OV.sel || '') + JSON.stringify(OV.selSet || {}) + '#' + Object.keys(OV.srcs).map(function (u) { return u + (OV.srcs[u].name || ''); }).join(',') + '#' + ((S.prof && S.prof.id) || '') + (TS.id || ''); }
-  function ovRefresh() {
-    var sg = '';
-    try { sg = ovSig() + '#' + fnv(JSON.stringify(cases || [])); } catch (e) { sg = String(Date.now()); }
-    if (sg === OV._rsig) return;
-    OV._rsig = sg;
-    clearTimeout(OV._refreshTimer);
-    OV._refreshTimer = setTimeout(function () {
-      try { renderSyncVisible(); } catch (e) { }
-    }, 120);
-  }
+  function ovRefresh() { var sg = ''; try { sg = ovSig(); } catch (e) { } if (sg && sg === OV._rsig && Date.now() - (OV._rat || 0) < 600000) return; try { if (window.__advHoldGate && window.__advHoldGate(sg)) return; } catch (e) { } ovDoRefresh(sg); }
+  function ovDoRefresh(sg) { OV._rsig = sg; OV._rat = Date.now(); ['renderAll', 'p2Render', 'renderDashboardManage'].forEach(function (f) { try { if (typeof window[f] === 'function') window[f](); } catch (e) { } }); }
+  window.__advHoldApply = function () { var sg = ''; try { sg = ovSig(); } catch (e) { } ovDoRefresh(sg); };
   function nno(v) { return String(v || '').toLowerCase().replace(/\s+/g, ''); }
   function ckey(c) { return nno(c.type) + '|' + nno(c.caseNo) + '|' + nno(c.court); }
   function teq(a, b) { a = nno(a); b = nno(b); return !a || !b || a === b; }
@@ -18346,4 +18297,39 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   apply();
 })();
 </script>
-
+<script id="adv-hold-screen">
+/* HOLD-SCREEN: सर्वर से नया डेटा आने पर केस कार्ड अपने-आप नहीं बदलेंगे (ब्लिंक बंद). अंदर का डेटा सेव होता रहेगा;
+   स्क्रीन पर "नया डेटा" पॉपअप आएगा, OK दबाने पर ही कार्ड बदलेंगे. ऐप दोबारा खोलने पर नया डेटा अपने-आप दिखेगा. */
+(function(){
+  var KC='advDiaryCases',openUntil=Date.now()+8000,userAt=0,pend=false,rendered=false,pop=null;
+  try{var _s=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){try{if(k===KC&&this===window.localStorage&&!window.__advSys)userAt=Date.now()}catch(e){}return _s.apply(this,arguments)}}catch(e){}
+  function hide(){if(pop){pop.style.display='none'}}
+  function show(){
+    try{
+      if(!pop){
+        pop=document.createElement('div');pop.id='advHoldPop';
+        pop.style.cssText='position:fixed;left:50%;bottom:78px;transform:translateX(-50%);width:calc(100% - 28px);max-width:420px;z-index:2147483000;background:#0e2747;color:#fff;border:2px solid #f5c542;border-radius:14px;padding:12px 14px;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45);text-align:center';
+        pop.innerHTML='<div style="margin-bottom:9px">🔔 नया डेटा अपडेट हुआ है।<br><span style="font-weight:400;font-size:12.5px">OK दबाने पर केस कार्ड नए डेटा से बदल जाएँगे।</span></div><button id="advHoldOk" style="background:#f5c542;color:#0e2747;border:0;border-radius:9px;padding:8px 26px;font:800 14px system-ui;margin-right:8px">OK</button><button id="advHoldLater" style="background:transparent;color:#fff;border:1px solid #fff;border-radius:9px;padding:8px 16px;font:600 13px system-ui">बाद में</button>';
+        (document.body||document.documentElement).appendChild(pop);
+        pop.querySelector('#advHoldOk').onclick=function(){pend=false;hide();try{window.__advHoldApply&&window.__advHoldApply()}catch(e){}};
+        pop.querySelector('#advHoldLater').onclick=function(){hide()};
+      }
+      pop.style.display='block';
+    }catch(e){}
+  }
+  window.__advHoldGate=function(sg){
+    var now=Date.now();
+    if(!rendered){rendered=true;return false}            /* पहली बार स्क्रीन बनना */
+    if(now<openUntil)return false;                        /* ऐप खुलने के बाद के पहले 8 सेकंड */
+    if(window.__advForceOv&&!window.__advSys)return false;/* यूज़र का अपना एडिट */
+    if(now-userAt<5000)return false;                      /* यूज़र ने अभी-अभी खुद सेव किया */
+    pend=true;show();return true;                         /* सर्वर का बदलाव -> रोको + पॉपअप */
+  };
+  function reopen(){
+    openUntil=Date.now()+8000;
+    if(pend){pend=false;hide();try{window.__advHoldApply&&window.__advHoldApply()}catch(e){}}
+  }
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)reopen()});
+  window.addEventListener('pageshow',function(e){if(e&&e.persisted)reopen()});
+})();
+</script>
