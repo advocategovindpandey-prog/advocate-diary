@@ -18084,11 +18084,11 @@ function resetPos() {
   var f = document.getElementById('cc-fab'); if (f) { f.style.left = '10px'; f.style.top = 'auto'; f.style.bottom = '70px'; }
   var u = document.getElementById('advUdFab'); if (u) { u.style.left = (innerWidth - 66) + 'px'; u.style.top = (innerHeight - 180) + 'px'; }
 }
-var ROWS = [['hideRef','🔄 Refresh बटन'],['hideSrv','🔗 सर्वर से जुड़ो बटन'],['hideMd','☑ केस चुनें / हटाएँ बटन'],['hideUd','⬆⬇ Up / Down बटन'],['hideCc','☁ Cloud बटन']];
+var ROWS = [['hideRef','🔄 Refresh बटन'],['hideSrv','🔗 सर्वर से जुड़ो बटन'],['hideMd','☑ केस चुनें / हटाएँ बटन']];
 function settingsUI() {
   var host = document.getElementById('fabVisOptions'); if (!host || document.getElementById('advFabSet')) return;
   var d = document.createElement('div'); d.id = 'advFabSet'; d.style.cssText = 'margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1';
-  var h = '<b>📌 मूवेबल (खिसकने वाले) बटन</b><div class="small" style="margin:4px 0 6px">☁ क्लाउड, ⬇ नेविगेशन, 🔗 सर्वर से जुड़ो और 🔄 रिफ्रेश बटन हमेशा चालू रहते हैं। नीचे के टिक से हर बटन अलग-अलग छिपा सकते हैं (टिक = छिपा)।</div>';
+  var h = '<b>📌 मूवेबल (खिसकने वाले) बटन</b><div class="small" style="margin:4px 0 6px">☁ क्लाउड, ⬇ नेविगेशन, 🔗 सर्वर से जुड़ो और 🔄 रिफ्रेश बटन हमेशा चालू रहते हैं। नीचे के टिक से हर बटन अलग-अलग छिपा सकते हैं (टिक = छिपा)। ☁ क्लाउड और ⬆⬇ नेविगेशन बटन हमेशा चालू रहते हैं।</div>';
   ROWS.forEach(function (r) { h += '<label class="opt" style="display:block;margin:5px 0"><input type="checkbox" data-fabk="' + r[0] + '"> ' + r[1] + '</label>'; });
   h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm gray" id="advFabReset">↺ बटनों की जगह Default करें</button><button type="button" class="btn sm" id="advFabOpenCc">☁ Cloud Control खोलें</button></div>';
   d.innerHTML = h; host.appendChild(d);
@@ -18102,8 +18102,6 @@ function tick() {
   if (fabs.ref) fabs.ref.style.display = cfg.hideRef ? 'none' : 'block';
   if (fabs.srv) fabs.srv.style.display = cfg.hideSrv ? 'none' : 'block';
   if (fabs.md) { var ds = document.querySelector('.dashboard-shell'); fabs.md.style.display = (ds && ds.offsetParent !== null && !cfg.hideMd) ? 'block' : 'none'; }
-  var __u = document.getElementById('advUdFab'); if (__u) __u.style.display = cfg.hideUd ? 'none' : '';
-  var __c = document.getElementById('cc-fab'); if (__c) __c.style.display = cfg.hideCc ? 'none' : '';
   cl.toggle('adv-h-con', isHid('con', cfg));
   var old = document.getElementById('advFabBar'); if (old) old.remove();
   settingsUI(); syncBoxes();
@@ -18195,6 +18193,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   window.advMdOpen = open;
 })();
 </script>
+
+<style id="adv-always-on">#cc-fab{display:flex!important;align-items:center;justify-content:center}#advUdFab{display:flex!important;align-items:center;justify-content:center}</style>
 
 <script id="adv-anim-ctl">
 (function(){

@@ -17674,7 +17674,7 @@ function resetPos() {
   var f = document.getElementById('cc-fab'); if (f) { f.style.left = '10px'; f.style.top = 'auto'; f.style.bottom = '70px'; }
   var u = document.getElementById('advUdFab'); if (u) { u.style.left = (innerWidth - 66) + 'px'; u.style.top = (innerHeight - 180) + 'px'; }
 }
-var ROWS = [['hideRef','🔄 Refresh बटन'],['hideSrv','🔗 सर्वर से जुड़ो बटन'],['hideUd','⬆⬇ Up / Down बटन'],['hideCc','☁ Cloud बटन']];
+var ROWS = [['hideRef','🔄 Refresh बटन'],['hideSrv','🔗 सर्वर से जुड़ो बटन']];
 function settingsUI() {
   var host = document.getElementById('fabVisOptions'); if (!host || document.getElementById('advFabSet')) return;
   var d = document.createElement('div'); d.id = 'advFabSet'; d.style.cssText = 'margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1';
@@ -17691,8 +17691,6 @@ function tick() {
   var cfg = load(), cl = document.documentElement.classList;
   if (fabs.ref) fabs.ref.style.display = cfg.hideRef ? 'none' : 'block';
   if (fabs.srv) fabs.srv.style.display = cfg.hideSrv ? 'none' : 'block';
-  var __u = document.getElementById('advUdFab'); if (__u) __u.style.display = cfg.hideUd ? 'none' : '';
-  var __c = document.getElementById('cc-fab'); if (__c) __c.style.display = cfg.hideCc ? 'none' : '';
   var old = document.getElementById('advFabBar'); if (old) old.remove();
   settingsUI(); syncBoxes();
 }
@@ -17781,6 +17779,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   window.advMdOpen = open;
 })();
 </script>
+
+<style id="adv-always-on">#cc-fab{display:flex!important;align-items:center;justify-content:center}#advUdFab{display:flex!important;align-items:center;justify-content:center}</style>
 
 <script id="adv-anim-ctl">
 (function(){
