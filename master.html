@@ -13909,9 +13909,9 @@ async function initFb() {
   function edSnap() { var m = {}; cases.forEach(function (c) { if (!c._ov) m[c.id] = JSON.stringify(c); }); return m; }
   function edOwn(fn) {
     if (window.__advViewOnly) throw new Error('पहले Cloud फ़िल्टर हटाइए — आपका अपना डेटा अभी छुपा है');
-    var had = cases.some(function (c) { return c._ov; });
-    if (had) cases = cases.filter(function (c) { return !c._ov; });
-    try { return fn(); } finally { try { persist(); } catch (e) { } if (had) { try { ovApply(); } catch (e) { } } else { try { renderAll(); } catch (e) { } } }
+    var had = cases.some(function (c) { return c._ov; }), ovSaved = [];
+    if (had) { ovSaved = cases.filter(function (c) { return c._ov; }); cases = cases.filter(function (c) { return !c._ov; }); }
+    try { return fn(); } finally { try { persist(); } catch (e) { } if (had) { /* NEVER-ZERO: दूसरों के केस तुरंत वापस रखो, स्क्रीन-लॉक में ovApply रुका हो तब भी ख़ाली न दिखे */ try { cases = cases.concat(ovSaved); } catch (e) { } try { window.__advForceOv = 1; ovApply(); } catch (e) { } finally { window.__advForceOv = 0; } } else { try { renderAll(); } catch (e) { } } }
   }
   function edPop0() {
     var o = document.getElementById('ccEdPop'), q = EDL.q;
@@ -15156,7 +15156,7 @@ function tsApply(snap) {
   function nno(v) { return String(v || '').toLowerCase().replace(/\s+/g, ''); }
   function ckey(c) { return nno(c.type) + '|' + nno(c.caseNo) + '|' + nno(c.court); }
   function teq(a, b) { a = nno(a); b = nno(b); return !a || !b || a === b; }
-  function inGroup(u) { if (role() === 'master') return true; var sc = OV.srcs[u]; if (!sc) return false; if (srcTid(u) !== TS.id) return false; var a = (S.list || []).filter(function (x) { return x.id === u; })[0]; if (a && ((a.role !== 'user' && u !== TS.id) || (a.role === 'user' && (a.gid || a.parentId) !== TS.id))) return false; return true; }
+  function inGroup(u) { if (role() === 'master') return true; var sc = OV.srcs[u]; if (!sc) return false; if (srcTid(u) !== TS.id) return false; if (sc.team) return true; var a = (S.list || []).filter(function (x) { return x.id === u; })[0]; if (a && ((a.role !== 'user' && u !== TS.id) || (a.role === 'user' && (a.gid || a.parentId) !== TS.id))) return false; return true; }
   function grpSrc(u) { var sc = OV.srcs[u]; if (!sc) return false; if (sc.team && srcTid(u) === TS.id) return true; var ac = acctById(u); return !!(ac && S.prof && ac.role === 'user' && ac.parentId === S.prof.id); }
   function lastAtOf(c) { var h = (c && c.hist) || [], t = 0; for (var i = 0; i < h.length; i++) if (h[i].at > t) t = h[i].at; return t; }
   function dupUpd(x, c, sc) {
@@ -15165,7 +15165,7 @@ function tsApply(snap) {
     if (ch) { x.hist = ((x.hist || []).concat(c.hist || [])).sort(function (a, b) { return a.at - b.at; }).slice(-10); var lh = x.hist[x.hist.length - 1] || {}; x._updBy = lh.by || (sc && sc.name) || ''; if (c.history) x.history = c.history; }
   }
   function ovApply() {
-if (window.__advSlGate && !window.__advSlGate()) { try { dbg('ovApply gated'); } catch (e) { } return; }
+if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try { dbg('ovApply gated'); } catch (e) { } return; }
     try { ovFixNames();
       if (!window.__advViewOnly) OV.own = cases.filter(function (c) { return !c._ov && String(c.id).indexOf('ov_') !== 0; });
       var act = ''; try { act = activeAdvocate().id; } catch (e) { }
@@ -17331,6 +17331,8 @@ return true;
 } catch (e) { return true; }
 }
 window.__advSlGate = slGate;
+/* NEVER-ZERO watchdog (user): दूसरों का डेटा सर्वर-स्रोत में है पर स्क्रीन की सूची में नहीं — तुरंत वापस भरो */
+setInterval(function () { try { if (!S.prof || role() !== 'user' || window.__advViewOnly || OV.userSel || OV.sel || OV.selSet) return; if (cases.some(function (c) { return c && c._ov; })) return; var tot = 0; Object.keys(OV.srcs).forEach(function (u) { tot += ((OV.srcs[u] && OV.srcs[u].cases) || []).length; }); if (!tot) return; window.__advForceOv = 1; try { ovApply(); } finally { window.__advForceOv = 0; } } catch (e) { } }, 1500);
 ['touchstart', 'touchmove', 'scroll', 'wheel', 'keydown', 'pointerdown'].forEach(function (ev) { try { document.addEventListener(ev, function () { SL.tAt = Date.now(); }, { capture: true, passive: true }); } catch (e) { } });
 try { document.addEventListener('click', function () { SL.ck = Date.now(); }, { capture: true, passive: true }); } catch (e) { }
 setInterval(function () {
