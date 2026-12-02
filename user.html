@@ -14360,7 +14360,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
   function sendChange(uid, rawId, ch) {
     var src = OV.srcs[uid];
     if (false && src && src.team && role() === 'user' && String(uid) !== String(S.prof.id) && !(S.prof.canEditMaster === true || (S.prof.perms && S.prof.perms.grpEdit === true))) { toast('🔒 ग्रुप के दूसरे केस में बदलाव का अधिकार Master ने नहीं दिया'); try { ovApply(); } catch (e) { } return Promise.resolve(); }
-    if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return tsEditDoc(uid, rawId, ch).then(function (r) { r = r || {}; if (r.r === 'q') toast('📴 ऑफ़लाइन — बदलाव सेव है, नेट आते ही आधार वर्ज़न के साथ भेजा जाएगा'); else if (r.r === 'conf') tsVerToast(1, 0); else if (r.r === 'old') tsVerToast(0, 1); else toast('✔ अपडेट हो गया'); try { OV._rsig = ''; window.__advForceOv = 1; ovApply(); } catch (e) { } finally { window.__advForceOv = 0; } try { renderAll(); } catch (e) { } }).catch(function (e) { toast(errText(e)); });
+    if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return tsEditDoc(uid, rawId, ch).then(function (r) { r = r || {}; if (r.r === 'q') toast('📴 ऑफ़लाइन — बदलाव सेव है, नेट आते ही आधार वर्ज़न के साथ भेजा जाएगा'); else if (r.r === 'conf') tsVerToast(1, 0); else if (r.r === 'old') tsVerToast(0, 1); else toast('✔ अपडेट हो गया'); try { OV._rsig = ''; window.__advForceOv = 1; ovApply(); } catch (e) { } finally { window.__advForceOv = 0; } /* ovApply की batched refresh ही एक render करेगी; दूसरी immediate render हटाई */ }).catch(function (e) { toast(errText(e)); });
     return sendEdit('update', rawId, ch, uid);
   }
   function tsStored(cid) { try { return JSON.parse(localStorage.getItem('advDiaryCases') || '[]').filter(function (c) { return String(c.id) === String(cid); })[0]; } catch (e) { return null; } }
@@ -14864,8 +14864,18 @@ function tsApply(snap) {
     }
     throw new Error('Master data was changing; try again');
   }
-  function ovSig() { var p = []; cases.forEach(function (c) { if (!c) return; var s = ''; for (var k in c) { var v = c[k]; if (v !== null && v !== undefined && typeof v !== 'object' && typeof v !== 'function') s += k + '=' + v + ';'; } var h = c.hist; s += 'h' + (h && h.length ? h[h.length - 1].at : 0) + '/' + (h ? h.length : 0); p.push(s); }); return p.join('\n') + '#' + (window.__advViewOnly ? 1 : 0) + '#' + (OV.sel || '') + JSON.stringify(OV.selSet || {}) + '#' + Object.keys(OV.srcs).map(function (u) { return u + (OV.srcs[u].name || ''); }).join(',') + '#' + ((S.prof && S.prof.id) || '') + (TS.id || ''); }
-  function ovRefresh() { var sg = ''; try { sg = ovSig(); } catch (e) { } if (sg && sg === OV._rsig && Date.now() - (OV._rat || 0) < 600000) return; OV._rsig = sg; OV._rat = Date.now(); ['renderAll', 'p2Render', 'renderDashboardManage'].forEach(function (f) { try { if (typeof window[f] === 'function') window[f](); } catch (e) { } }); }
+  /* Stable signature: key-order बदलने या समान snapshot दोबारा आने पर redraw नहीं होगा. */
+  function ovSig() { var p = []; cases.forEach(function (c) { if (!c) return; var s = ''; Object.keys(c).sort().forEach(function (k) { var v = c[k]; if (v !== null && v !== undefined && typeof v !== 'object' && typeof v !== 'function') s += k + '=' + String(v) + ';'; }); s += 'h=' + JSON.stringify(c.hist || []); p.push(s); }); return p.join('\n') + '#' + (window.__advViewOnly ? 1 : 0) + '#' + (OV.sel || '') + '#' + JSON.stringify(OV.selSet || {}) + '#' + JSON.stringify(OV.userSel || null) + '#' + Object.keys(OV.srcs).sort().map(function (u) { return u + ':' + (OV.srcs[u].name || ''); }).join(',') + '#' + ((S.prof && S.prof.id) || '') + '#' + (TS.id || ''); }
+  /* Firestore के own/shared listeners अलग-अलग event भेज सकते हैं. उन्हें 450ms तक जोड़कर केवल आखिरी बदली हुई state एक बार paint करें. */
+  function ovRefresh() {
+    clearTimeout(OV._rTimer);
+    OV._rTimer = setTimeout(function () {
+      var sg = ''; try { sg = ovSig(); } catch (e) { }
+      if (!sg || sg === OV._rsig) return;
+      OV._rsig = sg; OV._rat = Date.now();
+      ['renderAll', 'p2Render', 'renderDashboardManage'].forEach(function (f) { try { if (typeof window[f] === 'function') window[f](); } catch (e) { } });
+    }, 450);
+  }
   function nno(v) { return String(v || '').toLowerCase().replace(/\s+/g, ''); }
   function ckey(c) { return nno(c.type) + '|' + nno(c.caseNo) + '|' + nno(c.court); }
   function teq(a, b) { a = nno(a); b = nno(b); return !a || !b || a === b; }
