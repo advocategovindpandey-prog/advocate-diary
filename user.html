@@ -13479,44 +13479,12 @@ async function initFb() {
     S.listAt = Date.now(); S.grpAt = Date.now();
     try { ovFixNames(); } catch (e) { } try { ovApply(); } catch (e) { } try { fillFilter(); } catch (e) { }
   }
-  async function readTeamCaseCount(profile) {
-    var F = S.fb, tid = role() === 'admin' ? S.prof.id :
-      (profile.role === 'user' ? (profile.gid || profile.parentId || profile.id) : profile.id);
-    if (!tid) return null;
-    var base = col('teams/' + tid + '/cases'), docs = {}, snap;
-    if (role() === 'master') {
-      snap = await F.getDocs(base);
-      snap.forEach(function (d) { docs[d.id] = d.data(); });
-    } else {
-      // Group member can query shared cases. The Admin's own unshared cases are
-      // queried separately and merged by document id.
-      snap = await F.getDocs(F.query(base, F.where('sh', '==', true)));
-      snap.forEach(function (d) { docs[d.id] = d.data(); });
-      if (profile.id === S.prof.id) {
-        var own = await F.getDocs(F.query(base, F.where('owner', '==', S.prof.id)));
-        own.forEach(function (d) { docs[d.id] = d.data(); });
-      }
-    }
-    var n = 0;
-    Object.keys(docs).forEach(function (k) {
-      var d = docs[k];
-      if (d && d.cid != null && d.owner === profile.id && d.del !== true) n++;
-    });
-    // Legacy fallback only when the new team store has no case documents.
-    if (n === 0) {
-      try {
-        var old = await F.getDoc(ref('userData/' + profile.id));
-        if (old.exists() && Number(old.data().caseCount) > 0) return Number(old.data().caseCount);
-      } catch (e) { /* no legacy read permission: show actual team count */ }
-    }
-    return n;
-  }
   async function fetchList() {
     var F = S.fb, q = role() === 'master' ? col('users') : F.query(col('users'), F.where('parentId', '==', S.prof.id));
     var s = await F.getDocs(q); S.list = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.id !== S.prof.id; });
     if (role() === 'master' && S.list.some(function (x) { return x.role === 'admin' && !x.groupCode && x.requestStatus !== 'pending' && x.requestStatus !== 'rejected'; })) { try { await syncGroups(); } catch (e) { } }
-    await Promise.all(S.list.map(async function (x) { try { x.caseCount = await readTeamCaseCount(x); } catch (e) { x.caseCount = null; } }));
-    if (role() === 'master' || role() === 'admin') { try { S.ownCaseCount = await readTeamCaseCount(S.prof); } catch (e) { S.ownCaseCount = null; } }
+    await Promise.all(S.list.map(async function (x) { try { var md = await F.getDoc(ref('userData/' + x.id)); x.caseCount = md.exists() ? (Number(md.data().caseCount) || 0) : 0; } catch (e) { x.caseCount = null; } }));
+    if (role() === 'master' || role() === 'admin') { try { var om = await F.getDoc(ref('userData/' + S.prof.id)); S.ownCaseCount = om.exists() ? (Number(om.data().caseCount) || 0) : 0; } catch (e) { S.ownCaseCount = null; } }
     S.listAt = Date.now(); draw();
   }
 
@@ -14224,9 +14192,7 @@ async function initFb() {
   function cfTick() {
     if (!S.prof || !S.fb || !S.db || (role() !== 'master' && role() !== 'admin')) return;
     if (CF.uid !== S.prof.id) { cfStop(); CF.uid = S.prof.id; S.unsub.push(cfStop); }
-    var tids = role() === 'master'
-      ? [S.prof.id].concat((S.list || []).filter(function (x) { return x.role === 'admin'; }).map(function (x) { return x.id; }))
-      : [S.prof.id];
+    var tids = [S.prof.id];
     /* टकराव सिर्फ़ अपने ग्रुप का — दूसरे Admin ग्रुप का टकराव Master को नहीं */
     tids.forEach(function (t) {
       if (CF.offs[t]) return; CF.offs[t] = function () { };
@@ -14450,7 +14416,7 @@ function tsKeepOthers(docs, partial) {
 try {
 var me = S.prof.id, n = 0, prev = {};
 Object.keys(docs).forEach(function (k) { var x = docs[k]; if (x && x.cid && x.owner !== me && x.del !== true) n++; });
-if (n > 0 && !TS.first && !partial) return docs;
+/* NEVER-SHRINK: सर्वर के जवाब में जो केस नहीं आया, वो ऐप से नहीं हटेगा; सिर्फ़ del:true पर हटेगा */
 Object.keys(TS.docs || {}).forEach(function (k) { var x = TS.docs[k]; if (x && x.cid && x.owner !== me && x.del !== true) prev[k] = x; });
 try { var m = JSON.parse(localStorage.getItem(tsCacheKey()) || '{}') || {}; Object.keys(m).forEach(function (k) { if (prev[k]) return; var x = m[k], ms = x.__ms || 0; x.at = { toMillis: function () { return ms; }, toDate: function () { return new Date(ms); } }; prev[k] = x; }); } catch (e) { }
 Object.keys(prev).forEach(function (k) { if (!docs[k]) docs[k] = prev[k]; });
@@ -14469,13 +14435,14 @@ tsApply({ forEach: function (f) { ks.forEach(function (k) { var x = m[k], ms = x
 window.__advEmptyRecheck = async function () { try { if (!S.prof || !S.fb || !TS.id) return; var F = S.fb, cc0 = col('teams/' + TS.id + '/cases'), sn = await F.getDocs(role() === 'master' ? cc0 : F.query(cc0, F.where('sh', '==', true))), me = S.prof.id, ok = false; sn.forEach(function (d) { var x = d.data(); if (x && x.cid && x.owner !== me && x.del !== true) ok = true; }); if (ok) { sn.__auth = true; sn.__partial = true; tsApply(sn); } } catch (e) { } };
 function tsApply(snap) {
     var me = S.prof.id, owners = {}, trash = [], docs = {}, notes = [];
-    snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; });
+    var bfList = []; snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; if (x && x.cid && x.sh === undefined && x.del !== true) bfList.push(d.id); });
     var authEmpty = false, holdEmpty = false;
     try { if (snap && snap.__auth === true && !TS.first) { var oN = 0; Object.keys(docs).forEach(function (k) { var x = docs[k]; if (x && x.cid && x.owner !== me && x.del !== true) oN++; }); authEmpty = !oN; if (authEmpty) { if (!TS._emT) { TS._emT = setTimeout(function () { TS._emT = 0; try { window.__advEmptyRecheck && window.__advEmptyRecheck(); } catch (e) { } }, 6000); } authEmpty = false; holdEmpty = true; } else if (!authEmpty && TS._emT) { clearTimeout(TS._emT); TS._emT = 0; } } } catch (e) { }
     if (authEmpty) { try { tdClear(); localStorage.removeItem(tsCacheKey()); TS._cacheS = ''; gcClear(); } catch (e) { } }
     else docs = tsKeepOthers(docs, (snap && snap.__partial === true) || holdEmpty);
     try { dbg('apply docs=' + Object.keys(docs).length + ' first=' + TS.first + ' auth=' + (snap && snap.__auth) + ' hold=' + holdEmpty + ' empty=' + authEmpty); } catch (x) { }
     TS.docs = docs;
+    try { if (role() === 'master' && snap && snap.__auth === true && bfList.length && !TS._shBf) { TS._shBf = 1; (async function () { try { for (var q = 0; q < bfList.length; q += 400) { var bb = S.fb.writeBatch(S.db); bfList.slice(q, q + 400).forEach(function (k) { bb.update(ref('teams/' + TS.id + '/cases/' + k), { sh: true }); }); await bb.commit(); } } catch (e) { } })(); } } catch (e) { }
     try { tsCacheSave(docs); } catch (e) { }
     try { if (!authEmpty) tdSave(docs); } catch (e) { }
     Object.keys(docs).forEach(function (k) {
@@ -14524,8 +14491,8 @@ function tsApply(snap) {
     TS.base = false;
     if (TS.impN) { toast('⬇ सर्वर से ' + TS.impN + ' केस आपके फ़ोन में आए'); TS.impN = 0; }
     TS.trash = trash;
-    Object.keys(OV.srcs).forEach(function (u) { if (OV.srcs[u].team && !owners[u] && snap && snap.__auth === true && !TS.first && Object.keys(owners).length) delete OV.srcs[u]; });
-    Object.keys(owners).forEach(function (u) { var pv = OV.srcs[u]; OV.srcs[u] = { name: (function () { var ac = (S.list || []).filter(function (x) { return x.id === u; })[0]; return ac ? (ac.name || ac.email || owners[u].name) : (S.prof && S.prof.id === u ? (S.prof.name || owners[u].name) : owners[u].name); })(), cases: ((snap && snap.__partial === true || holdEmpty) && pv && pv.team && Array.isArray(pv.cases)) ? mergeById(pv.cases, owners[u].cases) : owners[u].cases, role: owners[u].role || '', noLWW: pv && pv.noLWW, team: true }; });
+    var delSet = {}; trash.forEach(function (x) { (delSet[x.owner] = delSet[x.owner] || {})[String(x.cid)] = 1; }); Object.keys(delSet).forEach(function (u) { var pv0 = OV.srcs[u]; if (pv0 && pv0.team && Array.isArray(pv0.cases)) pv0.cases = pv0.cases.filter(function (c) { return !(c && delSet[u][String(c.id)]); }); });
+    Object.keys(owners).forEach(function (u) { var pv = OV.srcs[u]; OV.srcs[u] = { name: (function () { var ac = (S.list || []).filter(function (x) { return x.id === u; })[0]; return ac ? (ac.name || ac.email || owners[u].name) : (S.prof && S.prof.id === u ? (S.prof.name || owners[u].name) : owners[u].name); })(), cases: (pv && pv.team && Array.isArray(pv.cases)) ? mergeById(pv.cases, owners[u].cases) : owners[u].cases, role: owners[u].role || '', noLWW: pv && pv.noLWW, team: true }; });
     clearTimeout(TS.tmA); TS.tmA = setTimeout(function () { try { ovApply(); } catch (e) { } }, 80);
   }
   function teamStart() {
@@ -14607,43 +14574,12 @@ function tsApply(snap) {
   var TX = { offs: {}, docs: {} };
   function txChosen() { try { return JSON.parse(localStorage.getItem('advMasterTeams') || '[]'); } catch (e) { return []; } }
   function txApplyTeam(tid, snap) {
-    /* Firestore cache snapshot can be incomplete on mobile/reconnect. Never use it to erase
-       previously received team cases. A server snapshot is authoritative; soft-deleted docs
-       remain as del:true tombstones and are therefore still respected. */
-    var owners = {}, docs = {}, prev = TX.docs[tid] || {};
-    var fromCache = !!(snap && snap.metadata && snap.metadata.fromCache);
-    snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; });
-    if (fromCache || !Object.keys(docs).length) {
-      Object.keys(prev).forEach(function (k) { if (!docs[k]) docs[k] = prev[k]; });
-    }
-    Object.keys(docs).forEach(function (k) {
-      var x = docs[k];
-      if (x && x.cid && x.del !== true && x.owner) {
-        var ow = owners[x.owner] = owners[x.owner] || { name: x.ownerName || 'User', cases: [] };
-        if (x.byUid === x.owner && x.role) ow.role = x.role;
-        try { ow.cases.push(JSON.parse(x.c || '{}')); } catch (e) { }
-      }
-    });
+    var owners = {}, docs = {}; snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; if (x && x.cid && x.del !== true) (function (ow0) { if (x.byUid === x.owner && x.role) ow0.role = x.role; return ow0; })(owners[x.owner] = owners[x.owner] || { name: x.ownerName || 'User', cases: [] }).cases.push(JSON.parse(x.c || '{}')); });
     TX.docs[tid] = docs;
-    Object.keys(owners).forEach(function (u) {
-      var pv = OV.srcs[u];
-      OV.srcs[u] = {
-        name: (function () { var ac = (S.list || []).filter(function (x) { return x.id === u; })[0]; return ac ? (ac.name || ac.email || owners[u].name) : (S.prof && S.prof.id === u ? (S.prof.name || owners[u].name) : owners[u].name); })(),
-        cases: owners[u].cases, role: owners[u].role || '', noLWW: pv && pv.noLWW, team: true, tid: tid
-      };
-    });
-    /* If a cache/empty response omitted an owner, retain that owner's last visible cases. */
-    if (fromCache || !Object.keys(snap && snap.docs ? snap.docs : {}).length && !Object.keys(owners).length) {
-      Object.keys(OV.srcs).forEach(function (u) {
-        var pv = OV.srcs[u];
-        if (pv && pv.tid === tid && Array.isArray(pv.cases) && pv.cases.length && !owners[u]) {
-          owners[u] = { name: pv.name || 'User', cases: pv.cases.slice(), role: pv.role || '' };
-        }
-      });
-    }
+    var dS = {}; Object.keys(docs).forEach(function (k) { var x = docs[k]; if (x && x.cid && x.del === true) (dS[x.owner] = dS[x.owner] || {})[String(x.cid)] = 1; }); Object.keys(dS).forEach(function (u) { var p0 = OV.srcs[u]; if (p0 && p0.team && p0.tid === tid && Array.isArray(p0.cases)) p0.cases = p0.cases.filter(function (c) { return !(c && dS[u][String(c.id)]); }); });
+    Object.keys(owners).forEach(function (u) { var pv = OV.srcs[u]; OV.srcs[u] = { name: (function () { var ac = (S.list || []).filter(function (x) { return x.id === u; })[0]; return ac ? (ac.name || ac.email || owners[u].name) : (S.prof && S.prof.id === u ? (S.prof.name || owners[u].name) : owners[u].name); })(), cases: (pv && pv.team && pv.tid === tid && Array.isArray(pv.cases)) ? mergeById(pv.cases, owners[u].cases) : owners[u].cases, role: owners[u].role || '', noLWW: pv && pv.noLWW, team: true, tid: tid }; });
     clearTimeout(TS.tmA); TS.tmA = setTimeout(function () { try { ovApply(); } catch (e) { } }, 80);
   }
-
   function txSync() {
     if (role() !== 'master' || !S.fb) return; var want = txChosen();
     Object.keys(TX.offs).forEach(function (t) { if (want.indexOf(t) < 0) { try { TX.offs[t](); } catch (e) { } delete TX.offs[t]; delete TX.docs[t]; Object.keys(OV.srcs).forEach(function (u) { if (OV.srcs[u].tid === t) delete OV.srcs[u]; }); ovApply(); } });
@@ -14719,23 +14655,8 @@ function tsApply(snap) {
     var pend = 0, sNew = 0, lNew = 0, same = 0;
     own.forEach(function (c) { var d = TS.docs[me + '__' + c.id]; if (!d) { pend++; return; } if (d.h === fnv(tsJs(c))) { same++; return; } if (tsAtMs(d) > tsLastAt(c)) sNew++; else lNew++; });
     var wr = '—', wr2 = '—';
-    if (TS.id) {
-      var diagCid = '__diag__' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-      var diagRef = ref('teams/' + TS.id + '/cases/' + me + '__' + diagCid);
-      var diagMade = false;
-      try {
-        var diagJson = '{}';
-        await F.setDoc(diagRef, { owner: me, cid: diagCid, c: diagJson, h: fnv(diagJson),
-          by: S.prof.name || S.prof.email || '', byUid: me, byEmail: S.prof.email || '',
-          role: role(), ver: 1, del: false, sh: shareFlag(), at: F.serverTimestamp() });
-        diagMade = true; wr = '✔ केस create अनुमति मिली';
-      } catch (e) { wr = '❌ ' + (e.code || e.message); }
-      if (diagMade) {
-        try { await F.updateDoc(diagRef, { ver: 2, byUid: me, at: F.serverTimestamp() }); wr2 = '✔ केस update अनुमति मिली'; }
-        catch (e) { wr2 = '❌ ' + (e.code || e.message); }
-        try { await F.deleteDoc(diagRef); } catch (e) { wr2 += ' · टेस्ट केस हटाना असफल: ' + (e.code || e.message); }
-      }
-    }
+    if (TS.id) { try { if (role() === 'user') { wr = '— सिर्फ़ Admin/Master के लिए (यूज़र पर ❌ सामान्य है)'; } else { await F.setDoc(ref('teams/' + TS.id + '/meta/syncping'), { ping: F.serverTimestamp() }, { merge: true }); wr = '✔ चल रहा है'; } } catch (e) { wr = '❌ ' + (e.code || e.message); }
+      try { var d0 = TS.docs[mine[0]] || {}; await F.setDoc(ref('teams/' + TS.id + '/cases/' + mine[0]), { owner: me, byUid: me, ver: (d0.ver || 0) + 1, at: F.serverTimestamp() }, { merge: true }); wr2 = '✔ चल रहा है'; } catch (e) { wr2 = '❌ ' + (e.code || e.message); } }
     var rd = S.tsErr ? '❌ ' + S.tsErr : (TS.okAt ? '✔ चल रहा है' : '⏳ अभी जुड़ा नहीं');
     var dl = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding:6px 0"><span>' + a + '</span><b style="text-align:right;overflow-wrap:anywhere">' + b + '</b></div>'; }, dg = '';
     try { var au = S.auth && S.auth.currentUser; dg += dl('Firebase लॉगिन', au ? (au.uid === me ? '✔ UID मेल खाता है' : '❌ UID अलग है') : '❌ लॉगिन नहीं (सिर्फ़ ऑफ़लाइन कैश)'); } catch (e) { }
@@ -14749,7 +14670,7 @@ function tsApply(snap) {
     modalBox('ccSync', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔍 सिंक जाँच</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSync\').remove()">✕</button></div>' +
       line('खाता', esc(role() + ' · ' + (S.prof.name || S.prof.email))) + infoRows() + validRow + line('टीम', esc(TS.id || '—')) + line('सर्वर से पढ़ना', rd) + line('सर्वर पर लिखना (सादा टेस्ट)', wr) + line('सर्वर पर लिखना (असली सेव जैसा)', wr2) + line('असली सेव में सर्वर ने मना किया', (S.denyN || 0) + ' बार') + dg +
       line('इस फ़ोन में मेरे केस', own.length) + line('खाली केस (नाम नहीं)', blankOwnIds().length) + line('सर्वर पर मेरे केस', mine.length) + line('दोनों में एक जैसे', same) + line('फ़ोन नया — सर्वर पर भेजना बाकी', pend + lNew) + line('सर्वर नया — फ़ोन पुराना', sNew) +
-      '<div style="font-size:12px;color:#64748b;margin:8px 0;line-height:1.5"><b>लिखना ❌ (permission-denied) का मतलब:</b> सर्वर के Firestore Rules ने लिखने से मना किया। कारण: (1) Rules Firebase Console में Publish ही नहीं हुए, (2) पुराने Rules publish हैं जिनमें नए फ़ील्ड (ver, vl, sh) या conflicts वाला हिस्सा नहीं है, (3) खाता बंद/वैधता ख़त्म, (4) फ़ोन में लॉगिन किसी और UID से है। ये जाँच अस्थायी टेस्ट केस बनाकर उसी पर वास्तविक केस-जैसा version update करती है और फिर उसे हटाती है। "फ़ोन नया" की संख्या बनी रहे तो नीचे वाला पहला बटन दबाइए।</div>' +
+      '<div style="font-size:12px;color:#64748b;margin:8px 0;line-height:1.5"><b>लिखना ❌ (permission-denied) का मतलब:</b> सर्वर के Firestore Rules ने लिखने से मना किया। कारण: (1) Rules Firebase Console में Publish ही नहीं हुए, (2) पुराने Rules publish हैं जिनमें नए फ़ील्ड (ver, vl, sh) या conflicts वाला हिस्सा नहीं है, (3) खाता बंद/वैधता ख़त्म, (4) फ़ोन में लॉगिन किसी और UID से है। यदि "सादा टेस्ट" ❌ पर "असली सेव जैसा" ✔ है तो Rules ठीक हैं। दोनों ❌ हों तो Rules दोबारा Publish करें। "फ़ोन नया" की संख्या बनी रहे तो नीचे वाला पहला बटन दबाइए।</div>' +
       '<button style="width:100%;margin-top:6px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#137547;color:#fff" onclick="advCloud.syncPush()">⬆ फ़ोन का डेटा अभी सर्वर पर भेजो</button>' +
       '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#142b4a;color:#fff" onclick="advCloud.syncPull()">⬇ सर्वर का डेटा अभी फ़ोन में लो</button>' +
       '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#7f1d1d;color:#fff" onclick="advCloud.cleanBlank()">🧹 खाली केस हटाओ (फ़ोन से)</button>' + (role() === 'master' ? '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#0e7490;color:#fff" onclick="advCloud.pushRefresh()">📲 सभी यूज़र/एडमिन ऐप (APK) अपडेट करवाओ</button>' : '') + '<div style="text-align:right;margin-top:12px"><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSync\').remove()">✕</button></div>');
@@ -14916,7 +14837,7 @@ function tsApply(snap) {
       (S.list || []).forEach(function (a) { if (a.id === S.prof.id) return; var ok = role() === 'master' ? (a.parentId === S.prof.id || a.masterCanView === true) : (a.adminCanView === true && a.parentId === S.prof.id); if (ok) want.push({ id: a.id, name: a.name || a.email, noLWW: a.needsApproval === true }); });
     }
     var got = 0;
-    for (var i = 0; i < want.length; i++) { try { var l = await fetchCasesOf(want[i]); ovSet(want[i].id, want[i].name, l); if (OV.srcs[want[i].id]) OV.srcs[want[i].id].noLWW = want[i].noLWW; ovLiveMulti(want[i]); got++; } catch (e) { } }
+    for (var i = 0; i < want.length; i++) { try { var l = await fetchCasesOf(want[i]); OV.srcs[want[i].id] = { name: want[i].name, cases: l, noLWW: want[i].noLWW }; ovLiveMulti(want[i]); got++; } catch (e) { } }
     ovApply(); return want.length === 0 || got > 0;
   }
 
@@ -14926,45 +14847,20 @@ function tsApply(snap) {
   function mergeById(a, b) { var m = {}, o = []; (a || []).forEach(function (x) { if (x && x.id != null) m[x.id] = x; }); (b || []).forEach(function (x) { if (x && x.id != null) m[x.id] = x; }); Object.keys(m).forEach(function (k) { o.push(m[k]); }); return o; }
   try { var _o = JSON.parse(localStorage.getItem('advCloudOv') || '{}'); OV.mode = _o.mode === 'only' ? 'only' : 'merge'; OV.notif = _o.notif !== false; } catch (e) { }
   function ovSaveOpts() { try { localStorage.setItem('advCloudOv', JSON.stringify({ mode: OV.mode, notif: OV.notif })); } catch (e) { } }
-  function ovLastKey(id) { return 'advCloudLastCases:' + String(id || ''); }
-  function ovLastCases(id) {
-    try {
-      var live = OV && OV.srcs && OV.srcs[id];
-      if (live && Array.isArray(live.cases) && live.cases.length) return live.cases;
-    } catch (e) { }
-    try {
-      var saved = JSON.parse(localStorage.getItem(ovLastKey(id)) || 'null');
-      if (Array.isArray(saved) && saved.length) return saved;
-    } catch (e) { }
-    return [];
-  }
-  function ovRememberCases(id, list) {
-    if (!Array.isArray(list) || !list.length) return;
-    try { localStorage.setItem(ovLastKey(id), JSON.stringify(list)); } catch (e) { }
-  }
   async function fetchCasesOf(a) {
-    var F = S.fb, last = ovLastCases(a.id);
-    for (var t = 0; t < 5; t++) {
+    var F = S.fb;
+    for (var t = 0; t < 4; t++) {
       var m = await F.getDoc(ref('userData/' + a.id));
-      if (!m.exists()) {
-        if (last.length) return last;
-        throw new Error('The data for this account has not been synced yet');
-      }
-      var n = Number(m.data().n || 0), hs = m.data().hash;
-      var s = await F.getDocs(col('userData/' + a.id + '/chunks'));
-      var parts = s.docs.map(function (d) { return d.data(); }).sort(function (x, y) { return x.i - y.i; });
+      if (!m.exists()) throw new Error('The data for this account has not been synced yet');
+      var n = m.data().n || 0, hs = m.data().hash;
+      var s = await F.getDocs(col('userData/' + a.id + '/chunks')), parts = s.docs.map(function (d) { return d.data(); }).sort(function (x, y) { return x.i - y.i; });
       var m2 = await F.getDoc(ref('userData/' + a.id));
       if (parts.length === n && m2.exists() && m2.data().hash === hs) {
         var obj = JSON.parse(await gunz(unb64(parts.map(function (p) { return p.d; }).join(''))));
-        var fresh = Array.isArray(obj.cases) ? obj.cases : [];
-        /* एक बार मिले ग्रुप केस को अस्थायी n=0/खाली publish से overwrite नहीं करेंगे। */
-        if (fresh.length) { ovRememberCases(a.id, fresh); return fresh; }
-        if (!last.length) return fresh;
+        return obj.cases || [];
       }
-      await new Promise(function (r) { setTimeout(r, 900 * (t + 1)); });
-      last = ovLastCases(a.id) || last;
+      await new Promise(function (r) { setTimeout(r, 800 * (t + 1)); });
     }
-    if (last.length) return last;
     throw new Error('Master data was changing; try again');
   }
   function ovSig() { var p = []; cases.forEach(function (c) { if (!c) return; var s = ''; for (var k in c) { var v = c[k]; if (v !== null && v !== undefined && typeof v !== 'object' && typeof v !== 'function') s += k + '=' + v + ';'; } var h = c.hist; s += 'h' + (h && h.length ? h[h.length - 1].at : 0) + '/' + (h ? h.length : 0); p.push(s); }); return p.join('\n') + '#' + (window.__advViewOnly ? 1 : 0) + '#' + (OV.sel || '') + JSON.stringify(OV.selSet || {}) + '#' + Object.keys(OV.srcs).map(function (u) { return u + (OV.srcs[u].name || ''); }).join(',') + '#' + ((S.prof && S.prof.id) || '') + (TS.id || ''); }
@@ -15038,7 +14934,7 @@ if (window.__advSlGate && !window.__advSlGate()) { try { dbg('ovApply gated'); }
     if (!b) { b = document.createElement('div'); b.id = 'ccViewBanner'; b.style.cssText = 'background:#fff3cd;color:#5b4300;font:700 12px/1.35 system-ui,sans-serif;padding:5px 12px;border-bottom:1px solid #e0c36a'; var l = $('ccLoginLine'); if (l && l.parentNode) l.parentNode.insertBefore(b, l.nextSibling); else document.body.insertBefore(b, document.body.firstChild); }
     b.textContent = txt;
   }
-  function ovSet(uid, name, list) { var pv = OV.srcs[uid]; if (pv && pv.team) return; if ((!Array.isArray(list) || !list.length) && pv && Array.isArray(pv.cases) && pv.cases.length) return; if (!Array.isArray(list) || !list.length) { var old = ovLastCases(uid); if (old.length) list = old; } if (Array.isArray(list) && list.length) ovRememberCases(uid, list); OV.srcs[uid] = { name: name, cases: Array.isArray(list) ? list : [], noLWW: pv && pv.noLWW }; ovApply(); }
+  function ovSet(uid, name, list) { var pv = OV.srcs[uid]; if (pv && pv.team) return; if (pv && Array.isArray(pv.cases) && pv.cases.length && Array.isArray(list) && !list.length) return; OV.srcs[uid] = { name: name, cases: list, noLWW: pv && pv.noLWW }; ovApply(); }
   function ovDrop(uid) { delete OV.srcs[uid]; ovApply(); }
   function ovLive(a, onName) {
     if (S.ovLiveId === a.id) return; if (S.ovLiveOff) { try { S.ovLiveOff(); } catch (e) { } }
@@ -15238,7 +15134,7 @@ if (window.__advSlGate && !window.__advSlGate()) { try { dbg('ovApply gated'); }
     OV.sel = v || '';
     if (!v) { ovApply(); toast('Filter हटा दिया — सारा मिला हुआ डेटा'); return; }
     var a = acctById(v); if (!a) return;
-    try { if (!OV.srcs[a.id]) { var l = await fetchCasesOf(a); ovSet(a.id, a.name || a.email, l); ovLiveMulti({ id: a.id, name: a.name || a.email }); } ovApply(); toast('✔ ' + (a.name || a.email) + ' का डेटा चुना गया'); }
+    try { if (!OV.srcs[a.id]) { var l = await fetchCasesOf(a); OV.srcs[a.id] = { name: a.name || a.email, cases: l }; ovLiveMulti({ id: a.id, name: a.name || a.email }); } ovApply(); toast('✔ ' + (a.name || a.email) + ' का डेटा चुना गया'); }
     catch (e) { toast(e && e.message ? e.message : 'Data load नहीं हुआ'); ovApply(); }
   }
   function restoreFilter() {
@@ -15274,7 +15170,7 @@ if (window.__advSlGate && !window.__advSlGate()) { try { dbg('ovApply gated'); }
         var rq = db.transaction('kv').objectStore('kv').get('g:' + uid);
         rq.onsuccess = function () {
           var p = rq.result; if (!p || !p.srcs) return; var any = false; try { if (!TS.id) TS.id = teamId(); } catch (e) { }
-          Object.keys(p.srcs).forEach(function (u) { var x = p.srcs[u], cur = OV.srcs[u]; if ((!cur || !Array.isArray(cur.cases) || !cur.cases.length) && x && Array.isArray(x.cases) && x.cases.length) { OV.srcs[u] = { name: x.name, cases: x.cases, noLWW: x.noLWW, tid: x.tid, fromCache: 2 }; ovRememberCases(u, x.cases); any = true; } });
+          Object.keys(p.srcs).forEach(function (u) { if (!OV.srcs[u]) { var x = p.srcs[u]; OV.srcs[u] = { name: x.name, cases: x.cases || [], noLWW: x.noLWW, tid: x.tid, fromCache: 2 }; any = true; } });
           if (any) [0, 400, 1500, 4000, 8000].forEach(function (ms) { setTimeout(function () { try { ovApply(); } catch (e) { } }, ms); });
         };
       } catch (e) { }
@@ -15962,7 +15858,7 @@ if (window.__advSlGate && !window.__advSlGate()) { try { dbg('ovApply gated'); }
       for (var i = 0; i < ids.length; i++) {
         var id = ids[i]; set[id] = 1; if (id === me.id) continue; var a = acctById(id); if (!a) continue;
         if (!first) first = id;
-        try { if (!OV.srcs[id]) { var l = await fetchCasesOf(a); ovSet(id, a.name || a.email, l); try { ovLiveMulti({ id: id, name: a.name || a.email }); } catch (e) { } } } catch (e) { }
+        try { if (!OV.srcs[id]) { var l = await fetchCasesOf(a); OV.srcs[id] = { name: a.name || a.email, cases: l }; try { ovLiveMulti({ id: id, name: a.name || a.email }); } catch (e) { } } } catch (e) { }
       }
       OV.sel = first; OV.selSet = ids.length > 1 || set[me.id] ? set : null;
       try { if (ids.length === 1) localStorage.setItem('advCloudFilter', first); else localStorage.removeItem('advCloudFilter'); } catch (e) { }
@@ -16584,7 +16480,7 @@ if (window.__advSlGate && !window.__advSlGate()) { try { dbg('ovApply gated'); }
     async function loadGroup() {
       if (LG.busy || !S.prof || !S.fb || !(role() === 'master' || role() === 'admin')) return;
       var kids = (S.list || []).filter(function (x) { return x.role === 'user' && x.parentId === S.prof.id; }); if (!kids.length) return; LG.busy = true;
-      try { var ch = false; for (var i = 0; i < kids.length; i++) { var k = kids[i]; if (OV.srcs[k.id]) continue; try { var l = await fetchCasesOf(k); ovSet(k.id, k.name || k.email, l); try { ovLiveMulti({ id: k.id, name: k.name || k.email }); } catch (e) { } ch = true; } catch (e) { } } if (ch) ovApply(); } finally { LG.busy = false; }
+      try { var ch = false; for (var i = 0; i < kids.length; i++) { var k = kids[i]; if (OV.srcs[k.id]) continue; try { var l = await fetchCasesOf(k); OV.srcs[k.id] = { name: k.name || k.email, cases: l }; try { ovLiveMulti({ id: k.id, name: k.name || k.email }); } catch (e) { } ch = true; } catch (e) { } } if (ch) ovApply(); } finally { LG.busy = false; }
     }
     setInterval(loadGroup, 5000);
     async function doRefresh() {
