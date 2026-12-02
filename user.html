@@ -14345,7 +14345,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     });
     rc.hist = hh.slice(-10); var js = JSON.stringify(rc), h = fnv(js), bv = x.ver || 0, res;
     var q = { tid: tidx, key: key, cid: rawId, bv: bv, js: js, nm: nm };
-    function local(v) { try { x.c = js; x.h = h; x.by = nm; x.byUid = S.prof.id; if (v) x.ver = v; } catch (e) { } }
+    function local(v) { try { x.c = js; x.h = h; x.by = nm; x.byUid = S.prof.id; if (v) x.ver = v; } catch (e) { } try { var sc0 = OV.srcs[owner]; if (sc0 && Array.isArray(sc0.cases)) sc0.cases = sc0.cases.map(function (c0) { return String(c0.id) === String(rawId) ? Object.assign({}, c0, rc) : c0; }); } catch (e) { } }
     if (navigator.onLine === false) { tsQAdd(q); local(0); return { r: 'q' }; }
     try { res = await tsCommit(tidx, key, bv, tsEdData(js, nm), true); }
     catch (e) {
@@ -14359,7 +14359,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
   function sendChange(uid, rawId, ch) {
     var src = OV.srcs[uid];
     if (false && src && src.team && role() === 'user' && String(uid) !== String(S.prof.id) && !(S.prof.canEditMaster === true || (S.prof.perms && S.prof.perms.grpEdit === true))) { toast('🔒 ग्रुप के दूसरे केस में बदलाव का अधिकार Master ने नहीं दिया'); try { ovApply(); } catch (e) { } return Promise.resolve(); }
-    if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return tsEditDoc(uid, rawId, ch).then(function (r) { r = r || {}; if (r.r === 'q') toast('📴 ऑफ़लाइन — बदलाव सेव है, नेट आते ही आधार वर्ज़न के साथ भेजा जाएगा'); else if (r.r === 'conf') tsVerToast(1, 0); else if (r.r === 'old') tsVerToast(0, 1); else toast('✔ अपडेट हो गया'); try { ovApply(); } catch (e) { } }).catch(function (e) { toast(errText(e)); });
+    if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return tsEditDoc(uid, rawId, ch).then(function (r) { r = r || {}; if (r.r === 'q') toast('📴 ऑफ़लाइन — बदलाव सेव है, नेट आते ही आधार वर्ज़न के साथ भेजा जाएगा'); else if (r.r === 'conf') tsVerToast(1, 0); else if (r.r === 'old') tsVerToast(0, 1); else toast('✔ अपडेट हो गया'); try { OV._rsig = ''; window.__advForceOv = 1; ovApply(); } catch (e) { } finally { window.__advForceOv = 0; } try { renderAll(); } catch (e) { } }).catch(function (e) { toast(errText(e)); });
     return sendEdit('update', rawId, ch, uid);
   }
   function tsStored(cid) { try { return JSON.parse(localStorage.getItem('advDiaryCases') || '[]').filter(function (c) { return String(c.id) === String(cid); })[0]; } catch (e) { return null; } }
@@ -14450,7 +14450,7 @@ function tsApply(snap) {
       if (x.owner === me) {
         if (x.byUid === me && TS.pushStart && x.at && x.at.toMillis) { var sk = tsAtMs(x) - TS.pushStart; TS.pushStart = 0; if (Math.abs(sk) > 3000 && Math.abs(sk) < 86400000) { window.__advSkew = sk; try { localStorage.setItem('advSkew', String(sk)); } catch (e) { } } else if (Math.abs(sk) <= 3000) { window.__advSkew = 0; try { localStorage.setItem('advSkew', '0'); } catch (e) { } } }
         var loc = tsOwnLocal(x.cid);
-        if (x.del === false && x.c && TS.pushed[x.cid] === undefined) {
+        if (x.del === false && x.c && (TS.pushed[x.cid] === undefined || (!loc && TS.first))) {
           var st0 = tsStored(x.cid);
           if (!st0) { try { var rc0 = JSON.parse(x.c); window.__advSys = 1; try { edOwn(function () { cases.push(rc0); }); } finally { window.__advSys = 0; } TS.pushed[x.cid] = x.h; TS.pv[x.cid] = x.ver || 0; tsSavePushed(); TS.impN = (TS.impN || 0) + 1; } catch (e) { } return; }
           var lh0 = fnv(tsJs(st0));
@@ -14656,7 +14656,7 @@ function tsApply(snap) {
     own.forEach(function (c) { var d = TS.docs[me + '__' + c.id]; if (!d) { pend++; return; } if (d.h === fnv(tsJs(c))) { same++; return; } if (tsAtMs(d) > tsLastAt(c)) sNew++; else lNew++; });
     var wr = '—', wr2 = '—';
     if (TS.id) { try { if (role() === 'user') { wr = '— सिर्फ़ Admin/Master के लिए (यूज़र पर ❌ सामान्य है)'; } else { await F.setDoc(ref('teams/' + TS.id + '/meta/syncping'), { ping: F.serverTimestamp() }, { merge: true }); wr = '✔ चल रहा है'; } } catch (e) { wr = '❌ ' + (e.code || e.message); }
-      try { var d0 = TS.docs[mine[0]] || {}; await F.setDoc(ref('teams/' + TS.id + '/cases/' + mine[0]), { owner: me, byUid: me, ver: (d0.ver || 0) + 1, at: F.serverTimestamp() }, { merge: true }); wr2 = '✔ चल रहा है'; } catch (e) { wr2 = '❌ ' + (e.code || e.message); } }
+      if (!mine.length) { wr2 = '— आपके अपने केस नहीं हैं (टेस्ट लागू नहीं)'; } else try { var d0 = TS.docs[mine[0]] || {}; await F.setDoc(ref('teams/' + TS.id + '/cases/' + mine[0]), { owner: me, byUid: me, ver: (d0.ver || 0) + 1, at: F.serverTimestamp() }, { merge: true }); wr2 = '✔ चल रहा है'; } catch (e) { wr2 = '❌ ' + (e.code || e.message); } }
     var rd = S.tsErr ? '❌ ' + S.tsErr : (TS.okAt ? '✔ चल रहा है' : '⏳ अभी जुड़ा नहीं');
     var dl = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding:6px 0"><span>' + a + '</span><b style="text-align:right;overflow-wrap:anywhere">' + b + '</b></div>'; }, dg = '';
     try { var au = S.auth && S.auth.currentUser; dg += dl('Firebase लॉगिन', au ? (au.uid === me ? '✔ UID मेल खाता है' : '❌ UID अलग है') : '❌ लॉगिन नहीं (सिर्फ़ ऑफ़लाइन कैश)'); } catch (e) { }
@@ -17015,7 +17015,7 @@ for (var i = 0; i < q.length; i++) { var cs = getComputedStyle(q[i]); if (cs.dis
 } catch (e) { }
 return false;
 }
-function slGate() {
+function slGate() { return true; /* स्क्रीन लॉक हटाया: डेटा आते/सेव होते ही स्क्रीन तुरंत ताज़ा */
 try {
 var n = Date.now();
 if (!SL.did) { SL.did = 1; return true; }
@@ -17093,7 +17093,7 @@ function slBtns() {
 try {
 if (!S.prof) return;
 var row = $('ccLoginOpts');
-if (row && !$('ccLkBtn')) { var b = document.createElement('button'); b.type = 'button'; b.id = 'ccLkBtn'; b.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:99'; b.onclick = slOpen; row.appendChild(b); }
+if (false && row && !$('ccLkBtn')) { var b = document.createElement('button'); b.type = 'button'; b.id = 'ccLkBtn'; b.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:99'; b.onclick = slOpen; row.appendChild(b); }
 var lb = $('ccLkBtn'); if (lb) lb.textContent = '🔒 लॉक: ' + slPopSec() + 'से/' + slTFmt();
 if (row && !$('ccSvIntBtn')) { var sv2 = document.createElement('button'); sv2.type = 'button'; sv2.id = 'ccSvIntBtn'; sv2.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:99'; sv2.onclick = svOpen; row.appendChild(sv2); }
 var svb = $('ccSvIntBtn'); if (svb) svb.textContent = '🔗 सर्वर जुड़ाव: ' + svFmt();
