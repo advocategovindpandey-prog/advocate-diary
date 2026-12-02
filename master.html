@@ -12165,12 +12165,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script>
 /* Licence dropdown: User Licence section kholne par activated users ki dropdown bharo (licence-only) */
 (function(){
-  function fill(){ try{ if(typeof laPkRender==='function') laPkRender() }catch(e){} }
+  var fillBusy=0;
+  function fill(){ if(fillBusy) return; fillBusy=1; try{ if(typeof laPkRender==='function') laPkRender() }catch(e){} fillBusy=0 }
   window.addEventListener('load',function(){
     setTimeout(function(){
       var o=window.laRender;
       if(typeof o==='function' && !o._pkW){
-        var w=function(){ var r=o.apply(this,arguments); setTimeout(fill,0); return r };
+        var w=function(){ var r=o.apply(this,arguments); if(!fillBusy) setTimeout(fill,0); return r };
         w._pkW=true; window.laRender=w;
       }
       fill();
@@ -12772,7 +12773,7 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
       var seen={};
       Array.prototype.slice.call(card.querySelectorAll('*')).forEach(function(el){
         var k=classify(el); if(!k||seen[k]) return;
-        seen[k]=1; el.setAttribute('data-p3f',k);
+        seen[k]=1; if(el.getAttribute('data-p3f')!==k) el.setAttribute('data-p3f',k);
       });
     });
   }
@@ -12784,7 +12785,7 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
       else s+=sel+'{font-size:'+c.size+'px!important;font-family:'+(FACES[c.face]||FACES['Default (App)'])+'!important;'+(c.color?'color:'+c.color+'!important;':'')+'}';
     });
     var el=document.getElementById('p3f-style-v45'); if(!el){ el=document.createElement('style'); el.id='p3f-style-v45'; document.head.appendChild(el) }
-    el.textContent=s;
+    if(el.textContent!==s) el.textContent=s;
   }
   function section(){
     var base=document.getElementById('dispPctSec'); if(!base||document.getElementById('p3FieldsSec')) return;
@@ -18247,7 +18248,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   function apply(){
     var css='', onSels=[];
     GROUPS.forEach(function(g){var s=get(g.k);
-      if(g.noAnim){ if(!s.on) css+=g.sel+'{outline:none!important;box-shadow:none!important}'; return; }
+      if(g.noAnim){ var pfs=document.getElementById('p3-flash-css'); if(pfs) pfs.media=s.on?'all':'not all'; if(!s.on) css+=g.sel+'{outline:none!important}'; return; }
       if(s.on){ onSels.push(g.sel); if(g.base && s.mul!==1) css+=g.sel+'{animation-duration:'+(g.base*s.mul)+'s!important}'; }
     });
     /* चालू न किए गए हर ऐनिमेशन पर रोक: जो ग्रुप चालू है, सिर्फ़ वही इस रोक से बाहर */
