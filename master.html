@@ -18196,6 +18196,39 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 <style id="adv-always-on">#cc-fab{display:flex!important;align-items:center;justify-content:center}#advUdFab{display:flex!important;align-items:center;justify-content:center}</style>
 
+<script id="adv-menu-extras">
+(function(){
+  function closeM(){
+    var bk=document.getElementById('ccMenuBack');
+    if(bk){bk.click();return}
+    var r=document.getElementById('ccLoginOpts'); if(r) r.classList.remove('ccMenuOpen');
+  }
+  function mkX(id,txt){
+    var b=document.createElement('button'); b.id=id; b.type='button'; b.textContent=txt; b.title='मेनू बंद करें';
+    b.style.cssText='border:0;border-radius:8px;padding:8px 12px;font:900 15px system-ui;background:#dc2626;color:#fff;cursor:pointer;min-height:40px';
+    b.onclick=closeM; return b;
+  }
+  function ensure(){
+    var r=document.getElementById('ccLoginOpts'); if(!r||!r.classList.contains('ccMenuOpen')) return;
+    if(!document.getElementById('advAnimMenuBtn')){
+      var a=document.createElement('button'); a.id='advAnimMenuBtn'; a.type='button'; a.textContent='🎞 Blink / Animation';
+      a.onclick=function(){ if(window.advAnimOpen) window.advAnimOpen(); };
+      r.appendChild(a);
+    }
+    if(!document.getElementById('advMenuXTop')){
+      var hd=document.getElementById('ccMenuBar');
+      if(hd) hd.insertBefore(mkX('advMenuXTop','✕'),hd.firstChild);
+    }
+    if(!document.getElementById('advMenuXBot')){
+      var y=mkX('advMenuXBot','✕ मेनू बंद करें'); y.style.width='100%'; y.style.gridColumn='1/-1';
+      r.appendChild(y);
+    }
+  }
+  setInterval(ensure,600);
+})();
+</script>
+
+
 <script id="adv-anim-ctl">
 (function(){
   var KEY='advAnimCfg';
