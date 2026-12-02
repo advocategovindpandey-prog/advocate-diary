@@ -16082,7 +16082,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     api.dust = dustOpen; api.ntfCtl = ntfOpen; api.cfOpen = cfOpen; api.cfPick = cfPick; api.shOpen = shOpen; api.shToggle = shToggle; api.shBlock = shBlock; api.shMigrate = shMigrate;
     function btnStyle(bg, fg) { return 'flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:' + bg + ';color:' + fg; }
     function addBtns() {
-      var row = $('ccLoginOpts'); if (role() === 'user') { var tb0 = $('ccTeamBtn'); if (tb0) tb0.remove(); return; } if (role() === 'admin') { var fs0 = $('ccFilterSel') || $('ccFilterBtn'); if (fs0 && fs0.parentNode && !$('ccTeamBtn')) { var t = document.createElement('button'); t.type = 'button'; t.id = 'ccTeamBtn'; t.textContent = '👥 टीम'; t.style.cssText = 'flex:0 0 auto;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:9px 16px;font:800 13px system-ui;background:#fff8ea;color:#142b4a;cursor:pointer'; t.onclick = fOpen; fs0.parentNode.insertBefore(t, fs0.nextSibling); } return; }
+      var row = $('ccLoginOpts'); if (row && !$('advAnimMenuBtn')) { var ab = document.createElement('button'); ab.id = 'advAnimMenuBtn'; ab.type = 'button'; ab.textContent = '🎞 Blink / Animation'; ab.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:9'; ab.onclick = function () { if (window.advAnimOpen) window.advAnimOpen(); }; row.appendChild(ab); } if (role() === 'user') { var tb0 = $('ccTeamBtn'); if (tb0) tb0.remove(); return; } if (role() === 'admin') { var fs0 = $('ccFilterSel') || $('ccFilterBtn'); if (fs0 && fs0.parentNode && !$('ccTeamBtn')) { var t = document.createElement('button'); t.type = 'button'; t.id = 'ccTeamBtn'; t.textContent = '👥 टीम'; t.style.cssText = 'flex:0 0 auto;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:9px 16px;font:800 13px system-ui;background:#fff8ea;color:#142b4a;cursor:pointer'; t.onclick = fOpen; fs0.parentNode.insertBefore(t, fs0.nextSibling); } return; }
       if (role() !== 'master') return;
       if (row && !$('ccDustBtn')) { var d = document.createElement('button'); d.type = 'button'; d.id = 'ccDustBtn'; d.textContent = '🗑 Dustbin'; d.style.cssText = btnStyle('#475569', '#fff') + ';order:7'; d.onclick = dustOpen; row.appendChild(d); var n = document.createElement('button'); n.type = 'button'; n.id = 'ccNtfBtn'; n.textContent = '🔔 Notification नियंत्रण'; n.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:8'; n.onclick = ntfOpen; row.appendChild(n); var sh0 = document.createElement('button'); sh0.type = 'button'; sh0.id = 'ccShBtn'; sh0.textContent = '🔗 शेयर / ब्लॉक नियंत्रण'; sh0.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:8'; sh0.onclick = shOpen; row.appendChild(sh0); }
 
@@ -17796,11 +17796,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   }
   function ensure(){
     var r=document.getElementById('ccLoginOpts'); if(!r||!r.classList.contains('ccMenuOpen')) return;
-    if(!document.getElementById('advAnimMenuBtn')){
-      var a=document.createElement('button'); a.id='advAnimMenuBtn'; a.type='button'; a.textContent='🎞 Blink / Animation';
-      a.onclick=function(){ if(window.advAnimOpen) window.advAnimOpen(); };
-      r.appendChild(a);
-    }
     if(!document.getElementById('advMenuXTop')){
       var hd=document.getElementById('ccMenuBar');
       if(hd) hd.insertBefore(mkX('advMenuXTop','✕'),hd.firstChild);
