@@ -9262,11 +9262,12 @@ function mountOcrButtons(){
 }
 
 /* =====================  PART B : LOCK-SCREEN / MOBILE NOTIFICATION  ===================== */
-var FIELDS=[['caseNo','Case No.'],['party','Party Name'],['nextDate','Next Date'],['court','Court'],['caseType','Case Type']];
+var FIELDS=[['caseNo','Case No.'],['party','Party Name'],['nextDate','Next Date'],['prevDate','पिछली तारीख <s style="color:#c62828">(कटी हुई)</s>'],['court','Court'],['caseType','Case Type']];
 function pcfg(){
   var c=settings.advPush;
   if(!c||typeof c!=='object')c=settings.advPush={days:3,time:'08:00',enabled:true,fields:{caseNo:true,party:true,nextDate:true,court:true,caseType:false}};
   if(!c.fields)c.fields={caseNo:true,party:true,nextDate:true,court:true,caseType:false};
+  if(c.fields.prevDate===undefined)c.fields.prevDate=true;
   if(c.days==null)c.days=3;if(!c.time)c.time='08:00';if(c.enabled==null)c.enabled=true;
   /* Two independent daily notification times; old setting remains as Time 1. */
   if(!c.time1)c.time1=c.time||'06:00';
@@ -9309,6 +9310,22 @@ function activeTimes(cfg){
   return t.filter(function(x,i){return t.indexOf(x)===i});
 }
 function notifIcon(){return undefined}
+window.advStrike=function(s){return String(s).split('').map(function(ch){return ch===' '?ch:ch+'\u0336'}).join('')};
+window.advShowNotifPreview=function(title,text,head){
+  var esc2=function(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')};
+  var rows=String(text).split('\n').map(function(l){
+    l=l.replace(/\u0336/g,'');
+    var m=/^(🔴|🟢)\s*([^:]*:)\s*(.*)$/.exec(l);
+    if(m&&m[1]==='🔴'){var i=m[3].indexOf(' (');var d=i>0?m[3].slice(0,i):m[3],r=i>0?m[3].slice(i):'';return '<div style="color:#c62828">'+esc2(m[2])+' <s>'+esc2(d)+r.replace(/^/,'')+'</s></div>'}
+    if(m&&m[1]==='🟢')return '<div style="color:#2e7d32;font-weight:800">'+esc2(m[2])+' '+esc2(m[3])+'</div>';
+    return '<div>'+esc2(l)+'</div>';
+  }).join('');
+  var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px';
+  o.innerHTML='<div style="background:#fff;border-radius:14px;max-width:440px;width:100%;max-height:88vh;overflow:auto;padding:14px;font-family:system-ui,sans-serif;color:#142b4a"><div style="font-size:12px;color:#64748b;margin-bottom:6px">👁 '+esc2(head||'Preview')+'</div><div style="font-size:16px;font-weight:800;margin-bottom:6px">'+esc2(title)+'</div><div style="font-size:14px;line-height:1.7">'+rows+'</div><div style="font-size:11px;color:#64748b;margin-top:8px">फ़ोन की Notification में लाल/हरा रंग की जगह 🔴/🟢 दिखेगा।</div><button type="button" style="margin-top:10px;width:100%;padding:10px;border:0;border-radius:10px;background:#0f2a4a;color:#fff;font-weight:800">बंद करें</button></div>';
+  o.querySelector('button').onclick=function(){o.remove()};
+  o.addEventListener('click',function(e){if(e.target===o)o.remove()});
+  document.body.appendChild(o);
+};
 function bodyFor(c){
   /* Notification में वही fields जाएँगे जो Settings में टिक हैं (pcfg().fields). वकील का नाम हमेशा रहेगा. */
   var F=pcfg().fields||{},L=[],on=function(k){return !!F[k]};
@@ -9318,11 +9335,12 @@ function bodyFor(c){
   if(on('caseNo')&&c.caseNo)L.push('केस नंबर: '+c.caseNo);
   if(on('type')&&c.type)L.push('केस प्रकार: '+c.type+(c.subCaseType?' ('+c.subCaseType+')':''));
   if(on('caseDate')&&c.caseDate)L.push('केस फाइल तारीख: '+dmy(c.caseDate));
-  if(on('prevDate')){try{var pd=typeof previousDateOf==='function'?previousDateOf(c):'';if(pd)L.push('पिछली तारीख: '+dmy(pd))}catch(e){}}
-  if(on('nextDate')&&c.nextDate){var _dn=['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'][new Date(c.nextDate+'T00:00:00').getDay()];L.push('अगली तारीख: '+window.advDmonPlain(new Date(c.nextDate+'T00:00:00'))+' ('+_dn+')')}
   var _an=(typeof caseAdvNames==='function')?caseAdvNames(c):'';L.push('वकील: '+(_an||'—'));
   if(on('court')&&c.court)L.push('कोर्ट: '+c.court);
   if(on('room')&&c.time)L.push('कोर्ट रूम: '+c.time);
+  var _DH=['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
+  if(on('prevDate')){try{var pd=typeof previousDateOf==='function'?previousDateOf(c):'';if(pd){var pdd=new Date(pd+'T00:00:00');if(!isNaN(pdd))L.push('🔴 पिछली तारीख: '+window.advStrike(window.advDmonPlain(pdd))+' ('+_DH[pdd.getDay()]+')')}}catch(e){}}
+  if(on('nextDate')&&c.nextDate){L.push('🟢 अगली तारीख: '+window.advDmonPlain(new Date(c.nextDate+'T00:00:00'))+' ('+_DH[new Date(c.nextDate+'T00:00:00').getDay()]+')')}
   if(on('mobile')&&c.mobile)L.push('मोबाइल: '+c.mobile);
   if(on('status'))L.push('स्थिति: '+(c.inactive?'Deactivated':'Active'));
   if(on('notes')&&c.notes&&String(c.notes).trim())L.push('📝 नोट: '+String(c.notes).trim());
@@ -9408,6 +9426,12 @@ function signature(){
   }catch(e){return ''}
 }
 function maybeResync(){var s=signature();if(s&&s!==lastSig){lastSig=s;if(getLN())schedule({ask:false})}}
+function previewNotify(){
+  readPush();
+  var yd=isoOf(new Date(Date.now()-864e5));
+  var sample=cases.filter(inScope)[0]||{caseNo:'1',vadiName:'Manisha Rajput',prativadiName:'Sunita Rajput',nextDate:isoOf(new Date()),court:'SDM Court',history:[{date:yd}]};
+  window.advShowNotifPreview(titleFor(0),bodyFor(sample),'मोबाइल Notification का Preview');
+}
 async function testNotify(){
   var cfg=pcfg(),sample=cases.filter(inScope)[0]||{caseNo:'123/2026',vadiName:'राम',prativadiName:'श्याम',nextDate:isoOf(new Date()),court:'Court No. 1'};
   var ln=getLN(),b=bodyFor(sample);
@@ -9522,7 +9546,7 @@ function pushHtml(){
    +'<div class="small" style="font-size:11px;color:#64748b">दिन में 3 तक समय चुन सकते हैं (हर समय के आगे टिक लगाएँ)।</div>'
    +'<div style="font-size:12px;font-weight:700;margin:6px 0 2px">Notification में क्या लिखकर आए:</div>'
    +FIELDS.map(function(f){return '<label class="opt" style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="checkbox" data-adv-pf="'+f[0]+'" '+(c.fields[f[0]]?'checked':'')+'> '+f[1]+'</label>'}).join('')
-   +'<div class="actions" style="margin-top:8px"><button type="button" class="btn sm green" id="advPushSave">💾 Save + Schedule (Auto)</button><button type="button" class="btn sm gray" id="advNotifCases" onclick="showNotifCases()">📋 नोटिफिकेशन में जुड़े केस</button><button type="button" class="btn sm gray" id="advPushTest">🧪 Test</button></div>'
+   +'<div class="actions" style="margin-top:8px"><button type="button" class="btn sm green" id="advPushSave">💾 Save + Schedule (Auto)</button><button type="button" class="btn sm gray" id="advNotifCases" onclick="showNotifCases()">📋 नोटिफिकेशन में जुड़े केस</button><button type="button" class="btn sm gray" id="advPushTest">🧪 Test</button><button type="button" class="btn sm gray" id="advPushPrev">👁 Preview</button></div>'
    +'<div class="actions" style="margin-top:6px"><button type="button" class="btn sm gold" id="advPushIcs">📅 Phone Calendar में Reminder (बिना plugin)</button></div>'
    +'<div class="small" style="font-size:11px;margin-top:4px;color:#64748b">Plugin न हो तो यह चुनें: फ़ाइल Calendar app में Import करें — App बंद होने पर भी Calendar notification देगा।</div>'
    +'<div id="advPushStatus" class="small" style="margin-top:6px;font-size:12px"></div></div>';
@@ -9552,7 +9576,7 @@ function bindPush(){
   var tm=null;
   box.addEventListener('change',function(){readPush();clearTimeout(tm);tm=setTimeout(function(){lastSig=signature();schedule({ask:false})},600)});
   G('advPushSave').onclick=async function(){readPush();lastSig=signature();var ok=await schedule({ask:true});if(!getLN()&&'Notification' in window&&Notification.permission!=='granted'){try{await Notification.requestPermission()}catch(e){}}if(ok)try{window.checkReminders()}catch(e){}};
-  G('advPushTest').onclick=testNotify;G('advPushIcs').onclick=exportIcs;
+  G('advPushTest').onclick=testNotify;G('advPushPrev').onclick=previewNotify;G('advPushIcs').onclick=exportIcs;
   if(!getLN())setStatus('ℹ️ App-बंद Lock-screen notification के लिए नीचे वाला 📅 Calendar बटन इस्तेमाल करें (plugin की ज़रूरत नहीं)।',true);
   else schedule({ask:false});
 }
@@ -15954,7 +15978,8 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     function gnOp(k, d) { var v = (GN.opts || {})[k]; return v === undefined ? d : v === true; }
     function gnDays() { var a = []; if (gnOp('d0', false)) a.push(0); if (gnOp('d1', false)) a.push(1); if (gnOp('d3', false)) a.push(3); return a; }
     function fdw(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v || '')); if (!m) return v || '—'; var d = new Date(v + 'T00:00:00'); return window.advDmonPlain(d) + ' (' + ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'][d.getDay()] + ')'; }
-    function body(c) { var adv = ''; try { adv = typeof caseAdvNames === 'function' ? caseAdvNames(c) : ''; } catch (e) { } var F = function (k) { return (GN.bodyF || {})[k] !== false; }, T = function (h, e) { return GN.lang === 'en' ? e : h; }; return [F('caseNo') && c.caseNo ? '📁 ' + T('केस: ', 'Case: ') + c.caseNo + (c.type ? ' (' + c.type + ')' : '') : '', F('parties') && (c.vadiName || c.prativadiName) ? '👤 ' + (c.vadiName || '') + T(' बनाम ', ' vs ') + (c.prativadiName || '') : '', F('court') && c.court ? '🏛 ' + T('कोर्ट: ', 'Court: ') + c.court + (c.time ? ' · ' + T('कोर्ट रूम: ', 'Court room: ') + c.time : '') : '', F('advocate') && adv ? '⚖️ ' + T('वकील: ', 'Advocate: ') + adv : '', F('dates') && c.nextDate ? '📅 ' + T('अगली तारीख: ', 'Next date: ') + gnWd(c.nextDate) : '', F('notes') && c.notes ? '📝 ' + T('नोट: ', 'Note: ') + c.notes : ''].filter(Boolean).join('\n'); }
+    function gnStrikeWd(v) { var d = new Date(String(v) + 'T00:00:00'); if (isNaN(d)) return v || '—'; var t = window.advDmonPlain(d); return (window.advStrike ? window.advStrike(t) : t) + ' (' + (GN.lang === 'en' ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'])[d.getDay()] + ')'; }
+    function body(c, prevOv) { var pdv = prevOv !== undefined ? prevOv : ''; if (prevOv === undefined) { try { pdv = previousDateOf(c) || ''; } catch (e) { } } var adv = ''; try { adv = typeof caseAdvNames === 'function' ? caseAdvNames(c) : ''; } catch (e) { } var F = function (k) { return (GN.bodyF || {})[k] !== false; }, T = function (h, e) { return GN.lang === 'en' ? e : h; }; return [F('caseNo') && c.caseNo ? '📁 ' + T('केस: ', 'Case: ') + c.caseNo + (c.type ? ' (' + c.type + ')' : '') : '', F('parties') && (c.vadiName || c.prativadiName) ? '👤 ' + (c.vadiName || '') + T(' बनाम ', ' vs ') + (c.prativadiName || '') : '', F('court') && c.court ? '🏛 ' + T('कोर्ट: ', 'Court: ') + c.court + (c.time ? ' · ' + T('कोर्ट रूम: ', 'Court room: ') + c.time : '') : '', F('advocate') && adv ? '⚖️ ' + T('वकील: ', 'Advocate: ') + adv : '', F('dates') && pdv ? '🔴 ' + T('पिछली तारीख: ', 'Previous date: ') + gnStrikeWd(pdv) : '', F('dates') && c.nextDate ? '🟢 ' + T('अगली तारीख: ', 'Next date: ') + gnWd(c.nextDate) : '', F('notes') && c.notes ? '📝 ' + T('नोट: ', 'Note: ') + c.notes : ''].filter(Boolean).join('\n'); }
     async function gnSchedule() {
       if (GN.busy || !S.prof || !TS.id) return; GN.busy = true;
       try {
@@ -16027,7 +16052,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
       });
     }
     var OPT_N = [['d3', '⏳ 3 दिन पहले (पेशी की याद)'], ['d1', '📅 1 दिन पहले (कल पेशी)'], ['d0', '🌅 पेशी के दिन सुबह'], ['newc', '🆕 नया केस जुड़ने पर'], ['upd', '✏ केस में कोई भी अपडेट होने पर'], ['dt', '📅 तारीख बदलने पर (दिन का नाम सहित)'], ['pn', '👤 वादी/प्रतिवादी का नाम बदलने पर'], ['cn', '🔢 केस नंबर / कोर्ट बदलने पर'], ['del', '🗑 केस हटाने पर']];
-    var OPT_M = [['caseNo', 'केस नंबर'], ['parties', 'वादी / प्रतिवादी'], ['court', 'कोर्ट + कोर्ट रूम'], ['advocate', 'वकील'], ['dates', 'पिछली / अगली तारीख'], ['notes', 'नोट'], ['changes', 'क्या बदला'], ['by', 'किसने अपडेट किया']];
+    var OPT_M = [['caseNo', 'केस नंबर'], ['parties', 'वादी / प्रतिवादी'], ['court', 'कोर्ट + कोर्ट रूम'], ['advocate', 'वकील'], ['dates', 'पिछली (कटी हुई) / अगली तारीख'], ['notes', 'नोट'], ['changes', 'क्या बदला'], ['by', 'किसने अपडेट किया']];
     function optBox(r) {
       var dt = document.createElement('details'); dt.style.cssText = 'margin-top:8px;border-top:1px dashed #cbd5e1;padding-top:6px'; dt.innerHTML = '<summary style="font-weight:800;font-size:13px;cursor:pointer">⚙ क्या-क्या जाए (टिक से चुनें)</summary>';
       function grp(title, field, list, defOn) {
@@ -16036,6 +16061,16 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
         dt.appendChild(w);
       }
       grp('🔔 Notification में जाएगा (डिफ़ॉल्ट बंद)', 'opts', OPT_N, false); grp('✉ Email में भी भेजना (ऊपर Email चालू हो तभी)', 'mailOpts', OPT_N, true); grp('📧 Email / JPG में कौन सी जानकारी रहे', 'mailF', OPT_M, true); grp('🔔 Notification में कौन सी जानकारी रहे', 'bodyF', OPT_M.slice(0, 6), true); langBox(dt, r); usersBox(dt, r);
+      dt.appendChild(mk('👁 Preview — Notification कैसा दिखेगा', '#7c3aed', function () {
+        var oB = GN.bodyF, oL = GN.lang, t = '', ti = ''; GN.bodyF = r.ctl.bodyF || {}; GN.lang = r.ctl.lang || 'hi';
+        try {
+          var iso = function (x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+          var c = { caseNo: '1', type: 'criminal', vadiName: 'Satyawati', prativadiName: 'Saurabh Maurya', court: 'अपर न्यायिक SD', nextDate: iso(new Date(Date.now() + 864e5)), notes: 'Room no.3 2nd floor Back side', history: [{ date: iso(new Date()) }] };
+          var n = { t: 'upd', c: c, by: 'Ruchi', changes: [{ f: 'nextDate', o: iso(new Date()), n: c.nextDate }] };
+          t = gnBody(n); ti = gnTitle(n) + ' — ' + gname();
+        } finally { GN.bodyF = oB; GN.lang = oL; }
+        window.advShowNotifPreview(ti, t, 'सर्वर Notification का Preview (अभी की सेटिंग से)');
+      }));
       return dt;
     }
     function dDays() { var v = parseInt(lsGet('advDustDays', '30'), 10); return v > 0 ? v : 30; }
@@ -16837,8 +16872,8 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     }
     function gnTitle(n) { return n.t === 'new' ? gnT('🆕 नया केस जुड़ा', '🆕 New case added') : n.t === 'del' ? gnT('🗑 केस हटाया गया', '🗑 Case deleted') : gnT('✏ केस अपडेट हुआ', '✏ Case updated'); }
     function gnBody(n) {
-      var s = body(n.c), lab = { nextDate: gnT('अगली तारीख', 'Next date'), caseDate: gnT('तारीख', 'Date'), vadiName: gnT('वादी', 'Plaintiff'), prativadiName: gnT('प्रतिवादी', 'Defendant'), caseNo: gnT('केस नंबर', 'Case no'), court: gnT('कोर्ट', 'Court'), type: gnT('प्रकार', 'Type'), time: gnT('कोर्ट रूम', 'Court room') };
-      (n.changes || []).forEach(function (x) { var dt = (x.f === 'nextDate' || x.f === 'caseDate'); s += '\n' + (dt ? '📅 ' : '✏ ') + (lab[x.f] || x.f) + ': ' + (dt ? gnWd(x.o) : (x.o || '—')) + ' → ' + (dt ? gnWd(x.n) : (x.n || '—')); });
+      var nc0 = (n.changes || []).filter(function (x) { return x.f === 'nextDate'; })[0]; var s = body(n.c, nc0 ? (nc0.o || '') : undefined), lab = { nextDate: gnT('अगली तारीख', 'Next date'), caseDate: gnT('तारीख', 'Date'), vadiName: gnT('वादी', 'Plaintiff'), prativadiName: gnT('प्रतिवादी', 'Defendant'), caseNo: gnT('केस नंबर', 'Case no'), court: gnT('कोर्ट', 'Court'), type: gnT('प्रकार', 'Type'), time: gnT('कोर्ट रूम', 'Court room') };
+      (n.changes || []).forEach(function (x) { if (x.f === 'nextDate') return; var dt = (x.f === 'nextDate' || x.f === 'caseDate'); s += '\n' + (dt ? '📅 ' : '✏ ') + (lab[x.f] || x.f) + ': ' + (dt ? gnWd(x.o) : (x.o || '—')) + ' → ' + (dt ? gnWd(x.n) : (x.n || '—')); });
       return s + (n.by ? '\n' + gnT('द्वारा: ', 'By: ') + n.by : '');
     }
     function langBox(dt, r) {
