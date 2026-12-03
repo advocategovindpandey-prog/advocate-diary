@@ -9310,6 +9310,7 @@ function activeTimes(cfg){
   return t.filter(function(x,i){return t.indexOf(x)===i});
 }
 function notifIcon(){return undefined}
+window.advBgRun=function(){try{return localStorage.getItem('advBgRun')!=='0'}catch(e){return true}};
 window.advStrike=function(s){return String(s).split('').map(function(ch){return ch===' '?ch:ch+'\u0336'}).join('')};
 window.advShowNotifPreview=function(title,text,head){
   var esc2=function(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')};
@@ -9532,6 +9533,8 @@ function pushHtml(){
   return '<div id="advPushBox" style="margin-top:12px;border-top:2px solid #d9a441;padding-top:10px">'
    +'<div class="notify-filter-head">📲 Mobile / Lock-screen Notification</div>'
    +'<label class="opt" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="advPushOn" '+(c.enabled!==false?'checked':'')+'> Notification चालू रखें</label>'
+   +'<label class="opt" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="advBgRun" '+(window.advBgRun()?'checked':'')+'> 🔋 Run in Background — स्क्रीन बंद होने पर भी ऑनलाइन Notification मिलती रहें (कम बैटरी)</label>'
+   +'<div class="small" style="font-size:11px;margin:-2px 0 6px 22px;color:#64748b">चालू: स्क्रीन बंद होने पर ऐप सिर्फ़ हल्की जाँच करता है। बंद: स्क्रीन बंद होते ही सब रुक जाता है और ऑनलाइन Notification नहीं आएँगी। फ़ोन की Settings में इस ऐप की Battery को Unrestricted रखें।</div>'
    +'<label class="opt" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="advPushAuto" '+(c.auto!==false?'checked':'')+'> 🔄 Auto Mode — App अपने-आप Schedule करता रहे (बिना Command)</label>'
    +'<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-size:12px;font-weight:700">⏱ Auto Save + Schedule हर <select id="advPushEvery" style="padding:6px;border:1.5px solid #cbd4e1;border-radius:8px">'+[5,10,15,30,60].map(function(m){return '<option value="'+m+'"'+((+c.autoMin||15)===m?' selected':'')+'>'+m+' मिनट</option>'}).join('')+'</select></label>'
    +'<div style="font-size:12px;font-weight:700;margin:8px 0 2px">👤 Notification किन Advocate के लिए (Settings की list से linked):</div><div data-adv-alert-host="dash"></div>'
@@ -9563,6 +9566,7 @@ function readPush(){
   if(t3on)c.time3On=t3on.checked;
   var ev=G('advPushEvery');if(ev)c.autoMin=parseInt(ev.value,10)||15;
   if(au)c.auto=au.checked;
+  var bgx=G('advBgRun');if(bgx){var _was=window.advBgRun();try{localStorage.setItem('advBgRun',bgx.checked?'1':'0')}catch(e){}if(_was!==bgx.checked){try{document.dispatchEvent(new Event('advbgchange'))}catch(e){}}}
   if(t1on)c.time1On=t1on.checked;
   if(t2on)c.time2On=t2on.checked;
   /* Keep legacy time field synced with Time 1 for backward compatibility. */
@@ -13190,7 +13194,9 @@ async function initFb() {
     }
     if (BUILD !== 'master' && role() !== 'master') { listenNotes(); masterWatch(); }
     editsWatch();
-    S.syncTimer = setInterval(function () { syncNow('auto'); }, 2500); document.addEventListener('visibilitychange', function () { if (document.hidden) syncNow('fast'); });
+    S.syncTimer = setInterval(function () { syncNow('auto'); }, 2500);
+    function advSyncAdapt() { try { if (!S.prof) return; clearInterval(S.syncTimer); S.syncTimer = null; var ms = !document.hidden ? 2500 : (window.advBgRun && window.advBgRun() ? 30000 : 0); if (ms) S.syncTimer = setInterval(function () { syncNow('auto'); }, ms); } catch (e) { } }
+    document.addEventListener('visibilitychange', function () { if (document.hidden) syncNow('fast'); advSyncAdapt(); }); document.addEventListener('advbgchange', advSyncAdapt);
     S.chk = setInterval(function () { if (S.prof && S.screen === 'panel' && lockReason()) recheck(true); }, 30000);
   }
 
@@ -16577,7 +16583,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
       var o = document.getElementById('ccTopBanner'); if (o) o.remove(); o = document.createElement('div'); o.id = 'ccTopBanner'; o.textContent = msg;
       o.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483641;background:#0f766e;color:#fff;padding:12px 14px;font:700 14px/1.4 system-ui,sans-serif;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.35)'; document.body.appendChild(o); setTimeout(function () { if (o.parentNode) o.remove(); }, 4500);
     }
-    setInterval(gnTick, 1000);
+    (function () { var t = null; function run() { clearInterval(t); t = null; var ms = !document.hidden ? 1000 : (window.advBgRun && window.advBgRun() ? 5000 : 0); if (ms) t = setInterval(gnTick, ms); } document.addEventListener('visibilitychange', run); document.addEventListener('advbgchange', run); run(); })();
     var DF = { did: '' };
     setInterval(function () {
       try {
