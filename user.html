@@ -17935,3 +17935,170 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   window.addEventListener('pageshow',function(e){if(e&&e.persisted)reopen()});
 })();
 </script>
+<script id="adv-render-firewall">
+/* RENDER-FIREWALL v2 (पुराना HOLD-SCREEN कोड वैसा ही है; यह उसके ऊपर जुड़ा है)
+   नियम: केस कार्ड/लिस्ट सिर्फ़ इन हालात में दोबारा बनते हैं:
+   (1) ऐप खुलते समय / वापस खुलने पर पहले कुछ सेकंड (सर्वर का डेटा सीधे दिखता है, पॉपअप नहीं)
+   (2) यूज़र ने ख़ुद कुछ टच/टाइप/सेव किया
+   (3) "अभी देखें" बटन दबाया
+   बाक़ी समय सर्वर <-> मोबाइल डेटा अंदर चलता रहता है, स्क्रीन पर कोई असर नहीं. सर्वर से सच में कुछ नया आए तभी पॉपअप. */
+(function(){
+  if(window.__advFW)return;
+  var KC='advDiaryCases';
+  var NAMES=['renderAll','renderNext','renderUpdateMatches','renderCatalogue','renderReport','renderStats','p2Render'];
+  var FW=window.__advFW={pass:0,depth:0,evAt:0,writeAt:0,openUntil:Date.now()+10000,rendered:false,shown:{},stale:{},popSig:'',late:false,pop:null,chip:null,sg:'',sgAt:0};
+
+  /* 1) यूज़र की असली हरकत (scroll/touchmove नहीं गिनते) */
+  ['click','keydown','input','change','submit'].forEach(function(ev){
+    try{document.addEventListener(ev,function(){FW.evAt=Date.now()},{capture:true,passive:true})}catch(e){}
+  });
+  /* यूज़र का अपना सेव: सिर्फ़ तब जब हाल में यूज़र ने कुछ किया हो और यह सर्वर-लिखाई न हो */
+  try{
+    var _s=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      try{
+        if(k===KC&&this===window.localStorage&&!window.__advSys&&!window.__advRaw&&(Date.now()-FW.evAt<15000))FW.writeAt=Date.now();
+      }catch(e){}
+      return _s.apply(this,arguments);
+    };
+  }catch(e){}
+
+  /* 2) डेटा का फ़िंगरप्रिंट: स्क्रीन पर कुछ सच में बदलेगा या नहीं */
+  function sig(force){
+    var n=Date.now();
+    if(!force&&FW.sg&&n-FW.sgAt<300)return FW.sg;
+    var h=5381,cnt=0;
+    try{
+      var arr=(typeof cases!=='undefined'&&Array.isArray(cases))?cases:[];
+      for(var i=0;i<arr.length;i++){
+        var c=arr[i];if(!c)continue;cnt++;
+        var s='';
+        for(var k in c){var v=c[k];if(v===null||v===undefined||typeof v==='object'||typeof v==='function')continue;s+=k+'='+v+';'}
+        var hh=c.hist;s+='h'+(hh&&hh.length?hh[hh.length-1].at:0)+'/'+(hh?hh.length:0);
+        for(var j=0;j<s.length;j++){h=((h<<5)+h+s.charCodeAt(j))|0}
+      }
+    }catch(e){}
+    FW.sg=cnt+':'+h;FW.sgAt=n;return FW.sg;
+  }
+
+  function listEmpty(){
+    try{var b=document.getElementById('nextList');return !b||!b.querySelector('.case-card')}catch(e){return true}
+  }
+  function allow(){
+    var n=Date.now();
+    if(FW.pass>0)return true;
+    if(!FW.rendered)return true;                       /* पहली बार स्क्रीन बनना */
+    if(document.hidden)return true;                    /* ऐप बैकग्राउंड में है, कुछ दिखता ही नहीं */
+    if(n<FW.openUntil)return true;                     /* ऐप खुलने के बाद के सेकंड */
+    if(n-FW.evAt<1600)return true;                     /* यूज़र ने अभी टच/टाइप किया */
+    if(n-FW.writeAt<4000)return true;                  /* यूज़र ने अभी ख़ुद सेव किया */
+    if(window.__advForceOv&&!window.__advSys)return true; /* यूज़र का अपना एडिट */
+    if(listEmpty())return true;                        /* स्क्रीन पर कुछ है ही नहीं तो ब्लिंक कैसा */
+    return false;
+  }
+
+  /* 3) पॉपअप */
+  function mkBtn(txt,css,fn){var b=document.createElement('button');b.type='button';b.textContent=txt;b.style.cssText=css;b.onclick=fn;return b}
+  function hide(){try{if(FW.pop)FW.pop.style.display='none';if(FW.chip)FW.chip.style.display='none'}catch(e){}FW.late=false}
+  function collapse(){
+    try{
+      FW.late=true;if(FW.pop)FW.pop.style.display='none';
+      if(!FW.chip){
+        FW.chip=mkBtn('🔄 नया अपडेट देखें','position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:2147483000;background:#f5c542;color:#0e2747;border:2px solid #0e2747;border-radius:999px;padding:7px 14px;font:800 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4);white-space:nowrap;width:auto;max-width:90vw',applyNow);
+        (document.body||document.documentElement).appendChild(FW.chip);
+      }
+      FW.chip.style.display='block';
+    }catch(e){}
+  }
+  function show(){
+    try{
+      if(!FW.pop){
+        var p=document.createElement('div');p.id='advFwPop';
+        p.style.cssText='position:fixed;left:50%;bottom:78px;transform:translateX(-50%);width:calc(100% - 28px);max-width:420px;z-index:2147483000;background:#0e2747;color:#fff;border:2px solid #f5c542;border-radius:14px;padding:10px 12px;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.45);text-align:center';
+        p.innerHTML='<div style="margin-bottom:8px">🔔 सर्वर से नया डेटा प्राप्त हुआ है।<br><span style="font-weight:400;font-size:12.5px">नवीनतम केस विवरण देखने के लिए "अभी देखें" दबाएँ।</span></div>';
+        p.appendChild(mkBtn('अभी देखें','background:#f5c542;color:#0e2747;border:0;border-radius:9px;padding:8px 20px;font:800 14px system-ui;margin-right:8px',applyNow));
+        p.appendChild(mkBtn('बाद में देखें','background:transparent;color:#fff;border:1px solid #fff;border-radius:9px;padding:8px 16px;font:600 13px system-ui',collapse));
+        (document.body||document.documentElement).appendChild(p);FW.pop=p;
+      }
+      if(FW.chip)FW.chip.style.display='none';
+      FW.pop.style.display='block';FW.late=false;
+    }catch(e){}
+  }
+  function pending(){for(var k in FW.stale)return true;return false}
+  function notify(){
+    if(!pending()){hide();return}
+    var s=sig();
+    if(FW.late&&FW.popSig===s){collapse();return}   /* "बाद में" दबाया था और डेटा वही है */
+    FW.popSig=s;show();                              /* नया डेटा आया -> नया पॉपअप */
+  }
+
+  /* 4) "अभी देखें": एक ही बार में पूरी स्क्रीन बनती है */
+  function applyNow(){
+    FW.pass++;
+    try{
+      if(typeof window.__advHoldApply==='function')window.__advHoldApply();   /* renderAll + p2Render + dashboard, एक बार */
+      else{['renderAll','p2Render'].forEach(function(f){try{if(typeof window[f]==='function')window[f]()}catch(e){}})}
+    }catch(e){}
+    finally{FW.pass--}
+    FW.stale={};var s=sig(true);NAMES.forEach(function(n){FW.shown[n]=s});
+    hide();
+  }
+
+  /* 5) रेंडर फंक्शन पर गेट */
+  function wrap(name){
+    var o=window[name];if(typeof o!=='function'||o.__fw)return;
+    var w=function(){
+      if(FW.depth>0)return o.apply(this,arguments);
+      if(allow()){
+        FW.depth++;
+        try{return o.apply(this,arguments)}
+        finally{
+          FW.depth--;FW.rendered=true;
+          try{
+            var s=sig(true);
+            if(name==='renderAll'){FW.stale={};NAMES.forEach(function(n){FW.shown[n]=s})}
+            else{FW.shown[name]=s;delete FW.stale[name]}
+            if(!pending())hide();
+          }catch(e){}
+        }
+      }
+      try{
+        var cur=sig();
+        if(FW.shown[name]===cur){delete FW.stale[name]}   /* स्क्रीन पर कुछ बदलना ही नहीं था */
+        else{FW.stale[name]=1;notify()}
+      }catch(e){}
+      return;
+    };
+    try{Object.keys(o).forEach(function(k){w[k]=o[k]})}catch(e){}
+    w.__fw=1;window[name]=w;
+  }
+  NAMES.forEach(wrap);
+  /* देर से बनने वाले फंक्शन (p2Render आदि) के लिए दोबारा जाँच */
+  var tries=0,iv=setInterval(function(){NAMES.forEach(wrap);if(++tries>20)clearInterval(iv)},1000);
+
+  /* पुराना गेट बंद: अब सारा फ़ैसला रेंडर-फंक्शन पर होता है */
+  window.__advHoldGate=function(){return false};
+
+  /* 6) एक जैसा HTML दोबारा न लिखें (ब्लिंक की दूसरी वजह) */
+  function guard(id){
+    var el=document.getElementById(id);if(!el||el.__fwInner)return;el.__fwInner=1;
+    var d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');if(!d||!d.set)return;
+    Object.defineProperty(el,'innerHTML',{configurable:true,get:function(){return d.get.call(this)},set:function(v){
+      v=String(v);
+      if(this.__fwLast===v&&this.firstChild===this.__fwFirst&&this.childNodes.length===this.__fwN)return;
+      d.set.call(this,v);this.__fwLast=v;this.__fwFirst=this.firstChild;this.__fwN=this.childNodes.length;
+    }});
+  }
+  function guardAll(){['nextList','updateMatches','catalogueList'].forEach(guard)}
+  guardAll();var gt=0,gi=setInterval(function(){guardAll();if(++gt>10)clearInterval(gi)},1000);
+
+  /* 7) ऐप दोबारा खोलने पर: सर्वर का डेटा सीधे, बिना पॉपअप */
+  function reopen(){
+    FW.openUntil=Date.now()+8000;
+    if(pending())applyNow();
+  }
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)reopen()});
+  window.addEventListener('pageshow',function(e){if(e&&e.persisted)reopen()});
+})();
+</script>
+
