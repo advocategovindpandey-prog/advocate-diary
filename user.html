@@ -2000,7 +2000,7 @@ function liveCases(){return cases.filter(c=>!c.inactive&&!c.disposed)}
 function isMissed(c){return !c.inactive&&!c.disposed&&c.nextDate<today()}
 function vsName(c){return `${esc(c.vadiName||c.party||'—')}${c.side==='vadi'?' ⭐':''} <span class="vs-word">vs</span> ${esc(c.prativadiName||'—')}${c.side==='prativadi'?' ⭐':''}`}
 function dayTag(s,col){if(!s)return '';const d=new Date(s+'T00:00:00');if(isNaN(d))return '';const n=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];return ` <span class="day3" style="font-weight:800;color:${col||(d.getDay()===0?'#c62828':'#8b4513')}">(${n})</span>`}
-function card(c,i){return `<article data-case-id="${c.id}" class="case-card ${c.inactive?'inactive':''} ${c.disposed?'disposed':''} ${isMissed(c)?'missed':''} ${partialRem(c)?'partial':(pendRem(c)?'pendrem':'')}">${c.inactive?`<div class="badge-line"><span class="pill-off">⏸ Deactivated</span></div>`:''}${c.disposed?`<div class="badge-line"><span class="pill-disposed">✅ Disposed</span></div>`:''}${(isMissed(c)||pendRem(c))?`<div class="badge-line">${isMissed(c)?'<span class="pill-red">⚠️ Missed Date</span>':''}${partialRem(c)?'<span class="pill-part">👥 '+remProgress(c).done+'/'+remProgress(c).total+' को भेजा — बाकी को भेजें</span>':(pendRem(c)?'<span class="pill-yel">📵 SMS/WhatsApp बाकी</span>':'')}</div>`:''}<div><span class="serial">${i+1}</span><b class="case-vs">${vsName(c)}</b> <span class="small">(${esc(c.caseNo)})</span>${c.type?`<span class="type-watermark">${esc(c.type)}</span>`:''}</div><div class="meta">${c.inactive&&c.inactiveReason?`<div class="small">⏸ कारण: ${esc(c.inactiveReason)}</div>`:''}${(caseAdvNames(c)||(settings.advocates&&settings.advocates.length>1))?`<div class="small">👤 Advocate: ${esc(caseAdvNames(c)||'—')}</div>`:''}${caseMukhtars(c).length?`<div class="small">मुख्तार आम: ${esc(caseMukhtars(c).map(m=>m.name||m.mobile).join(', '))}</div>`:''}<b style="color:${isMissed(c)?'#c62828':'#142b4a'}">Next Date: ${cardFmt(c.nextDate)}${dayTag(c.nextDate,isMissed(c)?'#c62828':'#142b4a')} <span class="days-left" style="white-space:nowrap">${daysRemaining(c.nextDate)}</span>${isMissed(c)?' · MISSED DATE':''}</b>${(c.notes&&String(c.notes).trim())?'<div class="p3-note" style="margin:6px 0 8px;padding:8px 10px;border-radius:10px;background:#fff7e6;border-left:4px solid #d97706;font-size:13px;color:#7c2d12;white-space:pre-wrap;line-height:1.35"><b>📝 नोट'+''+':</b> '+esc(c.notes)+'</div>':''}<br>कोर्ट: ${esc(c.court||'—')}${c.time?' · कोर्ट रूम: '+esc(c.time):''}<br>पिछली तारीख: <span style="font-family:'Poppins','Noto Sans Devanagari',system-ui,-apple-system,Arial,sans-serif;font-weight:400;font-size:inherit;text-decoration:line-through;text-decoration-color:currentColor;text-decoration-thickness:1px;text-decoration-skip-ink:none">${previousDateOf(c)?cardFmt(previousDateOf(c))+' ('+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(previousDateOf(c)+'T00:00:00').getDay()]+')':'—'}</span></div>${nextSpecialFieldHtml(c)}<div class="actions"><button type="button" class="btn sm gold" id="nextSpecialBtn-${c.id}" onclick="toggleNextSpecialDetails('${c.id}')">🔎 Special Details देखें</button><button class="btn" data-optbtn="1" onclick="toggleOptions('${c.id}')">⋮ विकल्प</button></div><div id="options-${c.id}" class="options-dialog hidden"><div class="actions"><button class="btn" onclick="loadEdit('${c.id}')">Edit</button>${c.inactive?'':`<button class="btn gray" onclick="toggleInlineDate('${c.id}')">Update Date</button><button class="btn green" onclick="openSendOptions('${c.id}')">📤 भेजें</button>`}<button class="btn gold" onclick="showHistory('${c.id}')">📜 History (${(c.history||[]).length})</button>${c.inactive?`<button class="btn green" onclick="activateCase('${c.id}')">▶ Activate</button>`:`<button class="btn gray" onclick="deactivateCase('${c.id}')">⏸ Deactivate</button>`}${c.disposed?`<button class="btn gray" onclick="undisposeCase('${c.id}')">↩ Mark Active</button>`:`<button class="btn green" onclick="disposeCase('${c.id}')">✅ Disposed</button>`}<button class="btn red" onclick="deleteCase('${c.id}')">Delete</button><button class="btn gray" onclick="toggleOptions('${c.id}')">⬅ Back</button></div></div><div id="inlineDate-${c.id}" class="inline-date hidden" style="margin-top:12px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc"><div style="font-size:18px;font-weight:900;color:#142b4a;margin-bottom:10px;border-bottom:1px solid #dbe3ee;padding-bottom:8px">📁 ${vsName(c)} <span class="small">(${esc(c.caseNo)})</span></div><label>नई अगली तारीख</label><input id="inlineDateInput-${c.id}" type="date" value="${c.nextDate||''}" style="display:block;margin:6px 0 10px;width:100%;padding:10px"><label>नोट / अगली तारीख का विवरण</label><textarea id="inlineNote-${c.id}" placeholder="वैकल्पिक विवरण" style="display:block;width:100%;min-height:80px;margin:6px 0 10px;padding:10px;box-sizing:border-box">${esc(c.notes||'')}</textarea><div class="actions"><button class="btn green" onclick="saveInlineDate('${c.id}')">यहीं सेव करें</button><button class="btn gold" onclick="openSendOptions('${c.id}')">📤 रिमाइंडर भेजें</button><button class="btn gray" onclick="showHistory('${c.id}')">History</button><button class="btn gray" onclick="toggleInlineDate('${c.id}')">⬅ Back</button></div></div><span class="case-file-watermark">Case File Date: ${cardFmt(c.caseDate||c.nextDate)}${cardDay(c.caseDate||c.nextDate)}</span></article>`}
+function card(c,i){return `<article data-case-id="${c.id}" class="case-card ${c.inactive?'inactive':''} ${c.disposed?'disposed':''} ${isMissed(c)?'missed':''} ${partialRem(c)?'partial':(pendRem(c)?'pendrem':'')}">${c.inactive?`<div class="badge-line"><span class="pill-off">⏸ Deactivated</span></div>`:''}${c.disposed?`<div class="badge-line"><span class="pill-disposed">✅ Disposed</span></div>`:''}${(isMissed(c)||pendRem(c))?`<div class="badge-line">${isMissed(c)?'<span class="pill-red">⚠️ Missed Date</span>':''}${partialRem(c)?'<span class="pill-part">👥 '+remProgress(c).done+'/'+remProgress(c).total+' को भेजा — बाकी को भेजें</span>':(pendRem(c)?'<span class="pill-yel">📵 SMS/WhatsApp बाकी</span>':'')}</div>`:''}<div><span class="serial">${i+1}</span><b class="case-vs">${vsName(c)}</b> <span class="small">(${esc(c.caseNo)})</span>${c.type?`<span class="type-watermark">${esc(c.type)}</span>`:''}</div><div class="meta">${c.inactive&&c.inactiveReason?`<div class="small">⏸ कारण: ${esc(c.inactiveReason)}</div>`:''}${c.disposed&&c.disposedReason?`<div class="small">✅ कारण: ${esc(c.disposedReason)}</div>`:''}${(caseAdvNames(c)||(settings.advocates&&settings.advocates.length>1))?`<div class="small">👤 Advocate: ${esc(caseAdvNames(c)||'—')}</div>`:''}${caseMukhtars(c).length?`<div class="small">मुख्तार आम: ${esc(caseMukhtars(c).map(m=>m.name||m.mobile).join(', '))}</div>`:''}<b style="color:${isMissed(c)?'#c62828':'#142b4a'}">Next Date: ${cardFmt(c.nextDate)}${dayTag(c.nextDate,isMissed(c)?'#c62828':'#142b4a')} <span class="days-left" style="white-space:nowrap">${daysRemaining(c.nextDate)}</span>${isMissed(c)?' · MISSED DATE':''}</b>${(c.notes&&String(c.notes).trim())?'<div class="p3-note" style="margin:6px 0 8px;padding:8px 10px;border-radius:10px;background:#fff7e6;border-left:4px solid #d97706;font-size:13px;color:#7c2d12;white-space:pre-wrap;line-height:1.35"><b>📝 नोट'+''+':</b> '+esc(c.notes)+'</div>':''}<br>कोर्ट: ${esc(c.court||'—')}${c.time?' · कोर्ट रूम: '+esc(c.time):''}<br>पिछली तारीख: <span style="font-family:'Poppins','Noto Sans Devanagari',system-ui,-apple-system,Arial,sans-serif;font-weight:400;font-size:inherit;text-decoration:line-through;text-decoration-color:currentColor;text-decoration-thickness:1px;text-decoration-skip-ink:none">${previousDateOf(c)?cardFmt(previousDateOf(c))+' ('+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(previousDateOf(c)+'T00:00:00').getDay()]+')':'—'}</span></div>${nextSpecialFieldHtml(c)}<div class="actions"><button type="button" class="btn sm gold" id="nextSpecialBtn-${c.id}" onclick="toggleNextSpecialDetails('${c.id}')">🔎 Special Details देखें</button><button class="btn" data-optbtn="1" onclick="toggleOptions('${c.id}')">⋮ विकल्प</button></div><div id="options-${c.id}" class="options-dialog hidden"><div class="actions"><button class="btn" onclick="loadEdit('${c.id}')">Edit</button>${c.inactive?'':`<button class="btn gray" onclick="toggleInlineDate('${c.id}')">Update Date</button><button class="btn green" onclick="openSendOptions('${c.id}')">📤 भेजें</button>`}<button class="btn gold" onclick="showHistory('${c.id}')">📜 History (${(c.history||[]).length})</button>${c.inactive?`<button class="btn green" onclick="activateCase('${c.id}')">▶ Activate</button>`:`<button class="btn gray" onclick="deactivateCase('${c.id}')">⏸ Deactivate</button>`}${c.disposed?`<button class="btn gray" onclick="undisposeCase('${c.id}')">↩ Mark Active</button>`:`<button class="btn green" onclick="disposeCase('${c.id}')">✅ Disposed</button>`}<button class="btn red" onclick="deleteCase('${c.id}')">Delete</button><button class="btn gray" onclick="toggleOptions('${c.id}')">⬅ Back</button></div></div><div id="inlineDate-${c.id}" class="inline-date hidden" style="margin-top:12px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc"><div style="font-size:18px;font-weight:900;color:#142b4a;margin-bottom:10px;border-bottom:1px solid #dbe3ee;padding-bottom:8px">📁 ${vsName(c)} <span class="small">(${esc(c.caseNo)})</span></div><label>नई अगली तारीख</label><input id="inlineDateInput-${c.id}" type="date" value="${c.nextDate||''}" style="display:block;margin:6px 0 10px;width:100%;padding:10px"><label>नोट / अगली तारीख का विवरण</label><textarea id="inlineNote-${c.id}" placeholder="वैकल्पिक विवरण" style="display:block;width:100%;min-height:80px;margin:6px 0 10px;padding:10px;box-sizing:border-box">${esc(c.notes||'')}</textarea><div class="actions"><button class="btn green" onclick="saveInlineDate('${c.id}')">यहीं सेव करें</button><button class="btn gold" onclick="openSendOptions('${c.id}')">📤 रिमाइंडर भेजें</button><button class="btn gray" onclick="showHistory('${c.id}')">History</button><button class="btn gray" onclick="toggleInlineDate('${c.id}')">⬅ Back</button></div></div><span class="case-file-watermark">Case File Date: ${cardFmt(c.caseDate||c.nextDate)}${cardDay(c.caseDate||c.nextDate)}</span></article>`}
 
 function showInline(id){let el=$('inlineDate-'+id);if(!el)return;el.classList.remove('hidden')}
 function toggleInlineDate(id){let el=$('inlineDate-'+id);if(!el)return;let wasHidden=el.classList.contains('hidden');closeAllDialogs();if(!wasHidden)return;showInline(id);let i=$('inlineDateInput-'+id);if(i)i.focus()}
@@ -18101,4 +18101,77 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   window.addEventListener('pageshow',function(e){if(e&&e.persisted)reopen()});
 })();
 </script>
+<script id="adv-fw-v3">
+/* FW-V3 (पिछला कोड वैसा ही; यह उसके ऊपर जुड़ा है)
+   A) लॉगिन / दोबारा लॉगिन / ऐप खुलने पर "नया डेटा" पॉपअप नहीं: डेटा चुपचाप सीधे लागू. पॉपअप सिर्फ़ तब जब ऐप खुला-चलता (लाइव) हो.
+   B) केस कार्ड का बॉर्डर सिर्फ़ तब जब कार्ड के बटन/डबल-टैप से दूसरे पेज पर जाकर उसी लिस्ट पर वापस आएँ. सीधे टच पर कुछ नहीं. */
+(function(){
+  var FW=window.__advFW; if(!FW||window.__advFW3)return; window.__advFW3=1;
+
+  /* ---------- A) लोडिंग-फ़ेज़: लॉगिन/खुलना ---------- */
+  var CAP=Date.now()+60000,lastKey=null,lastSync=-1;
+  function stat(){try{return (window.advCloud&&window.advCloud.status)?window.advCloud.status():null}catch(e){return null}}
+  function openFor(ms,fresh){
+    var n=Date.now(); if(fresh)CAP=n+60000;
+    var t=Math.min(n+ms,CAP); if(t>FW.openUntil)FW.openUntil=t;
+  }
+  function clearPop(){try{FW.stale={};if(FW.pop)FW.pop.style.display='none';if(FW.chip)FW.chip.style.display='none';FW.late=false}catch(e){}}
+  openFor(15000,true);
+  setInterval(function(){
+    try{
+      var st=stat(),key=st?(String(st.name)+'|'+String(st.role)):'';
+      if(key!==lastKey){lastKey=key;if(key){openFor(15000,true);clearPop()}}   /* लॉगिन / दोबारा लॉगिन / खाता बदला */
+      if(st&&Date.now()<FW.openUntil&&(!st.last||st.syncing||st.last!==lastSync))openFor(6000); /* पहला सिंक पूरा होने तक चुपचाप लागू */
+      lastSync=st?st.last:-1;
+    }catch(e){}
+  },400);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){openFor(12000,true);clearPop()}});
+  window.addEventListener('pageshow',function(e){if(e&&e.persisted){openFor(12000,true);clearPop()}});
+
+  /* ---------- B) कार्ड बॉर्डर सिर्फ़ "वापसी" पर ---------- */
+  var cur=null,leaveId=null,away=false,leaveAt=0;
+  /* सीधे टच/क्लिक से _p3SelId सेट होना बंद (इसी से टच पर बॉर्डर बनता था) */
+  try{Object.defineProperty(window,'_p3SelId',{configurable:true,get:function(){return cur},set:function(v){if(v==null)cur=null}})}catch(e){}
+  function cardOf(t){try{return t&&t.closest?t.closest('#nextList .case-card'):null}catch(e){return null}}
+  function isCtl(t){try{return !!t.closest('button,a,input,select,textarea,label,[onclick]')}catch(e){return false}}
+  function markLeave(e){
+    var c=cardOf(e.target);if(!c)return;
+    var id=c.getAttribute('data-case-id');if(!id)return;
+    if(e.type==='click'&&!isCtl(e.target))return;      /* सिर्फ़ टच: कुछ नहीं */
+    leaveId=id;away=false;leaveAt=Date.now();
+  }
+  window.addEventListener('click',markLeave,{capture:true,passive:true});
+  window.addEventListener('dblclick',markLeave,{capture:true,passive:true});
+  function listVisible(){var b=document.getElementById('nextList');return !!(b&&b.offsetParent!==null&&b.getClientRects().length)}
+  function showReturn(id){
+    var el=null;
+    try{el=document.querySelector('#nextList .case-card[data-case-id="'+String(id).replace(/"/g,'\\"')+'"]')}catch(e){}
+    if(!el)return;
+    [].forEach.call(document.querySelectorAll('#nextList .case-card.adv-ret-hl'),function(x){if(x!==el)x.classList.remove('adv-ret-hl')});
+    el.classList.add('adv-ret-hl');
+    setTimeout(function(){try{el.classList.remove('adv-ret-hl')}catch(e){}},2000);
+  }
+  setInterval(function(){
+    try{
+      if(!leaveId)return;
+      if(Date.now()-leaveAt>600000){leaveId=null;return}
+      var v=listVisible();
+      if(!v){away=true;return}
+      if(away){var id=leaveId;leaveId=null;away=false;setTimeout(function(){showReturn(id)},60)}   /* लिस्ट वापस दिखी */
+    }catch(e){}
+  },150);
+  /* कार्ड को जगह से हिलाने वाली अपने-आप की स्क्रॉल बंद (सिर्फ़ बॉर्डर चलेगा) */
+  try{var _sv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(){
+    try{if(this.classList&&this.classList.contains('p3-flash'))return}catch(e){}
+    return _sv.apply(this,arguments)}}catch(e){}
+})();
+</script>
+<style id="adv-ret-css">
+/* सिर्फ़ सुनहरा बॉर्डर: कोई चमक, हिलना, स्केल या एनिमेशन नहीं */
+#nextList .case-card.adv-ret-hl,#nextList .case-card.p3-flash{outline:3px solid #d9a441!important;outline-offset:0!important;box-shadow:0 2px 8px #17203310!important;animation:none!important;transform:none!important;transition:none!important}
+#nextList .case-card{transition:none!important}
+#nextList .case-card.p3-sel,#nextList .case-card.p2-hl{outline:none!important;border-color:#dce3ec!important;border-left-color:var(--gold)!important}
+</style>
+
+
 
