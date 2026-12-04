@@ -3,7 +3,7 @@
 <script type="text/plain" id="advApp"><!doctype html>
 <html lang="hi">
 <head><style>html:not(.adv-boot-done) *:not(#pendingBar .nb-track){animation:none!important}</style>
-<script id="adv-early">
+<script id="adv-early">
 /* adv-early: safe stubs + DD-MMM-YYYY (हिंदी दिन) date helpers */
 (function () {
   if (window.__advEarly) return; window.__advEarly = 1;
@@ -32,11 +32,11 @@
   };
 })();
 
-</script>
-<script id="adv-guard">(function(){try{var KC='advDiaryCases',_s=Storage.prototype.setItem,KEYS=['caseNo','type','court','vadiName','prativadiName','caseDate','nextDate','time','vadiMobile','notes'];window.__advMe='';try{window.__advSkew=+localStorage.getItem('advSkew')||0}catch(e){window.__advSkew=0}window.__advRole='';window.__advViewOnly=false;window.__advActor=null;window.__advKeys=KEYS;
+</script>
+<script id="adv-guard">(function(){try{var KC='advDiaryCases',_s=Storage.prototype.setItem,KEYS=['caseNo','type','court','vadiName','prativadiName','caseDate','nextDate','time','vadiMobile','notes'];window.__advMe='';try{window.__advSkew=+localStorage.getItem('advSkew')||0}catch(e){window.__advSkew=0}window.__advRole='';window.__advViewOnly=false;window.__advActor=null;window.__advKeys=KEYS;
 function prevMap(){if(!window.__advPrev){var m={};try{JSON.parse(localStorage.getItem(KC)||'[]').forEach(function(x){if(x&&x.id!=null)m[x.id]=x})}catch(e){}window.__advPrev=m}return window.__advPrev}
 if(!window.__advJs){window.__advJs=1;var _js=JSON.stringify;JSON.stringify=function(v,r,sp){try{if(Array.isArray(v)){if(v.some(function(x){return x&&x._ov}))v=v.filter(function(x){return !(x&&x._ov)})}else if(v&&typeof v==='object'&&Array.isArray(v.cases)&&v.cases.some(function(x){return x&&x._ov}))v=Object.assign({},v,{cases:v.cases.filter(function(x){return !(x&&x._ov)})})}catch(e){}return _js.call(JSON,v,r,sp)}}
-Storage.prototype.setItem=function(k,v){if(k===KC&&this===window.localStorage&&window.__advRaw){return _s.call(this,k,v)}if(k===KC&&this===window.localStorage){try{if(window.__advOvDiff)window.__advOvDiff()}catch(e){}if(window.__advViewOnly)return;try{var a=JSON.parse(v);if(Array.isArray(a)){var viol=[],me=window.__advMe||'',act=window.__advActor||{name:me,role:window.__advRole||'',uid:window.__advUid||'',email:window.__advEmail||''},pm=prevMap(),o=[],seen={};for(var i=0;i<a.length;i++){var c=a[i];if(!c||c._ov||String(c.id).indexOf('ov_')===0)continue;if(me&&!c.createdByName)c.createdByName=me;var p=pm[c.id],pr=(!window.__advSys&&window.__advRole==='user')?window.__advPerms:null;if(pr&&!p&&!pr.create){viol.push({t:'create',id:c.id});continue}if(pr&&p&&!pr.edit){var okf=pr.date?['nextDate','time','notes']:[];for(var z=0;z<KEYS.length;z++){var kf=KEYS[z];if(okf.indexOf(kf)<0&&String(c[kf]||'')!==String(p[kf]||'')){viol.push({t:'field',id:c.id,f:kf,old:p[kf]});c[kf]=p[kf]}}}var h=(p&&p.hist?p.hist.slice():(c.hist||[]).slice());if(p){for(var j=0;j<KEYS.length;j++){var f=KEYS[j];if(String(c[f]||'')!==String(p[f]||''))h.push({at:Date.now()+(window.__advSkew||0),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:f,o:String(p[f]||'').slice(0,80),n:String(c[f]||'').slice(0,80)})}}else if(!h.length){h.push({at:Date.now()+(window.__advSkew||0),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:'new',o:'',n:String(c.caseNo||'')})}if(h.length>10)h=h.slice(-10);if(h.length)c.hist=h;seen[c.id]=1;o.push(c)}if(!window.__advSys&&window.__advRole==='user'&&window.__advPerms&&!window.__advPerms.del){for(var pid in pm){if(!seen[pid]&&pm[pid]&&String(pid).indexOf('ov_')!==0&&!(pm[pid]._ov)){viol.push({t:'del',id:pid,obj:pm[pid]});seen[pid]=1;o.push(pm[pid])}}}if(viol.length&&window.__advPermNotify){setTimeout(function(){try{window.__advPermNotify(viol)}catch(e){}},0)}try{var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];for(var q=0;q<hx.length;q++){if(hx[q]&&!seen[hx[q].id]){seen[hx[q].id]=1;o.push(hx[q])}}}catch(e){}v=JSON.stringify(o);var nm={};o.forEach(function(x){nm[x.id]=x});window.__advPrev=nm}}catch(e){}}if(k===KC)window.__advStoreV=(window.__advStoreV||0)+1;return _s.call(this,k,v)}}catch(e){}})();</script><script id="adv-json">(function(){try{var _j=JSON.stringify;function strip(a){var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];var ids={};a.forEach(function(c){if(c&&!c._ov)ids[c.id]=1});var out=a.filter(function(c){return !(c&&c._ov)});hx.forEach(function(h){if(h&&!ids[h.id])out.push(h)});return out}function has(a){for(var i=0;i<a.length;i++){if(a[i]&&a[i]._ov)return true}return false}JSON.stringify=function(v,r,sp){try{if(window.__advHiddenOwn){if(Array.isArray(v)&&v.length&&has(v))v=strip(v);else if(v&&typeof v==="object"&&!Array.isArray(v)&&Array.isArray(v.cases)&&v.cases.length&&has(v.cases)){var c2=Object.assign({},v);c2.cases=strip(v.cases);v=c2}}}catch(e){}return _j.call(JSON,v,r,sp)}}catch(e){}})();</script><script id="adv-pwa">window.__advInstall=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__advInstall=e});window.addEventListener("appinstalled",function(){window.__advInstall=null;try{var b=document.getElementById("ccInstall");if(b)b.remove()}catch(x){}});</script><script>Object.defineProperty(window,'ADV_BUILD',{configurable:true,get:function(){try{return window.__advCurBuild?window.__advCurBuild():'user'}catch(e){return 'user'}}});try{var _p=JSON.parse(localStorage.getItem('advPinLock')||'null');if(_p&&_p.salt==='AdvAdminSalt1'&&_p.hash==='92467ba809f7a7e881da046e4419ad7fdaf919e4ef9aa9e518c768b35ba2986a')localStorage.removeItem('advPinLock')}catch(e){}</script><style>#licAdmin{display:none!important}</style><link rel="manifest" href="manifest-user.webmanifest"><meta name="theme-color" content="#0e2747"><link rel="icon" href="icon-user-192.png"><link rel="apple-touch-icon" href="icon-user-192.png">
+Storage.prototype.setItem=function(k,v){if(k===KC&&this===window.localStorage&&window.__advRaw){return _s.call(this,k,v)}if(k===KC&&this===window.localStorage){try{if(window.__advOvDiff)window.__advOvDiff()}catch(e){}if(window.__advViewOnly)return;try{var a=JSON.parse(v);if(Array.isArray(a)){var viol=[],me=window.__advMe||'',act=window.__advActor||{name:me,role:window.__advRole||'',uid:window.__advUid||'',email:window.__advEmail||''},pm=prevMap(),o=[],seen={};for(var i=0;i<a.length;i++){var c=a[i];if(!c||c._ov||String(c.id).indexOf('ov_')===0)continue;if(me&&!c.createdByName)c.createdByName=me;var p=pm[c.id],pr=(!window.__advSys&&window.__advRole==='user')?window.__advPerms:null;if(pr&&!p&&!pr.create){viol.push({t:'create',id:c.id});continue}if(pr&&p&&!pr.edit){var okf=pr.date?['nextDate','time','notes']:[];for(var z=0;z<KEYS.length;z++){var kf=KEYS[z];if(okf.indexOf(kf)<0&&String(c[kf]||'')!==String(p[kf]||'')){viol.push({t:'field',id:c.id,f:kf,old:p[kf]});c[kf]=p[kf]}}}var h=(p&&p.hist?p.hist.slice():(c.hist||[]).slice());if(p){for(var j=0;j<KEYS.length;j++){var f=KEYS[j];if(String(c[f]||'')!==String(p[f]||''))h.push({at:Date.now()+(window.__advSkew||0),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:f,o:String(p[f]||'').slice(0,80),n:String(c[f]||'').slice(0,80)})}}else if(!h.length){h.push({at:Date.now()+(window.__advSkew||0),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:'new',o:'',n:String(c.caseNo||'')})}if(h.length>10)h=h.slice(-10);if(h.length)c.hist=h;seen[c.id]=1;o.push(c)}if(!window.__advSys&&window.__advRole==='user'&&window.__advPerms&&!window.__advPerms.del){for(var pid in pm){if(!seen[pid]&&pm[pid]&&String(pid).indexOf('ov_')!==0&&!(pm[pid]._ov)){viol.push({t:'del',id:pid,obj:pm[pid]});seen[pid]=1;o.push(pm[pid])}}}if(viol.length&&window.__advPermNotify){setTimeout(function(){try{window.__advPermNotify(viol)}catch(e){}},0)}try{var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];for(var q=0;q<hx.length;q++){if(hx[q]&&!seen[hx[q].id]){seen[hx[q].id]=1;o.push(hx[q])}}}catch(e){}v=JSON.stringify(o);var nm={};o.forEach(function(x){nm[x.id]=x});window.__advPrev=nm}}catch(e){}}if(k===KC)window.__advStoreV=(window.__advStoreV||0)+1;return _s.call(this,k,v)}}catch(e){}})();</script><script id="adv-json">(function(){try{var _j=JSON.stringify;function strip(a){var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];var ids={};a.forEach(function(c){if(c&&!c._ov)ids[c.id]=1});var out=a.filter(function(c){return !(c&&c._ov)});hx.forEach(function(h){if(h&&!ids[h.id])out.push(h)});return out}function has(a){for(var i=0;i<a.length;i++){if(a[i]&&a[i]._ov)return true}return false}JSON.stringify=function(v,r,sp){try{if(window.__advHiddenOwn){if(Array.isArray(v)&&v.length&&has(v))v=strip(v);else if(v&&typeof v==="object"&&!Array.isArray(v)&&Array.isArray(v.cases)&&v.cases.length&&has(v.cases)){var c2=Object.assign({},v);c2.cases=strip(v.cases);v=c2}}}catch(e){}return _j.call(JSON,v,r,sp)}}catch(e){}})();</script><script id="adv-pwa">window.__advInstall=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__advInstall=e});window.addEventListener("appinstalled",function(){window.__advInstall=null;try{var b=document.getElementById("ccInstall");if(b)b.remove()}catch(x){}});</script><script>Object.defineProperty(window,'ADV_BUILD',{configurable:true,get:function(){try{return window.__advCurBuild?window.__advCurBuild():'user'}catch(e){return 'user'}}});try{var _p=JSON.parse(localStorage.getItem('advPinLock')||'null');if(_p&&_p.salt==='AdvAdminSalt1'&&_p.hash==='92467ba809f7a7e881da046e4419ad7fdaf919e4ef9aa9e518c768b35ba2986a')localStorage.removeItem('advPinLock')}catch(e){}</script><style>#licAdmin{display:none!important}</style><link rel="manifest" href="manifest-user.webmanifest"><meta name="theme-color" content="#0e2747"><link rel="icon" href="icon-user-192.png"><link rel="apple-touch-icon" href="icon-user-192.png">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Advocate Diary | Govind Pandey</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -464,12 +464,12 @@ div:has(> button[onclick*="showSettingsPart"]){display:grid!important;grid-templ
 <style id="p4-hide-cc-v32">.p4cc-inj,[data-p4cc-open="1"]{display:none!important}</style>
 <style id="resend-top-v41">#resendOverlay{z-index:100000!important}</style>
 <style id="lite-css-v52">body.lite-ui *{animation:none!important;transition:none!important}</style>
-<script id="adv-offline-tick">setInterval(function(){try{if(window.ADV_BUILD==='master'||navigator.onLine)return;var c=JSON.parse(localStorage.getItem('advCloudCache')||'null');if(!c)return;var n=Date.now(),sn=c.seen||c.at;if(n<sn-60000||n-c.at>=(c.og||3)*864e5||c.exp<=n)location.reload();else{c.seen=Math.max(sn,n);localStorage.setItem('advCloudCache',JSON.stringify(c))}}catch(e){}},60000);</script><script id="adv-status-badge">(function(){var el;function st(){try{return window.advCloud&&advCloud.status?advCloud.status():null}catch(e){return null}}
+<script id="adv-offline-tick">setInterval(function(){try{if(window.ADV_BUILD==='master'||navigator.onLine)return;var c=JSON.parse(localStorage.getItem('advCloudCache')||'null');if(!c)return;var n=Date.now(),sn=c.seen||c.at;if(n<sn-60000||n-c.at>=(c.og||3)*864e5||c.exp<=n)location.reload();else{c.seen=Math.max(sn,n);localStorage.setItem('advCloudCache',JSON.stringify(c))}}catch(e){}},60000);</script><script id="adv-status-badge">(function(){var el;function st(){try{return window.advCloud&&advCloud.status?advCloud.status():null}catch(e){return null}}
 function tick(){if(!document.body)return;var s=st();if(!s||!s.name){if(el)el.style.display='none';return}
 if(!el){el=document.createElement('div');el.id='advStat';el.style.cssText='position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:2147483000;max-width:82vw;padding:5px 11px;border-radius:16px;font:600 12px system-ui,sans-serif;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';document.body.appendChild(el)}
 var c,t;if(!s.online){c='#c62828';t='\uD83D\uDD34 Offline'}else if(s.err){c='#d97706';t='\uD83D\uDFE0 Online · sync error'}else if(s.syncing||s.pending){c='#d97706';t='\uD83D\uDFE1 Syncing…'}else{c='#137547';t='\uD83D\uDFE2 Online'+(s.last?' · synced '+new Date(s.last).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')}
 el.style.display='block';el.style.background=c;el.textContent=t+' · '+s.name+(s.role?' ('+s.role+')':'')}
-setInterval(tick,2000);window.addEventListener('online',tick);window.addEventListener('offline',tick)})();</script><style id="adv-colorful-20261128">
+setInterval(tick,2000);window.addEventListener('online',tick);window.addEventListener('offline',tick)})();</script><style id="adv-colorful-20261128">
 #cc-root .cc-top{background:linear-gradient(135deg,#0b3a8c,#6d28d9)!important}
 #cc-root .cc-tabs{background:#fff4de}
 #cc-root .cc-tabs button{background:#ffe3b3;color:#7a3b00;font-weight:700}
@@ -484,7 +484,7 @@ setInterval(tick,2000);window.addEventListener('online',tick);window.addEventLis
 #cc-root .ccOutBottom .ccPair button:last-child{background:linear-gradient(135deg,#ef4444,#b91c1c)}
 </style></head>
 <body>
-<script id="gp-early-splash-hold">
+<script id="gp-early-splash-hold">
 (function(){
   try{
     if(window.WebToApk && typeof WebToApk.splashHold==='function'){
@@ -492,7 +492,7 @@ setInterval(tick,2000);window.addEventListener('online',tick);window.addEventLis
     }
   }catch(e){}
 })();
-</script>
+</script>
 <input type="hidden" id="updateQuery" value=""><div id="updateMatches" style="display:none"></div>
 <header><div class="brand"><div class="seal" id="headerSeal" style="overflow:hidden;padding:0"><span id="headerSealText">GP</span><img id="headerSealImg" alt="" style="display:none;width:100%;height:100%;object-fit:cover"></div><div><h1 id="headerName">Advocate Diary</h1><p id="headerAdvocate">Advocate</p><div class="hd-det" id="headerDetails"></div></div></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:nowrap;min-width:0"><button class="btn gold" id="headerNotifyFilterButton" style="padding:8px 10px;font-size:12px;white-space:nowrap" onclick="toggleHeaderNotification(event)">🔔 Notification ▾</button><select id="activeAdvocateSelect" class="advViewSel" onchange="setAdvocateView(this.value)" title="Admin Advocate — इसी के नाम से JPG व मैसेज जाएँगे" style="min-width:0;max-width:150px;padding:8px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:12px"></select></div></header>
 <div id="dashNotifyQuickWrap" class="dash-notify-quick-wrap">
@@ -1024,7 +1024,7 @@ setInterval(tick,2000);window.addEventListener('online',tick);window.addEventLis
 <div id="infoOverlay" class="modal-overlay hidden"><div class="modal-box" style="max-width:400px;text-align:center"><h2 id="infoTitle"></h2><div id="infoBody"></div><div class="actions" style="justify-content:center"><button class="btn green" onclick="closeInfo()">OK</button></div></div></div>
 <div id="startOverlay" class="modal-overlay hidden"><div class="modal-box" style="max-width:420px;text-align:center"><h2>🙏 नमस्ते</h2><p class="small">अभी Admin Advocate (इसी के नाम से JPG व मैसेज जाएँगे):</p><div id="startCard"></div><div class="field" style="text-align:left"><label>Admin Advocate बदलें</label><select id="startAdvSelect" class="advViewSel" onchange="setAdvocateView(this.value)"></select></div><div class="actions" style="justify-content:center"><button class="btn green" onclick="closeStartPopup()">✅ जारी रखें</button></div></div></div>
 <div id="importOverlay" class="modal-overlay hidden"><div class="modal-box filter-pop-box"><h2>📥 Backup Import — Advocate चुनें</h2><p class="small">इस Backup की Advocate Profiles नीचे हैं। जिनका डेटा Import करना है (एक या ज़्यादा) उन पर टिक करें।</p><div class="actions compact"><button class="btn sm gray" onclick="importSelectAll(true)">सभी चुनें</button><button class="btn sm gray" onclick="importSelectAll(false)">सभी हटाएँ</button></div><div id="importAdvList" class="grid" style="margin-top:8px"></div><div id="importSummary" class="small" style="margin:8px 0"></div><label class="opt"><input type="radio" name="importMode" value="merge" checked> मौजूदा डेटा में जोड़ें (Merge) — पुराना डेटा सुरक्षित</label><label class="opt" style="margin-top:6px"><input type="radio" name="importMode" value="replace"> सारा मौजूदा डेटा हटाकर Replace करें</label><div class="actions"><button class="btn green" onclick="confirmImport()">✅ Import करें</button><button class="btn gray" onclick="cancelImport()">रद्द करें</button></div></div></div>
-<script>
+<script>
 /* APK/packager-safe dynamic image loader:
    Dynamic user-selected photos/logos are stored in data-app-src rather than
    a static src attribute, preventing HTML-to-APK builders from treating them
@@ -1058,8 +1058,8 @@ setInterval(tick,2000);window.addEventListener('online',tick);window.addEventLis
     });
   }).observe(document.documentElement,{childList:true,subtree:true});
 })();
-</script>
-<script>
+</script>
+<script>
 const $=id=>document.getElementById(id);
 let cases=JSON.parse(localStorage.getItem('advDiaryCases')||'[]');
 let settings=JSON.parse(localStorage.getItem('advDiarySettings')||'{"name":"Govind Pandey","title":"Advocate","mobile":"","chamberAddress":"","officeAddress":"","language":"both"}');
@@ -3032,7 +3032,7 @@ function laPrint(){
   let rows=window._laRows||laList();
   let w=advPrintWin();
   let body=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name||'')}</td><td>${esc(r.mobile||'')}</td><td>${licGroup(r.id)}</td><td>${laDmy(r.issued)}</td><td>${laDmy(r.expiry)}</td></tr>`).join('');
-  w.document.write(`<html><head><meta charset="utf-8"><title>Licence List</title><style>body{font-family:Arial,"Noto Sans Devanagari",sans-serif;padding:20px}h2{color:#0f2a4a}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #999;padding:6px;text-align:left}th{background:#0f2a4a;color:#fff}</style></head><body><h2>Advocate Diary — User Licence List</h2><p style="font-size:12px;color:#475569">${laReportMeta()}</p><table><thead><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Device ID</th><th>जारी</th><th>समाप्ति</th></tr></thead><tbody>${body}</tbody></table><p style="font-size:12px;color:#8a6418;margin-top:14px">Developer: Govind Pandey | Mobile: 8604331301</p><script>window.onload=function(){window.print()}<\/script></body></html>`);
+  w.document.write(`<html><head><meta charset="utf-8"><title>Licence List</title><style>body{font-family:Arial,"Noto Sans Devanagari",sans-serif;padding:20px}h2{color:#0f2a4a}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #999;padding:6px;text-align:left}th{background:#0f2a4a;color:#fff}</style></head><body><h2>Advocate Diary — User Licence List</h2><p style="font-size:12px;color:#475569">${laReportMeta()}</p><table><thead><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Device ID</th><th>जारी</th><th>समाप्ति</th></tr></thead><tbody>${body}</tbody></table><p style="font-size:12px;color:#8a6418;margin-top:14px">Developer: Govind Pandey | Mobile: 8604331301</p><script>window.onload=function(){window.print()}<\/script></body></html>`);
   w.document.close();
 }
 
@@ -3517,7 +3517,7 @@ function dtTime(d){return advDmon(d)+' '+String(d.getHours()).padStart(2,'0')+':
 /* ===== Print: नई window की जगह छिपे हुए iframe से; APK में Android print system से ===== */
 function advPrintHtml(html){
   if(window.AndroidPrint&&typeof AndroidPrint.printHtml==='function'){AndroidPrint.printHtml(String(html));return}
-  html=String(html).replace(/<script[\s\S]*?<\/script>/gi,'');
+  html=String(html).replace(/<script[\s\S]*?<\/script>/gi,'');
   const f=document.createElement('iframe');
   f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
   document.body.appendChild(f);
@@ -3807,9 +3807,9 @@ async function pdfBlob(head,rows,advHeader=''){if(typeof html2canvas==='undefine
 async function saveBlob(b,name,type){let f;try{f=new File([b],name,{type})}catch(e){}if(f&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return}catch(e){if(e.name==='AbortError')return}}let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 async function doExport(kind){let keys=Array.from(document.querySelectorAll('#expFields input:checked')).map(x=>x.value);if(!keys.length)return alert('कम से कम एक Field चुनें।');settings.expFields=keys;try{localStorage.setItem('advDiarySettings',JSON.stringify(settings))}catch(e){}let list=document.querySelector('input[name=expScope]:checked').value==='list'?(window._nextListCur||[]):sorted(cases);if(!list.length)return alert('Export के लिए कोई केस नहीं है।');let fs=allExportFields().filter(f=>keys.includes(f[0])),head=['#',...fs.map(f=>f[1])],rows=list.map((c,i)=>[String(i+1),...fs.map(f=>String(f[2](c)??''))]),nm='Advocate-Diary-Cases-'+today(),m=$('expMsg');m.textContent='⏳ फ़ाइल बन रही है…';try{if(kind==='xlsx')await saveBlob(xlsxBlob(head,rows),nm+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');else await saveBlob(await pdfBlob(head,rows),nm+'.pdf','application/pdf');m.textContent='✅ तैयार — '+list.length+' केस'}catch(e){m.textContent='';alert('Export में समस्या आई: '+(e&&e.message||e))}}
 applyFollow();window.addEventListener('resize',applyFollow);
-</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script>
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
 /* ===== Universal developer watermark — added automatically to every PDF/JPG/print output, in every Part ===== */
 (function(){
   function patch(){
@@ -3840,8 +3840,8 @@ applyFollow();window.addEventListener('resize',applyFollow);
     var tries=0,iv=setInterval(function(){tries++;if(typeof window.html2canvas==='function'){patch();clearInterval(iv);}else if(tries>200)clearInterval(iv);},100);
   }
 })();
-</script>
-<script>
+</script>
+<script>
 /* =========================
    NEW PART 2 + CASE DATE FACED
    ========================= */
@@ -4064,9 +4064,9 @@ window.showTab=function(id,sc){
 /* Initial data migration and rendering. */
 cases.forEach(c=>{if(!Array.isArray(c.facedHistory))c.facedHistory=[]});
 setTimeout(()=>{try{p2PopulateAdvocates();p2Render()}catch(e){console.warn('Part 2 init',e)}},50);
-</script>
+</script>
 
-<script>
+<script>
 /* ===== Part 2 enhancement patch ===== */
 (function(){
   function p2AdvId(e,c){return e.advocateId||c.advocateId||caseAdvIds(c)[0]||''}
@@ -4170,8 +4170,8 @@ setTimeout(()=>{try{p2PopulateAdvocates();p2Render()}catch(e){console.warn('Part
   cases.forEach(c=>{if(!Array.isArray(c.facedHistory))c.facedHistory=[]});
   setTimeout(()=>{try{p2Render()}catch(e){console.warn(e)}},80);
 })();
-</script>
-<script>
+</script>
+<script>
 /* v30 — Part 2 date editor, month filters, dashboard scroll, zebra rows and A4 report */
 (function(){
   function p2MonthRange(offset){
@@ -4273,9 +4273,9 @@ setTimeout(()=>{try{p2PopulateAdvocates();p2Render()}catch(e){console.warn('Part
   window.saveAppLayout=function(){if($('sp_update_target'))settings.scrollTargetUpdate=$('sp_update_target').value||'filter';settings.scrollTargetExplicit=true;if(typeof oldSaveAppLayout==='function')oldSaveAppLayout();};
   setTimeout(()=>{if($('sp_update_target'))$('sp_update_target').value=settings.scrollTargetUpdate||'filter';},100);
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* ===== Final A4 report + double-home-exit patch ===== */
 (function(){
   function p2A4Page(title,sub,body,page,total){
@@ -4460,9 +4460,9 @@ setTimeout(()=>{try{p2PopulateAdvocates();p2Render()}catch(e){console.warn('Part
   window.appExitNow=function(){try{window.close();}catch(e){}setTimeout(function(){try{if(history.length>1)history.back();}catch(e){}},180);};
   var hf=document.querySelector('.home-fab');if(hf)hf.onclick=appHomeTap;
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* v31 — Part 2 selection scroll + Part 1 tab stop + robust Part 4 A4/Screen JPG controls */
 (function(){
   const $=window.$||((id)=>document.getElementById(id));
@@ -4506,7 +4506,7 @@ setTimeout(()=>{try{p2PopulateAdvocates();p2Render()}catch(e){console.warn('Part
 
   
 })();
-</script>
+</script>
 
 
 <style id="final-navigation-layout-fix">
@@ -4529,7 +4529,7 @@ setTimeout(()=>{try{p2PopulateAdvocates();p2Render()}catch(e){console.warn('Part
 }
 .home-fab.app-scroll-movable.dragging{cursor:grabbing !important;transform:scale(.96)}
 </style>
-<script id="final-navigation-behavior-fix">
+<script id="final-navigation-behavior-fix">
 (function(){
   const $=window.$||((id)=>document.getElementById(id));
 
@@ -4625,7 +4625,7 @@ setTimeout(()=>{try{p2PopulateAdvocates();p2Render()}catch(e){console.warn('Part
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupFloatingControls);
   else setupFloatingControls();
 })();
-</script>
+</script>
 
 
 <style id="final-v32-fix-style">
@@ -4644,7 +4644,7 @@ setTimeout(()=>{try{p2PopulateAdvocates();p2Render()}catch(e){console.warn('Part
 }
 .home-fab.app-movable-fab.dragging{cursor:grabbing !important;transform:scale(.96)}
 </style>
-<script id="final-v32-fix">
+<script id="final-v32-fix">
 (function(){
   const $=window.$||((id)=>document.getElementById(id));
 
@@ -4809,9 +4809,9 @@ setTimeout(()=>{try{p2PopulateAdvocates();p2Render()}catch(e){console.warn('Part
     $('v32A4JpgBtn').onclick=function(){closeReportJpgPicker();p4A4ExportV32('jpg',document.querySelector('input[name=v32JpgTitle]:checked')?.value==='every');};
   };
 })();
-</script>
+</script>
 
-<script>
+<script>
 (function(){
   function initChatShell(){
     if(!document.querySelector('.chat-menu-btn')){
@@ -4828,7 +4828,7 @@ setTimeout(()=>{try{p2PopulateAdvocates();p2Render()}catch(e){console.warn('Part
     try{ if(typeof oldSideNavGo==='function') oldSideNavGo(id,btn); }catch(err){ console.error(err); } finally{ document.body.classList.remove('chat-sidebar-open'); }
   };
 })();
-</script>
+</script>
 
 
 <style id="nav-arrows-style">
@@ -4837,7 +4837,7 @@ setTimeout(()=>{try{p2PopulateAdvocates();p2Render()}catch(e){console.warn('Part
 body.nav-ud-on .nav-ud-btn{display:flex}.nav-ud-btn.dragging{transform:scale(.94);opacity:.85}
 body.nav-movable-off #appBottomScrollBtn{display:none!important}
 </style>
-<script id="nav-arrows-settings">
+<script id="nav-arrows-settings">
 (function(){
   const $=id=>document.getElementById(id);
   function mk(id,txt,label,fn){
@@ -4920,8 +4920,8 @@ body.nav-movable-off #appBottomScrollBtn{display:none!important}
   setTimeout(apply,150);
   setTimeout(apply,900);
 })();
-</script>
-<script id="p4-remember-orientation">
+</script>
+<script id="p4-remember-orientation">
 (function(){
   const SEL='input[name="p4PrintOrientation"]';
   function save(v){
@@ -4948,8 +4948,8 @@ body.nav-movable-off #appBottomScrollBtn{display:none!important}
     }}
   }).observe(document.body,{childList:true,subtree:true});
 })();
-</script>
-<script id="p2-print-layout-memory">
+</script>
+<script id="p2-print-layout-memory">
 (function(){
   const $=id=>document.getElementById(id);
   window.p2PrintLayout=function(){
@@ -4968,8 +4968,8 @@ body.nav-movable-off #appBottomScrollBtn{display:none!important}
   });
   setTimeout(paint,150);setTimeout(paint,900);
 })();
-</script>
-<script id="dash-click-scroll-setting">
+</script>
+<script id="dash-click-scroll-setting">
 (function(){
   const $=id=>document.getElementById(id);
   function paint(){const c=$('dashClickScroll');if(c)c.checked=settings.dashClickScroll!==false}
@@ -4981,7 +4981,7 @@ body.nav-movable-off #appBottomScrollBtn{display:none!important}
   });
   setTimeout(paint,150);setTimeout(paint,900);
 })();
-</script>
+</script>
 
 <style id="adv-fix-20261129">
 /* 7: Part 3 / Part 2 case cards must never be wider than the screen */
@@ -5012,7 +5012,7 @@ html:not(.adv-menubtn-on) #ccMenuBtn{display:none!important}
 #cc-root .ccAct{display:flex!important;flex-wrap:nowrap!important;gap:4px!important}
 #cc-root .ccAct>.cc-b{flex:1 1 0!important;min-width:0!important;padding:9px 2px!important;font-size:11.5px!important;white-space:nowrap!important;text-align:center;overflow:hidden;text-overflow:ellipsis}
 </style>
-<script id="adv-fix-20261129-js">
+<script id="adv-fix-20261129-js">
 (function(){
   try{if(localStorage.getItem('advMenuBtnShow')==='1')document.documentElement.classList.add('adv-menubtn-on')}catch(e){}
   function tick(){try{
@@ -5041,9 +5041,9 @@ html:not(.adv-menubtn-on) #ccMenuBtn{display:none!important}
   }catch(e){}}
   setInterval(tick,500);
 })();
-</script>
+</script>
 </body></html>
-<script id="final-user-fix-20260927">
+<script id="final-user-fix-20260927">
 (function(){
   const $=window.$||((id)=>document.getElementById(id));
 
@@ -5207,8 +5207,8 @@ html:not(.adv-menubtn-on) #ccMenuBtn{display:none!important}
     if(!b){b=document.createElement('button');b.id='p4FixedA4JpgBtn';b.type='button';b.className='btn gold';b.textContent='📄 A4 Report JPG — Page Wise';b.style.marginTop='8px';box.insertBefore(b,box.querySelector('.actions')||null);b.onclick=function(){closeReportJpgPicker();p4DownloadA4Fixed('jpg');};}
   };
 })();
-</script>
-<script id="final-user-fix-20260927-v41">
+</script>
+<script id="final-user-fix-20260927-v41">
 (function(){
   const $=window.$||((id)=>document.getElementById(id));
 
@@ -5331,9 +5331,9 @@ html:not(.adv-menubtn-on) #ccMenuBtn{display:none!important}
   window.openReportPdf=function(){const list=typeof currentReport==='function'?currentReport():[];if(!list.length)return alert('PDF के लिए कोई केस नहीं है।');const o=$('reportExportOverlay');if(!o)return;$('reportExportTitle').textContent='📄 Part 4 — A4 Report';$('reportExportBody').innerHTML='<div class="report-jpg-picker"><b>Paper Size</b><label class="opt"><input type="radio" checked> A4 — Default</label></div><div class="report-jpg-picker" style="margin-top:8px"><b>Title</b><label class="opt"><input type="radio" name="v41P4Title" value="every" checked> हर page पर Title</label><label class="opt"><input type="radio" name="v41P4Title" value="first"> केवल पहले page पर Title</label></div><div class="actions" style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px"><button class="btn gold" type="button" onclick="p4A4ExportV41(\'pdf\',document.querySelector(\'input[name=v41P4Title]:checked\')?.value===\'every\')">📄 A4 PDF Generate</button><button class="btn gray" type="button" onclick="closeReportExport()">⬅ Back</button></div>';$('reportExportOverlay').classList.remove('hidden');document.body.style.overflow='hidden';};
   window.openReportJpgPicker=function(){const o=$('reportJpgOverlay');if(!o)return;$('rjCal').checked=true;$('rjOpt2').checked=false;o.classList.remove('hidden');document.body.style.overflow='hidden';let box=o.querySelector('.modal-box');if(!box)return;let c=$('v41P4JpgControls');if(!c){c=document.createElement('div');c.id='v41P4JpgControls';c.style.cssText='margin:10px 0;padding:10px;border:1px solid #d9a441;border-radius:10px;background:#fffaf0';box.insertBefore(c,box.firstChild);}c.innerHTML='<b>📄  — A4 JPG</b><div class="small" style="margin:5px 0">A4 page-wise JPG</div><div style="margin:6px 0"><label style="display:block"><input type="radio" name="v41P4Title" value="every" checked> हर page पर Title</label><label style="display:block"><input type="radio" name="v41P4Title" value="first"> केवल पहले page पर Title</label></div><button type="button" class="btn gold" id="v41A4JpgBtn">🖼️ A4 JPG Generate</button>';$('v41A4JpgBtn').onclick=function(){const repeat=$('v41P4JpgControls')?.querySelector('input[name=v41P4Title]:checked')?.value==='every';closeReportJpgPicker();p4A4ExportV41('jpg',repeat);};};
 })();
-</script>
+</script>
 
-<script id="part4-print-control">
+<script id="part4-print-control">
 (function(){
 window.printPart4Report=function(){
   var list=typeof currentReport==='function'?currentReport():[]; if(!list.length)return alert('Print के लिए कोई case नहीं है।');
@@ -5346,8 +5346,8 @@ window.printPart4Report=function(){
   w.document.write('</body></html>'); w.document.close(); w.focus(); setTimeout(function(){w.print()},300);
 };
 })();
-</script>
-<script id="p4-final-export-controls">
+</script>
+<script id="p4-final-export-controls">
 (function(){
   // Final Part-4 export controls. Deliberately replaces the older A4 dialogs.
   window.openReportPdf=function(){
@@ -5511,8 +5511,8 @@ window.printPart4Report=function(){
     o.classList.remove('hidden');document.body.style.overflow='hidden';
   };
 })();
-</script>
-<script id="p2-multi-advocate-and-report-options-final">
+</script>
+<script id="p2-multi-advocate-and-report-options-final">
 /* =========================================================
    FINAL PATCH — Part 2 "All / Multiple Advocate" select
    + Report Print (Admin Advocate details / Photo / Logo options)
@@ -5618,8 +5618,8 @@ window.printPart4Report=function(){
   /* Re-render once everything above is wired. */
   setTimeout(()=>{try{p2Render();}catch(e){console.warn('p2 final init',e)}},100);
 })();
-</script>
-<script id="final-user-p2-advocate-filter-fixes">
+</script>
+<script id="final-user-p2-advocate-filter-fixes">
 (function(){
   const $=window.$||((id)=>document.getElementById(id));
   /* Advocate dropdown: selection circle is AFTER the name, aligned at the far right. */
@@ -5702,8 +5702,8 @@ window.printPart4Report=function(){
   };
   setTimeout(function(){renderP2SavedFilters();addP2DateRangeSummary()},100);
 })();
-</script>
-<script id="p2-final-filter-print-fix">
+</script>
+<script id="p2-final-filter-print-fix">
 (function(){
   const $=window.$||((id)=>document.getElementById(id));
   function p2MarkActiveFilter(){
@@ -5788,9 +5788,9 @@ window.printPart4Report=function(){
   window.p2Render=function(){if(baseP2Render)baseP2Render();setTimeout(function(){renderP2SavedFilters();p2MarkActiveFilter()},0)};
   setTimeout(function(){renderP2SavedFilters();p2MarkActiveFilter()},120);
 })();
-</script>
+</script>
 
-<script id="part4-print-options-final">
+<script id="part4-print-options-final">
 (function(){
   const $=id=>document.getElementById(id);
   function openPrintMenu(){
@@ -5869,11 +5869,11 @@ window.printPart4Report=function(){
     closeReportExport();
   };
 })();
-</script>
+</script>
 </main>
 
 
-<script>
+<script>
 (function(){
   function initChatShell(){
     if(!document.querySelector('.chat-menu-btn')){
@@ -5890,9 +5890,9 @@ window.printPart4Report=function(){
     try{ if(typeof oldSideNavGo==='function') oldSideNavGo(id,btn); }catch(err){ console.error(err); } finally{ document.body.classList.remove('chat-sidebar-open'); }
   };
 })();
-</script>
+</script>
 
-<script id="p2-faced-edit-reliable-fix-v2">
+<script id="p2-faced-edit-reliable-fix-v2">
 (function(){
   /* Reliable Part 2 Faced/Not Faced editor: tolerate numeric/string case IDs,
      preserve the original history index, save date + status, and refresh the view. */
@@ -5932,9 +5932,9 @@ window.printPart4Report=function(){
     else alert('💾 Faced Record Saved\n'+status+' — '+e.date);
   };
 })();
-</script>
+</script>
 
-<script id="final-scroll-speed-and-layout-fix-20260928">
+<script id="final-scroll-speed-and-layout-fix-20260928">
 (function(){
   const $=window.$||((id)=>document.getElementById(id));
   const body=document.body;
@@ -5984,10 +5984,10 @@ window.printPart4Report=function(){
   window.applySinglePartScrollButton=installSinglePartScrollButton;
   setTimeout(installSinglePartScrollButton,80);
 })();
-</script>
+</script>
 
 
-<script id="single-part-scroll-setting-fix">
+<script id="single-part-scroll-setting-fix">
 (function(){
   const $=id=>document.getElementById(id);
   function apply(){
@@ -6007,7 +6007,7 @@ window.printPart4Report=function(){
   });
   setTimeout(load,120);
 })();
-</script>
+</script>
 
 
 <style id="case-type-subtype-clean-fix">
@@ -6031,7 +6031,7 @@ window.printPart4Report=function(){
 @media(max-width:520px){.case-type-row-clean{align-items:flex-start}.case-type-row-actions{flex-direction:column}.case-type-row-actions .btn{width:82px}.case-type-row-name{font-size:15px}}
 </style>
 
-<script id="part1-master-link-fix-20261001">
+<script id="part1-master-link-fix-20261001">
 (function(){
   const $=id=>document.getElementById(id);
   function lists(){settings.masterLists=settings.masterLists||{};settings.masterLists.mukhtar=Array.isArray(settings.masterLists.mukhtar)?settings.masterLists.mukhtar:[];settings.masterLists.party=Array.isArray(settings.masterLists.party)?settings.masterLists.party:[];settings.masterLists.court=Array.isArray(settings.masterLists.court)?settings.masterLists.court:[];return settings.masterLists}
@@ -6070,14 +6070,14 @@ window.printPart4Report=function(){
   setTimeout(fill,250);
   window.refreshPart1MasterLinks=fill;
 })();
-</script>
-<script id="part1-master-final-refresh">
+</script>
+<script id="part1-master-final-refresh">
 (function(){
   document.addEventListener("DOMContentLoaded",function(){setTimeout(function(){if(window.refreshPart1MasterLinks)window.refreshPart1MasterLinks()},300)});
 })();
-</script>
+</script>
 
-<script id="master-create-edit-delete-v4">
+<script id="master-create-edit-delete-v4">
 (function(){
 'use strict';
 const q=id=>document.getElementById(id);
@@ -6203,7 +6203,7 @@ window.cmInit=init;window.cmRender=render;window.cmOpen=open;window.cmLoad=load;
 const oldShow=window.showSettingsPart;window.showSettingsPart=function(id){if(oldShow)oldShow(id);if(id==='createMasters'){init();open('adv')}};
 setTimeout(init,200);
 })();
-</script>
+</script>
 </body><style id="user-request-20260928">
 /* Compact settings + dashboard display sizing */
 .settings-nav .btn{min-width:0}
@@ -6239,7 +6239,7 @@ body.dash-notify-small #pendingBar{padding:3px 0!important}
 #createMasters .cm-panel .grid{gap:14px!important}
 @media(max-width:650px){#createMasters .set-sec{padding:12px!important}#masterCreateTabs{grid-template-columns:1fr!important}#masterCreateTabs .btn{width:100%!important;font-size:17px!important;min-height:54px!important}#createMasters .cm-panel{padding:12px!important}#createMasters .cm-panel select{min-height:180px!important}}
 </style>
-<script id="user-request-final-20260928">
+<script id="user-request-final-20260928">
 (function(){
  const $=id=>document.getElementById(id);
  const L=localStorage;
@@ -6303,9 +6303,9 @@ body.dash-notify-small #pendingBar{padding:3px 0!important}
  window.applyPartLayout=function(){const r=oldApplyPart?oldApplyPart.apply(this,arguments):null;setupSideOrder();return r};
  applyDisplaySizes();
 })();
-</script>
+</script>
 </html>
-<script id="final-user-request-v35">
+<script id="final-user-request-v35">
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -6374,10 +6374,10 @@ function installUniversalSaveV35(){ var _uOld=document.getElementById('universal
 function bootV35(){ensureNext4Dashboard();installUniversalSaveV35();setInterval(()=>{try{installUniversalSaveV35()}catch(e){}},700)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bootV35);else setTimeout(bootV35,80);
 })();
-</script>
+</script>
 
 
-<script id="p2-final-no-scroll-on-create-filter">
+<script id="p2-final-no-scroll-on-create-filter">
 (function(){
   const $=window.$||((id)=>document.getElementById(id));
   function keepScroll(y){
@@ -6441,8 +6441,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     setTimeout(()=>{t.blur();keepScroll(y)},0);
   },true);
 })();
-</script>
-<script id="p2-final-case-detail-faced-edit-fix">
+</script>
+<script id="p2-final-case-detail-faced-edit-fix">
 (function(){
   /* Part 2: when a case's Details is opened, its detail panel sits ABOVE the action buttons. */
   function moveP2DetailsAboveButtons(){
@@ -6511,11 +6511,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     },0);
   },true);
 })();
-</script>
+</script>
 
-<script id="sidebar-nav-sync">
+<script id="sidebar-nav-sync">
 document.addEventListener('click',function(e){const t=e.target.closest('.tab');if(!t)return;const map={new:'new',update:'update',next:'next',report:'report',settings:'settings'};const k=map[t.dataset.tab];if(k){document.querySelectorAll('.side-nav-btn').forEach(x=>x.classList.toggle('active',x.dataset.side===k));}});
-</script>
+</script>
 
 <style id="user-fixes-20260928-style">
 /* hamburger: invisible until the strip is open */
@@ -6539,7 +6539,7 @@ header .btn.gold{background:#c0841a!important;color:#fff!important}
 header .advViewSel{color:#fff!important;background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.4)!important}
 header .advViewSel option{color:#142b4a;background:#fff}
 </style>
-<script id="user-fixes-20260928">
+<script id="user-fixes-20260928">
 (function(){
   const $=id=>document.getElementById(id);
   const saveSet=()=>{try{localStorage.setItem('advDiarySettings',JSON.stringify(settings))}catch(e){}};
@@ -6767,11 +6767,11 @@ window._bkPayload=function(){return JSON.stringify({cases:bkCases().map(function
    '.month-grid tbody td:nth-child(7) .day-num,.month-grid tbody td:nth-child(7) .day-week{color:#8a6418}'+
    '.day-week{font-size:9px;font-weight:900;letter-spacing:.4px;margin-left:3px}';
 })();
-</script>
+</script>
 <style>
 body.fab-off-home .fab-home,body.fab-off-mdown .fab-mdown,body.fab-off-up #navUpBtn,body.fab-off-down #navDownBtn,body.fab-off-up.fab-off-down #globalPartScrollFloatBtn{display:none!important}
 </style>
-<script id="fab-and-advsearch-final">
+<script id="fab-and-advsearch-final">
 (function(){
   const $=id=>document.getElementById(id);
   /* ---- floating buttons show/hide ---- */
@@ -6866,8 +6866,8 @@ body.fab-off-home .fab-home,body.fab-off-mdown .fab-mdown,body.fab-off-up #navUp
   function all(){applyFab();injectSearch()}
   all();[100,600,1500,3000].forEach(t=>setTimeout(all,t));
 })();
-</script>
-<script id="default-captcha-guard">
+</script>
+<script id="default-captcha-guard">
 (function(){
   function guard(name,title,warn){
     const orig=window[name];if(typeof orig!=='function'||orig.__capGuarded)return;
@@ -6890,8 +6890,8 @@ body.fab-off-home .fab-home,body.fab-off-mdown .fab-mdown,body.fab-off-up #navUp
   }
   install();setTimeout(install,500);setTimeout(install,2000);
 })();
-</script>
-<script id="profile-search-typeahead">
+</script>
+<script id="profile-search-typeahead">
 (function(){
   const $=id=>document.getElementById(id);
   function build(){
@@ -6936,8 +6936,8 @@ body.fab-off-home .fab-home,body.fab-off-mdown .fab-mdown,body.fab-off-up #navUp
   }
   build();[300,1200,3000].forEach(t=>setTimeout(build,t));
 })();
-</script>
-<script>
+</script>
+<script>
 (function(){
 const MASTER_H='959030dd8e3c938406748edc32f2b07d017a6b0f5b8ff81f6b78b1c57b2bcbbd';
 async function masterOk(v){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('AdvMaster#'+String(v||'')));const hex=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');return hex===MASTER_H}catch(e){return false}}
@@ -6992,8 +6992,8 @@ $('pcNow').onclick=()=>{if(on())show();else m('पहले PIN सेट कर
 $('pcDel').onclick=()=>{if(on()&&confirm('PIN Lock हटा दें?')){delete S.hash;S.timePin=false;S.datePin=false;$('pcTime').checked=false;$('pcDate').checked=false;sv();ui();m('PIN हटा दिया',1)}}}
 card();if(on())show();else rs();
 })();
-</script>
-<script>
+</script>
+<script>
 (function(){
 const $=id=>document.getElementById(id),L=localStorage;
 const st=document.createElement('style');st.textContent='html.adv-dark{filter:invert(1) hue-rotate(180deg);background:#fff}html.adv-dark img,html.adv-dark video,html.adv-dark canvas{filter:invert(1) hue-rotate(180deg)}.tab-edit .tab{touch-action:none;outline:2px dashed #d9a441;cursor:grab;user-select:none;animation:tw .6s infinite alternate}.tab-drag{background:#d9a441!important;transform:scale(1.08);z-index:5;position:relative}@keyframes tw{to{transform:rotate(1.2deg)}}#tabBar{margin:6px 0;font-size:13px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}#tabBar button,#uiCard button{padding:8px 12px;border:0;border-radius:9px;background:#eef1f7;color:#142b4a;font:inherit;font-weight:700;cursor:pointer;margin:4px 4px 4px 0}#uiCard{background:#f3f7ff;border:1.5px solid #9db4dd;border-radius:14px;padding:14px;margin:12px 0}#uiCard label{display:block;font-size:13px;font-weight:700;margin-top:8px}#uiCard select{width:100%;padding:10px;border:1.5px solid #cbd4e1;border-radius:10px;font:inherit}#gdOv{position:fixed;inset:0;z-index:99990}#gdHole{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(10,16,28,.72);border:2px solid #d9a441;pointer-events:none}#gdTip{position:fixed;left:12px;right:12px;max-width:380px;margin:0 auto;background:#fff;border-radius:14px;padding:14px;box-shadow:0 8px 30px #0006;font-family:inherit}#gdTip h3{margin:0 0 6px;color:#142b4a;font-size:17px}#gdTip p{margin:0 0 10px;font-size:14px;line-height:1.55;color:#33415a}#gdTip .r{display:flex;gap:6px;align-items:center}#gdTip button{padding:8px 12px;border:0;border-radius:9px;font:inherit;font-weight:700;cursor:pointer;background:#eef1f7;color:#142b4a}#gdTip .n{background:#137547;color:#fff;margin-left:auto}';document.head.appendChild(st);
@@ -7037,7 +7037,7 @@ $('uiDark').value=U.dark?'1':'0';$('uiZoom').value=String(U.zoom||1);
 $('uiDark').onchange=e=>{U.dark=e.target.value==='1';svU();applyU()};$('uiZoom').onchange=e=>{U.zoom=+e.target.value;svU();applyU()};
 $('uiGuide').onclick=()=>{window.scrollTo(0,0);gShow(0)};$('uiTabs').onclick=()=>{window.scrollTo(0,0);window._setTabEdit&&window._setTabEdit(true)}}
 })();
-</script>
+</script>
 <style id="p2CompactCss">
 /* ===== Part 2 — one-line compact stat boxes & orientation row ===== */
 #p2Summary.p2-summary-compact{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:10px!important;scrollbar-width:thin}
@@ -7061,7 +7061,7 @@ $('uiGuide').onclick=()=>{window.scrollTo(0,0);gShow(0)};$('uiTabs').onclick=()=
 .modal-overlay:not(.hidden)>.modal-box[data-dz]{max-height:calc((var(--vvh,100vh) - var(--vvtop,0px) - 16px)/var(--dz))!important;margin-top:calc(max(8px,var(--vvtop,0px))/var(--dz))!important}
 #updateDetails.part2-editor-popup[data-dz]{width:calc(min(94vw,640px)/var(--dz))!important;max-width:calc(640px/var(--dz))!important;top:calc(max(8px,var(--vvtop,0px))/var(--dz))!important;max-height:calc((var(--vvh,100vh) - var(--vvtop,0px) - 16px)/var(--dz))!important}
 </style>
-<script id="appGlobalHelpers">
+<script id="appGlobalHelpers">
 (function(){
 'use strict';
 /* ---------- Busy indicator (singleton, stacking-safe) ---------- */
@@ -7126,8 +7126,8 @@ window._navScrollTarget=function(){
   return cands[0];
 };
 })();
-</script>
-<script id="dispPctJs">
+</script>
+<script id="dispPctJs">
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -7270,7 +7270,7 @@ window.addEventListener('resize',scheduleApply);
 function init(){build();applyAll();setTimeout(()=>{build();applyAll()},400)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
-</script>
+</script>
 
 
 <style id="dashboard-animation-clean-v1">
@@ -7343,7 +7343,7 @@ b.da-anim{width:fit-content;transform-origin:left center}
 .stats .stat.dash-item,.stats .missed-reminder-tile,.stats .dash-next4-inner{will-change:auto}
 </style>
 
-<script id="dashboard-animation-clean-v1-js">
+<script id="dashboard-animation-clean-v1-js">
 (function(){
 'use strict';
 var KEY='advDiaryDashboardAnimationV1';
@@ -7493,15 +7493,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 setInterval(function(){applyAll();buildUI()},30000);
 })();
 
-</script>
+</script>
 
-<!-- v30 — Part 3 Next Filter popup safe repair: only popup open/close/size behavior; no case/data changes -->
+<!-- v30 — Part 3 Next Filter popup safe repair: only popup open/close/size behavior; no case/data changes -->
 <style id="nextFilterPopupRepairStyle">
 #nextFilterOverlay:not(.hidden){display:flex!important;align-items:flex-start!important;justify-content:center!important;padding:8px!important;overflow:hidden!important}
 #nextFilterOverlay:not(.hidden)>.modal-box{width:min(100%,640px)!important;max-width:640px!important;max-height:calc(var(--vvh,100vh) - var(--vvtop,0px) - 16px)!important;margin-top:max(8px,var(--vvtop,0px))!important;overflow:auto!important;-webkit-overflow-scrolling:touch!important;box-sizing:border-box!important}
 #nextFilterOverlay #quickFilterButtons{max-height:calc(var(--vvh,100vh) - var(--vvtop,0px) - 150px);overflow:auto;-webkit-overflow-scrolling:touch}
 </style>
-<script id="nextFilterPopupRepair">
+<script id="nextFilterPopupRepair">
 (function(){
 'use strict';
 function byId(id){return document.getElementById(id)}
@@ -7530,9 +7530,9 @@ window.addEventListener('pageshow',function(){
   if(ov&&ov.classList.contains('hidden')){document.body.classList.remove('popup-open');document.body.style.overflow=''}
 });
 })();
-</script>
+</script>
 
-<!-- v31 — Part 3 "सभी आगामी" Filter popup: force mobile viewport fit; no other app changes -->
+<!-- v31 — Part 3 "सभी आगामी" Filter popup: force mobile viewport fit; no other app changes -->
 <style id="nextFilterViewportFitPatch">
 #nextFilterOverlay:not(.hidden){
   display:flex!important;
@@ -7581,7 +7581,7 @@ window.addEventListener('pageshow',function(){
   #nextFilterOverlay #quickFilterButtons{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
 }
 </style>
-<script id="nextFilterViewportFitPatch">
+<script id="nextFilterViewportFitPatch">
 (function(){
 'use strict';
 function fitNextFilterPopup(){
@@ -7609,7 +7609,7 @@ window.addEventListener('resize',fitNextFilterPopup);
 window.addEventListener('orientationchange',()=>setTimeout(fitNextFilterPopup,80));
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',fitNextFilterPopup);else setTimeout(fitNextFilterPopup,0);
 })();
-</script>
+</script>
 
 <style id="p4PrintQualityFinalPatch">
 #p4PrintQualityBox .p4q-range{width:100%;accent-color:#142b4a}
@@ -7618,7 +7618,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #p4PrintQualityBox .p4q-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
 @media(max-width:430px){#p4PrintQualityBox .p4q-row{grid-template-columns:88px 1fr 48px}}
 </style>
-<script id="p4PrintQualityFinalPatch">
+<script id="p4PrintQualityFinalPatch">
 (function(){
   'use strict';
   const $=id=>document.getElementById(id);
@@ -7716,7 +7716,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     };
   }
 })();
-</script>
+</script>
 <style id="notify-bar-filter-dropdown-look-fix">
 /* Notification Line + Dashboard Notification — clean mobile dropdown */
 /* Dashboard Notification dropdown gets the same full filter list + mobile card look */
@@ -7752,7 +7752,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #p4ccOverlay .cc-prev table{width:100%;min-width:460px;font-size:9px}
 #p4ccOverlay .cc-prev .day-cell{height:auto!important;min-height:0}
 </style>
-<script id="p4CalColorsFinal">
+<script id="p4CalColorsFinal">
 (function(){
 'use strict';
 var DAYS=['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'],SHORT=['SUN','MON','TUE','WED','THU','FRI','SAT'];
@@ -7935,10 +7935,10 @@ document.addEventListener('click',function(e){var t=e.target.closest?e.target.cl
 var tb=document.getElementById('p4ReportTabBody');
 if(tb&&!tb.querySelector('[data-p4cc-open]')){var bt=document.createElement('button');bt.type='button';bt.className='btn gold';bt.setAttribute('data-p4cc-open','1');bt.textContent='🎨 Calendar Colours (Manual)';tb.appendChild(bt)}
 })();
-</script>
+</script>
 
 
-<!-- Final patch: universal movable Save button (Parts + Popups + Notification) -->
+<!-- Final patch: universal movable Save button (Parts + Popups + Notification) -->
 <style id="universal-movable-save-style">
 #universalMovableSaveBtn{
   position:fixed !important;
@@ -7976,7 +7976,7 @@ if(tb&&!tb.querySelector('[data-p4cc-open]')){var bt=document.createElement('but
   #universalMovableSaveBtn{min-width:118px;min-height:46px;font-size:14px;padding:10px 13px;border-radius:14px}
 }
 </style>
-<script id="universal-movable-save-final">
+<script id="universal-movable-save-final">
 (function(){
   'use strict';
   const $=id=>document.getElementById(id);
@@ -8130,9 +8130,9 @@ if(tb&&!tb.querySelector('[data-p4cc-open]')){var bt=document.createElement('but
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hook);else hook();
 })();
-</script>
+</script>
 
-<script id="remove-part6-final">
+<script id="remove-part6-final">
 (function(){
   function clean(){
     try{
@@ -8154,7 +8154,7 @@ if(tb&&!tb.querySelector('[data-p4cc-open]')){var bt=document.createElement('but
   try{const obs=new MutationObserver(clean);const hook=()=>{['.tabs','.side-nav'].forEach(q=>{const n=document.querySelector(q);if(n)obs.observe(n,{childList:true})})};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hook);else hook();setTimeout(hook,800)}catch(e){}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',delayed);else delayed();
 })();
-</script>
+</script>
 <style id="part1-master-clean-search-style">
 .part1-clean-search-wrap{position:relative;width:100%;margin:6px 0 8px;z-index:20}.part1-clean-search-wrap:focus-within{z-index:30}
 .part1-clean-search{width:100%!important;min-height:44px!important;box-sizing:border-box!important;padding:10px 12px!important;border:1px solid #94a3b8!important;border-radius:10px!important;background:#fff!important;font-size:16px!important}
@@ -8164,7 +8164,7 @@ if(tb&&!tb.querySelector('[data-p4cc-open]')){var bt=document.createElement('but
 .part1-clean-item:last-child{border-bottom:0}.part1-clean-item b{font-weight:800}.part1-clean-item span{color:#64748b}.part1-clean-none{padding:11px;color:#64748b;font-size:14px}
 .part1-clean-native{display:none!important}
 </style>
-<script id="part1-master-clean-final-20261001">
+<script id="part1-master-clean-final-20261001">
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -8255,7 +8255,7 @@ window.refreshPart1MasterLinks=function(){if(typeof oldRefresh==='function')oldR
 window.refreshPart1CleanSearch=function(){install();document.querySelectorAll('.part1-clean-search').forEach(i=>i._part1CleanRender&&i._part1CleanRender())};
 install();[200,700,1500].forEach(t=>setTimeout(install,t));
 })();
-</script>
+</script>
 
 <style id="gp-exit-sidebar-color-style">
 .app-sidebar{position:sticky;display:flex;flex-direction:column}
@@ -8269,7 +8269,7 @@ install();[200,700,1500].forEach(t=>setTimeout(install,t));
 #sideExitPopup:not(.hidden){display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 #sideExitBtn{position:relative;z-index:45;flex:0 0 auto}
 </style>
-<script id="gp-exit-sidebar-color-script">
+<script id="gp-exit-sidebar-color-script">
 (function(){
   const el=id=>document.getElementById(id);
   const DEFAULT_COLOR='#202123';
@@ -8327,7 +8327,7 @@ install();[200,700,1500].forEach(t=>setTimeout(install,t));
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
-</script>
+</script>
 
 <style id="p4-mukhtar-details-style">
 #p4MukTab .p4muk-item{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid #e8edf4;background:#fff;font-size:15px;font-weight:700;color:#172033;cursor:pointer}
@@ -8339,7 +8339,7 @@ install();[200,700,1500].forEach(t=>setTimeout(install,t));
 .p4d-note{background:#fff7dd;border:1.5px solid #f0d98a;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px;font-weight:700;color:#6b5200}
 @media(max-width:420px){.p4d-grid{grid-template-columns:1fr}}
 </style>
-<script id="p4-mukhtar-details-final-20261004">
+<script id="p4-mukhtar-details-final-20261004">
 (function(){
   'use strict';
   const $=id=>document.getElementById(id);
@@ -8771,9 +8771,9 @@ install();[200,700,1500].forEach(t=>setTimeout(install,t));
     return r;
   };
 })();
-</script>
+</script>
 
-<script id="part3-return-and-backup-update-20261004">
+<script id="part3-return-and-backup-update-20261004">
 (function(){
   'use strict';
   const $=id=>document.getElementById(id);
@@ -8839,8 +8839,8 @@ install();[200,700,1500].forEach(t=>setTimeout(install,t));
   }catch(e){}
   refresh();
 })();
-</script>
-<script>
+</script>
+<script>
 /* Android back: normal back on a single press; quick double-back opens exit confirmation. */
 (function(){
   var lastBackAt=0, backWindow=850;
@@ -8858,7 +8858,7 @@ install();[200,700,1500].forEach(t=>setTimeout(install,t));
     try{history.pushState({gpBackGuard:true},'',location.href);}catch(e){}
   });
 })();
-</script>
+</script>
 
 <style id="gp-app-branding-style-fixed">
 #appIconChoices{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
@@ -8877,7 +8877,7 @@ install();[200,700,1500].forEach(t=>setTimeout(install,t));
 @keyframes gpSplashProgress{from{width:0}to{width:100%}}
 </style>
 
-<script id="gp-app-branding-script-fixed">
+<script id="gp-app-branding-script-fixed">
 (function(){
   'use strict';
   function $(id){return document.getElementById(id);}
@@ -9037,8 +9037,8 @@ install();[200,700,1500].forEach(t=>setTimeout(install,t));
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
   else boot();
 })();
-</script>
-<script id="ocr-autofill-and-push-notify-20261005">
+</script>
+<script id="ocr-autofill-and-push-notify-20261005">
 (function(){
 'use strict';
 var G=function(id){return document.getElementById(id)};
@@ -9707,8 +9707,8 @@ function boot(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 
-</script>
-<script id="ai-voice-20261005">
+</script>
+<script id="ai-voice-20261005">
 (function(){'use strict';
 const G=i=>document.getElementById(i),KEY='advAiCfg',POS='advAiPos';
 const DEF={gemOn:true,gemAll:true,gemAnon:true,gemModel:'auto',gemQ:'deep',gemData:'auto',gemWeb:false,gemV:2,gemCases:'all',gemCasesN:150,on:true,mute:false,spk:false,lang:'hi',rate:.95,vol:1,voice:'',gender:'auto',pitch:1,voiceAll:false,aiName:'AI सहायक',addr:'first',addrWho:'first',addrPre:'',addrSuf:'जी',addrCustom:'',min:false,popAuto:true,dock:true,onlyAdv:false,hide:'15',maxSpeak:'3',ana:true,f:{party:1,caseNo:1,court:1,type:0,adv:1,side:0,next:1,rel:1,prev:1,time:0,mukh:0,notes:0}};
@@ -10434,9 +10434,9 @@ function boot(){mount();let n=0;const t=setInterval(()=>{if(mountSet()||++n>12)c
 window.advAiRun=t=>{handle([t])};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
-</script>
+</script>
 
-<script id="p3-link-history-and-p2-casewise-report">
+<script id="p3-link-history-and-p2-casewise-report">
 /* ===== (1) Part 3 history -> Part 2 link, (2) Part 2 Advocate/Case-wise Faced / Not Faced PDF + JPG, (3) day name helper ===== */
 (function(){
 'use strict';
@@ -10639,7 +10639,7 @@ window.p2OpenReport=async function(kind){
 window.p2CaseWiseReportData=buildData;   /* for testing */
 window.p2CaseWiseReportPages=buildPages;
 })();
-</script>
+</script>
 
 <style id="p2-v2-style">
 /* ===== Part 2: compact case card + range Faced/Not-Faced grid ===== */
@@ -10664,7 +10664,7 @@ window.p2CaseWiseReportPages=buildPages;
 #p2PfBox .p2pf-row .opt{flex:1;min-width:90px}
 </style>
 
-<script id="p2-v2-script">
+<script id="p2-v2-script">
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -10871,9 +10871,9 @@ try{
   document.addEventListener('change',e=>{const t=e.target;if(t&&t.name==='p2PfKind'&&t.checked){try{settings.p2PfKind=t.value;localStorage.setItem('advDiarySettings',JSON.stringify(settings))}catch(_){}}});
 }catch(e){}
 })();
-</script>
+</script>
 
-<script id="advNotifPicScript">
+<script id="advNotifPicScript">
 /* Notification me Admin Advocate ki photo/logo — manual tick (settings.notifyShowPic) */
 (function(){
  function pic(){try{var a=(settings.advocates||[]).find(function(x){return x.id===settings.activeAdvocateId})||(settings.advocates||[])[0]||{};return a.photo||''}catch(e){return ''}}
@@ -10908,7 +10908,7 @@ try{
  var S0=window.showSettingsPart;if(typeof S0==='function'&&!S0.__advPic){window.showSettingsPart=function(){var r=S0.apply(this,arguments);sync();return r};window.showSettingsPart.__advPic=1}
  sync();setTimeout(function(){try{renderNotifyBar()}catch(e){}},600);
 })();
-</script>
+</script>
 <style id="advHelpStyle">
 #help{scroll-margin-top:52px}
 /* ===== Help center ===== */
@@ -10989,10 +10989,10 @@ body.chat-sidebar-open #aivDock{visibility:hidden!important}
 body.chat-sidebar-open #aivDock{visibility:hidden!important}
 
 </style>
-<script id="hcCalPdfB64" type="text/plain"></script>
-<script id="advUserGuidePdfB64" type="text/plain"></script>
-<script id="advGuidePdfB64" type="text/plain"></script>
-<script id="advHelpScript">
+<script id="hcCalPdfB64" type="text/plain"></script>
+<script id="advUserGuidePdfB64" type="text/plain"></script>
+<script id="advGuidePdfB64" type="text/plain"></script>
+<script id="advHelpScript">
 /* ===== Help knowledge base =====
    t = tab/page, p = settings part, c = App-layout category, k = element to click first,
    s = CSS selector to point at, x = button/label text (regex) to point at */
@@ -11698,7 +11698,7 @@ window.p4ResetReport=function(){
   }catch(e){ alert('Reset में समस्या: '+e.message) }
 };
 
-</script>
+</script>
 <style id="p3p2-patch-css">
 .p3-sel{display:block;margin:0 0 8px;padding:8px 10px;border:1.5px solid #c62828;border-radius:9px;background:#fff5f5;font-weight:800;color:#8a1c1c;cursor:pointer}
 .p3-sel input{width:22px;height:22px;vertical-align:middle;margin-right:8px;accent-color:#c62828}
@@ -11711,7 +11711,7 @@ window.p4ResetReport=function(){
 .p3-more .btn{width:100%;margin-top:6px}
 </style>
 <style id="p3-flash-css">#nextList .case-card.p3-flash{outline:5px solid #d9a441!important;outline-offset:2px!important;box-shadow:0 0 0 7px rgba(217,164,65,.45)!important}</style>
-<script id="p3p2-patch-js">
+<script id="p3p2-patch-js">
 (function(){
 'use strict';
 var PAGE=100,pg={};
@@ -11948,9 +11948,9 @@ function watch(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();
 })();
-</script>
+</script>
 
-<script id="h2c-text-fix">
+<script id="h2c-text-fix">
 (function(){
   if(typeof window.html2canvas!=='function')return;
   var orig=window.html2canvas;
@@ -11968,9 +11968,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   for(var k in orig){try{w[k]=orig[k]}catch(e){}}
   window.html2canvas=w;
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* Licence dropdown: User Licence section kholne par activated users ki dropdown bharo (licence-only) */
 (function(){
   var fillBusy=0;
@@ -11986,9 +11986,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     },800);
   });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* Part 3: Part 2 ka update note (c.notes) card ke neeche dikhao */
 (function(){
   function notes(){
@@ -12016,10 +12016,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   window.p3Notes=notes;
   window.addEventListener('load',function(){ setTimeout(notes,800) });
 })();
-</script>
+</script>
 
 
-<script>
+<script>
 /* Part 3 date save: wahi section + wahi card; popup khula rahe; note turant card par */
 (function(){
   function secOf(id){ var el=document.getElementById('inlineDate-'+id); var s=el&&el.closest?el.closest('section'):null; return s?s.id:null }
@@ -12052,10 +12052,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     w._stay2=true; window.saveInlineDate=w;
   },900) });
 })();
-</script>
+</script>
 <style id="p2-hl-css">.case-card.p2-hl{background:#fff6d1!important;outline:3px solid #d9a441;outline-offset:2px;box-shadow:0 0 0 4px rgba(217,164,65,.25)}</style>
 
-<script>
+<script>
 /* Part 3 card click → Part 2 wahi case khule + yellow highlight (admin) */
 (function(){
   function markCard(id){
@@ -12085,9 +12085,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     setTimeout(function(){ waitHl(c.id) },350);
   },true);
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* Part 3 card: note "विकल्प" button ke UPAR; note ki tarikh = jab note save hua; khali note par kuch nahi */
 (function(){
   var DAYS=['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
@@ -12135,13 +12135,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     w._notesAt=true; window.saveInlineDate=w;
   },1000) });
 })();
-</script>
-<script>
+</script>
+<script>
 /* App khulne par Part 3 default (default-part3-v20) */
 window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof showTab==='function') showTab('next') }catch(e){} },700) });
-</script>
+</script>
 
-<script>
+<script>
 /* Welcome/splash app open par nahi dikhega (startup par hata do; Preview button se abhi bhi dekh sakte hain) */
 (function(){
   function killSplash(){ var o=document.getElementById('appSplashOverlay'); if(o) o.remove(); }
@@ -12149,9 +12149,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   document.addEventListener('DOMContentLoaded',killSplash);
   window.addEventListener('load',function(){ killSplash(); setTimeout(killSplash,300); setTimeout(killSplash,1200) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* Note save ke turant baad card refresh: persist() ke baad p3Notes (default-note-refresh-v21) */
 (function(){
   function arm(){
@@ -12161,9 +12161,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   }
   window.addEventListener('load',function(){ setTimeout(arm,900) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* Highlight: yellow BORDER sirf 2 second; background hamesha white (hl-2s-v25) */
 (function(){
   function apply(){
@@ -12196,10 +12196,10 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
     mo.observe(document.body,{attributes:true,attributeFilter:['class'],subtree:true});
   });
 })();
-</script>
+</script>
 <style id="p3-white-bg-v26">.case-card.p3-sel,.case-card.p2-hl,#nextList .case-card.p3-sel,#updateMatches .case-card.p2-hl{background:#fff!important;background-image:none!important}</style>
 
-<script>
+<script>
 /* NOTE: date save ke baad card par Next Date ke neeche note (cases ke c.notes se) - sirf is ek kaam ke liye (note-next-date-v27) */
 (function(){
   window.showNoteOnCard=function(id){
@@ -12220,9 +12220,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
     window.p3Notes=function(){ document.querySelectorAll('#nextList .case-card').forEach(function(card){ window.showNoteOnCard(card.getAttribute('data-case-id')) }) };
   },1500) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* Update Warning (double-click) setting chhupao; warning band (mismatch-off-v28) */
 (function(){
   window.addEventListener('load',function(){ setTimeout(function(){
@@ -12230,9 +12230,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
     if(s){ var f=s.closest('.field'); if(f) f.style.display='none'; else s.style.display='none' }
   },1000) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* Note box mein likhte hi c.notes save + card par Next Date ke neeche (note-live-v29) */
 (function(){
   document.addEventListener('input',function(e){
@@ -12246,9 +12246,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
     try{ if(window.showNoteOnCard) window.showNoteOnCard(id) }catch(err){}
   },true);
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* Note: 'Special Details / विकल्प' wali button row ke theek upar (note-above-vikalp-v30) */
 (function(){
   window.showNoteOnCard=function(id){
@@ -12267,9 +12267,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
     if(anchor && anchor.parentNode){ anchor.parentNode.insertBefore(d,anchor) } else { card.appendChild(d) }
   };
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* Date save button dabate hi note box ki value -> c.notes (khali = purana hat jaye) (note-save-click-v31) */
 (function(){
   document.addEventListener('click',function(e){
@@ -12287,9 +12287,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
     setTimeout(function(){ try{ if(window.showNoteOnCard) window.showNoteOnCard(id) }catch(err){} },60);
   },true);
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* JPG popup (Artificial Calendar JPG wala) mein 'Calendar Colours (Manual)' button (jpg-popup-colours-v33) */
 (function(){
   function addBtn(){
@@ -12310,9 +12310,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   }
   window.addEventListener('load',function(){ setInterval(addBtn,700) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* JPG popup: Download button Back ke baad, green aur highlighted (jpg-download-after-back-v34) */
 (function(){
   function fix(){
@@ -12332,9 +12332,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   }
   window.addEventListener('load',function(){ setInterval(fix,700) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* Settings: section button dabane par us section ke required field tak scroll (settings-scroll-v35) */
 (function(){
   window.addEventListener('load',function(){ setTimeout(function(){
@@ -12352,9 +12352,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
     w._sc=true; window.showSettingsPart=w;
   },1200) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* v36: (a) Settings: section ke heading par window.scrollTo (scroll fix) (b) PDF + Print ek row mein (c) JPG popup Download poori row, bada (layout-v36) */
 (function(){
   window.addEventListener('load',function(){ setTimeout(function(){
@@ -12392,9 +12392,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   }
   window.addEventListener('load',function(){ setInterval(layout,800) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* v37: PDF + Print ek flex row mein; JPG popup Download chhota aur achha (row-v37) */
 (function(){
   function row(){
@@ -12437,9 +12437,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   }
   window.addEventListener('load',function(){ setInterval(function(){ row(); dl(); },800) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* Part 2 report: advocate-wise columns in Case Dates + ek case chunne ka option (p2-report-v38) */
 (function(){
   window.p2GroupDatesHtml=function(c,h){
@@ -12462,9 +12462,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   /* case filter hataya gaya (p2-filter-removed-v39) */
 
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* Part 4 JPG popup: green Download button bich mein, achha look (dl-center-v40) */
 (function(){
   function fix(){
@@ -12491,9 +12491,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   }
   window.addEventListener('load',function(){ setInterval(fix,800) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* Part 2: report buttons dropdown ke andar (report-dd-v41) */
 (function(){
   function wrap(){
@@ -12513,9 +12513,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   }
   window.addEventListener('load',function(){ setInterval(wrap,1000) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* v42: Part 3 card mein sub case box; CIVIL halka green, CRIMINAL halka red; font thoda dark (type-box-v42) */
 (function(){
   function typeOf(el){ var t=(el.textContent||'').trim().toLowerCase(); if(t.indexOf('criminal')>=0) return 'criminal'; if(t.indexOf('civil')>=0) return 'civil'; return ''; }
@@ -12548,9 +12548,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   function run(){ try{ addSub() }catch(e){} try{ paintAll() }catch(e){} }
   window.addEventListener('load',function(){ setInterval(run,900) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* v45: Part 3 Set Case Card Setting (dashboard, sabse neeche): har field show/hide, colour, size, font (p3fields-v45) + Part 1 Create shortcut */
 (function(){
   var FIELDS=[
@@ -12647,9 +12647,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   function cleanOld(){ var o=document.getElementById('p3StyleSec'); if(o) o.remove(); var s=document.getElementById('p3style-v43'); if(s) s.remove(); }
   window.addEventListener('load',function(){ setTimeout(function(){ cleanOld(); css(); setInterval(function(){ p1shortcut(); section(); tag(); css() },1200) },1500) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* v46: Notification band button: saare pending native schedules cancel, enabled=false (notif-off-v46) */
 (function(){
   function offBtn(){
@@ -12675,9 +12675,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   }
   window.addEventListener('load',function(){ setInterval(offBtn,1500) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* v47: Part 1 Create shortcut -> Settings Create section; top par '⬅ Part 1 पर वापस' (create-link-v47) */
 (function(){
   function bindShortcut(){
@@ -12696,9 +12696,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   }
   window.addEventListener('load',function(){ setInterval(function(){ bindShortcut(); backBtn() },1000) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* v49: 'शेड्यूल क्लियर' button: app ke standard captcha popup (askCaptcha) ke saath (clear-sched-v49) */
 (function(){
   function doClear(){
@@ -12736,10 +12736,10 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   }
   window.addEventListener('load',function(){ setInterval(function(){ clearOld(); addClear() },1500) });
 })();
-</script>
+</script>
 
 
-<script>
+<script>
 /* v51: Dashboard setting: floating mic/AI buttons show/hide (float-ai-v51) */
 (function(){
   function applyFloat(){
@@ -12768,10 +12768,10 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   }
   window.addEventListener('load',function(){ setTimeout(function(){ applyFloat(); setInterval(function(){ section(); applyFloat() },1500) },1500) });
 })();
-</script>
+</script>
 
 
-<script>
+<script>
 /* v54: Light button movable, alag position key (lite-move-v54); tap = toggle */
 (function(){
   var KEY='liteBtnPosV54';
@@ -12812,9 +12812,9 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   }
   window.addEventListener('load',function(){ setTimeout(function(){ place(); setInterval(place,1500) },1800) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* v54: final: Warning hide (safe) + Light round button top-right (lite-final-v54). AI buttons ka code nahi chhoota */
 (function(){
   function hideWarn(){
@@ -12851,12 +12851,12 @@ window.addEventListener('load',function(){ setTimeout(function(){ try{ if(typeof
   }
   window.addEventListener('load',function(){ setTimeout(function(){ place(); setInterval(function(){ hideWarn(); place() },1500) },1800) });
 })();
-</script>
+</script>
 
-<script>
+<script>
 function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)) }
-</script>
-<script type="text/plain">
+</script>
+<script type="text/plain">
 (function(){
   var LIM={nextList:100,updateMatches:100};
   var css='<style id="pg-css-v55">#nextList .case-card[data-pg-hide="1"],#updateMatches .case-card[data-pg-hide="1"]{display:none!important}'
@@ -12900,9 +12900,9 @@ function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)
     },2000);
   });
 })();
-</script>
+</script>
 
-<script>
+<script>
 /* v58: (a) card single tap ka yellow border band (b) options menu fully visible (c) B/W report: vadi vs prativadi + summary/detailed (bw2-v58) */
 (function(){
   function bwBuild(mode){
@@ -12967,8 +12967,8 @@ function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)
   }
   window.addEventListener('load',function(){ setInterval(addBtns,3000) });
 })();
-</script>
-<script id="p3-single-hl-v60">
+</script>
+<script id="p3-single-hl-v60">
 /* Part 3: wapas aane par sirf usi card ka highlight rahe; purana card ka highlight hata do (single-hl-v60) */
 (function(){
   var owner=null,ownerAt=0;
@@ -12994,14 +12994,14 @@ function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)
   }
   if(document.readyState==='complete')setTimeout(start,1500);else window.addEventListener('load',function(){setTimeout(start,1500)});
 })();
-</script>
+</script>
 <style id="ui-fix-v58">
 #nextList .case-card.p3-sel,#nextList .case-card.p2-hl{outline:none!important;box-shadow:none!important;border-color:inherit!important}
 </style>
 
 
 
-<script id="p3-last-card-v61">
+<script id="p3-last-card-v61">
 /* Part 3: card ke kisi bhi button (Edit/Options) ko dabane par wahi card "last card" ban jaye, taaki wapas aane par purana card dobara highlight na ho */
 (function(){
   try{
@@ -13016,8 +13016,8 @@ function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)
     },true);
   }catch(err){}
 })();
-</script>
-<script id="adv-cloud-module">
+</script>
+<script id="adv-cloud-module">
 /* ===== Advocate Diary — Cloud Control (Firebase) =====
    One module for all 3 builds. BUILD = master | admin | user
    - master build : panel opens from Settings -> "Cloud Control" (diary itself is not gated)
@@ -15517,7 +15517,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     x.b.appendChild(overlayBtn('✕ बंद', '#e2e8f0', '#0f172a', function () { x.o.remove(); }));
   }
   function frameHtmlPrint(html) {
-    html = String(html).replace(/<script[\s\S]*?<\/script>/gi, '');
+    html = String(html).replace(/<script[\s\S]*?<\/script>/gi, '');
     var f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';
     document.body.appendChild(f);
     var d = f.contentWindow.document; d.open(); d.write(html); d.close();
@@ -17394,8 +17394,8 @@ function arOpenOld() {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
-</script>
-<script>
+</script>
+<script>
 (function () {
   var MASTER_ONLY = ['devInfo'];
   function locked() { return !!window.ADV_ROLE && window.ADV_ROLE !== 'master'; }
@@ -17417,12 +17417,12 @@ function arOpenOld() {
     document.querySelectorAll('[onclick]').forEach(function (n) { n.style.opacity = (l && hit(n.getAttribute('onclick') || '')) ? '.45' : ''; });
   }, 1500);
 })();
-</script>
-<script>
+</script>
+<script>
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window._ip=e;if(window.advCloud&&advCloud.redraw)advCloud.redraw();});
 window.advInstall=function(){var p=window._ip;if(!p)return;p.prompt();p.userChoice.finally(function(){window._ip=null;if(window.advCloud&&advCloud.redraw)advCloud.redraw();});};
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
-</script>
+</script>
 
 <style id="adv-ui-fix">
 body.chat-sidebar-open{overflow:hidden}
@@ -17430,7 +17430,7 @@ body.chat-sidebar-open{overflow:hidden}
 #dashboardNotifyQuickSel{position:static!important}
 #dashboardNotifyQuickSel .msel-panel:not(.hidden){position:absolute!important;left:8px!important;right:8px!important;top:2px!important;z-index:350!important;max-height:70vh!important;overflow:auto!important;box-shadow:0 14px 34px rgba(0,0,0,.35)!important;border-radius:14px!important}
 </style>
-<script id="adv-ui-fix-js">
+<script id="adv-ui-fix-js">
 (function () {
   function sideOpen() { return document.body.classList.contains('chat-sidebar-open'); }
   function closeSide() { document.body.classList.remove('chat-sidebar-open'); }
@@ -17451,9 +17451,9 @@ body.chat-sidebar-open{overflow:hidden}
   }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeSide(); closeNp(); } });
 })();
-</script>
-<script id="adv-lazy-pdf">window.addEventListener('load',function(){setTimeout(function(){var m={hcCalPdfB64:'hc-calendar.txt',advUserGuidePdfB64:'user-guide.txt',advGuidePdfB64:'admin-guide.txt'};Object.keys(m).forEach(function(id){fetch(m[id]).then(function(r){return r.ok?r.text():''}).then(function(t){var e=document.getElementById(id);if(e&&t)e.textContent=t}).catch(function(){})})},4000)});</script>
-<script id="adv-final-20261126">
+</script>
+<script id="adv-lazy-pdf">window.addEventListener('load',function(){setTimeout(function(){var m={hcCalPdfB64:'hc-calendar.txt',advUserGuidePdfB64:'user-guide.txt',advGuidePdfB64:'admin-guide.txt'};Object.keys(m).forEach(function(id){fetch(m[id]).then(function(r){return r.ok?r.text():''}).then(function(t){var e=document.getElementById(id);if(e&&t)e.textContent=t}).catch(function(){})})},4000)});</script>
+<script id="adv-final-20261126">
 (function(){
   var st=document.createElement('style');
   st.textContent='#advArrangeToggle{display:none!important}'
@@ -17509,11 +17509,11 @@ var off=8;try{off+=(typeof stickyOff==='function'?stickyOff('next'):0)}catch(e){
 var top=Math.max(0,first.getBoundingClientRect().top+(window.pageYOffset||document.documentElement.scrollTop||0)-off);
 try{window.scrollTo({top:top,behavior:'smooth'})}catch(e){window.scrollTo(0,top)}
 setTimeout(function(){var d=Math.abs(first.getBoundingClientRect().top-off);if(d>80&&tries++<4){window.scrollTo(0,top);setTimeout(go,150)}},750)})()};
-</script>
-<script id="adv-remote-refresh">(function(){if(window.ADV_BUILD==='master')return;var K='AIzaSyBmHLu3JoX-CssXo_3m5yJrxkqD5rCV_U0',P='advocate-diary-366f8';
+</script>
+<script id="adv-remote-refresh">(function(){if(window.ADV_BUILD==='master')return;var K='AIzaSyBmHLu3JoX-CssXo_3m5yJrxkqD5rCV_U0',P='advocate-diary-366f8';
 async function chk(){try{if(!navigator.onLine)return;var r=await fetch('https://firestore.googleapis.com/v1/projects/'+P+'/databases/(default)/documents/config/app?key='+K+'&_='+Date.now(),{cache:'no-store'});if(!r.ok)return;var j=await r.json(),f=(j.fields||{}).refreshAt;if(!f)return;var v=+(f.integerValue||f.doubleValue||0);if(!v)return;var seen=localStorage.getItem('advRefreshSeen');localStorage.setItem('advRefreshSeen',String(v));if(seen===null||v<=+seen)return;try{var rg=await navigator.serviceWorker.getRegistrations();await Promise.all(rg.map(function(x){return x.unregister()}));var ks=await caches.keys();await Promise.all(ks.map(function(k){return caches.delete(k)}))}catch(e){}location.reload()}catch(e){}}
-setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()})})();</script>
-<script id="adv-hdrmenu">
+setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()})})();</script>
+<script id="adv-hdrmenu">
 /* ===== adv-hdrmenu: header dropdown (reorder/colour/hide), link share, master filter ===== */
 (function () {
   if (window.__advHdrMenu) return; window.__advHdrMenu = 1;
@@ -17780,7 +17780,7 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
   }, 900);
 })();
 
-</script>
+</script>
 
 <style id="adv-header-compact-20261129">
 html{overflow-x:hidden;overscroll-behavior-y:none}body{overflow-x:clip;max-width:100vw}
@@ -17802,7 +17802,7 @@ html body #ccLoginOpts.ccMenuOpen>button[data-acc="warn"]{background:#fde8e8!imp
 html body #ccLoginOpts.ccMenuOpen>button[data-acc="out"]{background:#fecaca!important;color:#7f1d1d!important;border-color:#f5a3a3!important}
 html body #ccLoginOpts.ccMenuOpen>button[data-acc="gold"]{background:#fdf3dc!important;color:#633806!important;border-color:#f0dfb5!important}
 </style>
-<script id="adv-fix-20261129">
+<script id="adv-fix-20261129">
 /* 1) Notification: APK/WebView में new Notification() एरर देता है — सुरक्षित तरीका */
 (function(){try{var N0=window.Notification;if(!N0||N0.__safe)return;
  function viaLN(t,o){try{var cp=window.Capacitor,ln=cp&&cp.Plugins&&cp.Plugins.LocalNotifications;if(ln&&ln.schedule){var b=(o&&o.body)||'';ln.schedule({notifications:[{id:970000+Math.floor(Math.random()*20000),title:String(t||''),body:b,largeBody:b,channelId:'advdiary_cases',schedule:{at:new Date(Date.now()+800),allowWhileIdle:true}}]}).catch(function(){})}}catch(e){}}
@@ -17832,8 +17832,8 @@ window.advNotifTimes=function(){try{var c=(typeof settings!=='undefined'&&settin
  function tick(){try{wrap();if(typeof cases!=='undefined'&&Array.isArray(cases))fill(cases)}catch(e){}}
  tick();document.addEventListener('DOMContentLoaded',tick);setTimeout(tick,1500);setTimeout(tick,5000);setInterval(tick,4000);
 })();
-</script>
-<script id="tick-pop">
+</script>
+<script id="tick-pop">
 (function () {
   var box = null, timer = null;
   function show(msg) {
@@ -17855,8 +17855,8 @@ window.advNotifTimes=function(){try{var c=(typeof settings!=='undefined'&&settin
     show((t.checked ? '✅ चालू किया गया / Turned ON' : '⛔ बंद किया गया / Turned OFF') + ': ' + (txt || '—'));
   }, true);
 })();
-</script>
-<script id="pop-tap-dismiss">
+</script>
+<script id="pop-tap-dismiss">
 (function(){
   /* सभी info/status popups: बाहर कहीं भी टच हो तो तुरंत हट जाएँ */
   document.addEventListener('pointerdown',function(e){
@@ -17868,8 +17868,8 @@ window.advNotifTimes=function(){try{var c=(typeof settings!=='undefined'&&settin
     });
   },true);
 })();
-</script>
-<script id="adv-float-btns">
+</script>
+<script id="adv-float-btns">
 (function () {
 var IS_USER = false; /* मोड अब लाइव है: html.adv-user-mode क्लास से तय होता है */
 var KEY = 'advFabCfg', SZ = 34;
@@ -17946,8 +17946,8 @@ function init() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
-</script>
-<script id="adv-dash-multidel">
+</script>
+<script id="adv-dash-multidel">
 (function () {
   var sel = {}, q = '', ov = null;
   function E(id) { return document.getElementById(id); }
@@ -18021,11 +18021,11 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   }
   window.advMdOpen = open;
 })();
-</script>
+</script>
 
 <style id="adv-always-on">#cc-fab{display:flex!important;align-items:center;justify-content:center}#advUdFab{display:flex!important;align-items:center;justify-content:center}</style>
 
-<script id="adv-menu-extras">
+<script id="adv-menu-extras">
 (function(){
   function closeM(){
     var bk=document.getElementById('ccMenuBack');
@@ -18050,10 +18050,10 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   }
   setInterval(ensure,600);
 })();
-</script>
+</script>
 
 
-<script id="adv-anim-ctl">
+<script id="adv-anim-ctl">
 (function(){
   var KEY='advAnimCfg';
   /* हर ऐनिमेशन का अपना बटन। noAnim = सिर्फ़ outline/shadow वाली हाइलाइट */
@@ -18121,8 +18121,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   };
   apply();
 })();
-</script>
-<script id="adv-hold-screen">
+</script>
+<script id="adv-hold-screen">
 /* HOLD-SCREEN: सर्वर से नया डेटा आने पर केस कार्ड अपने-आप नहीं बदलेंगे (ब्लिंक बंद). अंदर का डेटा सेव होता रहेगा;
    स्क्रीन पर "नया डेटा" पॉपअप आएगा, OK दबाने पर ही कार्ड बदलेंगे. ऐप दोबारा खोलने पर नया डेटा अपने-आप दिखेगा. */
 (function(){
@@ -18174,8 +18174,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   document.addEventListener('visibilitychange',function(){if(!document.hidden)reopen()});
   window.addEventListener('pageshow',function(e){if(e&&e.persisted)reopen()});
 })();
-</script>
-<script id="adv-render-firewall">
+</script>
+<script id="adv-render-firewall">
 /* RENDER-FIREWALL v2 (पुराना HOLD-SCREEN कोड वैसा ही है; यह उसके ऊपर जुड़ा है)
    नियम: केस कार्ड/लिस्ट सिर्फ़ इन हालात में दोबारा बनते हैं:
    (1) ऐप खुलते समय / वापस खुलने पर पहले कुछ सेकंड (सर्वर का डेटा सीधे दिखता है, पॉपअप नहीं)
@@ -18340,8 +18340,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   document.addEventListener('visibilitychange',function(){if(!document.hidden)reopen()});
   window.addEventListener('pageshow',function(e){if(e&&e.persisted)reopen()});
 })();
-</script>
-<script id="adv-fw-v3">
+</script>
+<script id="adv-fw-v3">
 /* FW-V3 (पिछला कोड वैसा ही; यह उसके ऊपर जुड़ा है)
    A) लॉगिन / दोबारा लॉगिन / ऐप खुलने पर "नया डेटा" पॉपअप नहीं: डेटा चुपचाप सीधे लागू. पॉपअप सिर्फ़ तब जब ऐप खुला-चलता (लाइव) हो.
    B) केस कार्ड का बॉर्डर सिर्फ़ तब जब कार्ड के बटन/डबल-टैप से दूसरे पेज पर जाकर उसी लिस्ट पर वापस आएँ. सीधे टच पर कुछ नहीं. */
@@ -18405,7 +18405,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     try{if(this.classList&&this.classList.contains('p3-flash'))return}catch(e){}
     return _sv.apply(this,arguments)}}catch(e){}
 })();
-</script>
+</script>
 <style id="adv-ret-css">
 /* सिर्फ़ सुनहरा बॉर्डर: कोई चमक, हिलना, स्केल या एनिमेशन नहीं */
 #nextList .case-card.adv-ret-hl,#nextList .case-card.p3-flash{outline:3px solid #d9a441!important;outline-offset:0!important;box-shadow:0 2px 8px #17203310!important;animation:none!important;transform:none!important;transition:none!important}
@@ -18413,7 +18413,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 #nextList .case-card.p3-sel,#nextList .case-card.p2-hl{outline:none!important;border-color:#dce3ec!important;border-left-color:var(--gold)!important}
 </style>
 
-<script id="adv-scroll-fabs-v2">
+<script id="adv-scroll-fabs-v2">
 (function(){
   if(window.__advScrollFabs)return;window.__advScrollFabs=1;
   var $=function(i){return document.getElementById(i)};
@@ -18452,9 +18452,9 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   document.addEventListener('change',function(e){var t=e.target;if(!t)return;if(t.id==='advFabSingleChk'){ss('advFabSingle',t.checked?'1':'0');cls()}if(t.id==='advFabDoubleChk'){ss('advFabDouble',t.checked?'1':'0');cls()}});
   setInterval(sync,1000);setTimeout(sync,200);
 })();
-</script>
+</script>
 
-<script id="adv-hist-edit-v2">
+<script id="adv-hist-edit-v2">
 (function(){
   var ROWH=50;
   window.histSelUpd=function(){
@@ -18488,7 +18488,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   var oa=window.histAdd;
   window.histAdd=function(id){if(oa)oa(id);var s=document.getElementById('histScroll');if(s)s.scrollTop=s.scrollHeight};
 })();
-</script>
+</script>
 
 
 <style id="adv-justify-v1">
@@ -18506,7 +18506,7 @@ html:has(#sendOverlay:not(.hidden) #histScroll) :is(.advArrow,#cc-fab,#advFabRef
 #cc-root .ccActs{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px}
 #cc-root .ccActs>*{margin:0!important;min-width:0!important;width:100%;min-height:36px;text-align:center}
 </style>
-<script id="adv-hist-v3">
+<script id="adv-hist-v3">
 (function(){
   function master(){return window.ADV_BUILD==='master'}
   var PAL=[['#ede7f6','#4527a0'],['#e0f2f1','#00695c'],['#fff3e0','#b45309'],['#fff8e1','#8a6d00'],['#e3f2fd','#0d47a1'],['#fce4ec','#ad1457'],['#e8f5e9','#2e7d32'],['#efebe9','#5d4037']];
@@ -18546,8 +18546,8 @@ html:has(#sendOverlay:not(.hidden) #histScroll) :is(.advArrow,#cc-fab,#advFabRef
   }
   window.histEdit=show;window.showHistory=function(id){show(id)};
 })();
-</script>
-<script id="adv-btn-panel-v1">
+</script>
+<script id="adv-btn-panel-v1">
 (function(){
   var KEY='advFabCfg',POS='advNavPairPos';
   function $(i){return document.getElementById(i)}
@@ -18604,7 +18604,7 @@ html:has(#sendOverlay:not(.hidden) #histScroll) :is(.advArrow,#cc-fab,#advFabRef
   function apply(){var c=load(),h=document.documentElement.classList;h.toggle('advh-nav',c.hideNav===true);h.toggle('advh-cloud',c.hideCloud===true);panel()}
   apply();setInterval(apply,800);
 })();
-</script>
+</script>
 </script>
 <script id="adv-live-loader">
 /* adv-live-loader: APK एक बार install करने के बाद GitHub पर इसी नाम की नई फाइल डालने से पूरा UI बदल जाता है।
