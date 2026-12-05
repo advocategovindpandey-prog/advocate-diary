@@ -1,0 +1,46 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Version Maker — Advocate Diary</title>
+<style>
+:root{--bg:#eef1f6;--card:#fff;--ink:#0f2a4a;--mut:#5b6b82;--line:#e3e8f0;--pri:#17365d;--ok:#166534;--okbg:#e7f4ee;--wn:#92400e;--wnbg:#fff3d6;--bad:#b42318;--badbg:#fde8e6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1722;--card:#18222f;--ink:#e6edf6;--mut:#9fb0c6;--line:#2a384a;--pri:#7fb0ff;--okbg:#12301f;--ok:#7fe0a5;--wnbg:#3a2c0d;--wn:#ffd27a;--badbg:#3a1613;--bad:#ff9d94}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Noto Sans Devanagari',system-ui,sans-serif;padding:14px;max-width:640px;margin:auto}
+h1{font-size:21px;margin:6px 0 2px}.sub{color:var(--mut);font-size:14px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.card h2{font-size:15.5px;margin:0 0 6px}label.f{display:block;border:2px dashed var(--line);border-radius:10px;padding:10px;text-align:center;color:var(--mut);cursor:pointer;margin-top:6px;font-size:14px}
+input[type=file]{display:none}.st{font-size:13.5px;margin-top:6px;border-radius:8px;padding:6px 10px}.ok{background:var(--okbg);color:var(--ok)}.wn{background:var(--wnbg);color:var(--wn)}.bad{background:var(--badbg);color:var(--bad)}
+.row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14.5px}.row input{width:20px;height:20px}
+button,a.btn{display:block;width:100%;text-align:center;text-decoration:none;border:0;border-radius:12px;padding:13px;font:800 15.5px inherit;font-family:inherit;background:var(--pri);color:#fff;margin-top:10px;cursor:pointer}
+button[disabled]{opacity:.45}a.btn.s{background:#16a34a}code,.v{font-family:ui-monospace,monospace;background:rgba(127,127,127,.15);border-radius:6px;padding:1px 7px;font-size:13.5px}
+pre{background:rgba(127,127,127,.12);border-radius:10px;padding:10px;overflow:auto;font-size:13.5px;margin:6px 0 0}
+</style></head><body>
+<h1>📦 Version Maker</h1><div class="sub">फ़ाइल चुनिए → नया वर्ज़न अपने-आप बढ़ेगा → नई फ़ाइलें और <code>version.json</code> डाउनलोड कीजिए। सब कुछ आपके फ़ोन में ही होता है, कुछ अपलोड नहीं होता।</div>
+<div class="card"><h2>🖥 Master ऐप (master.html)</h2><label class="f" for="fm">फ़ाइल चुनें</label><input id="fm" type="file" accept=".html,.htm"><div id="im"></div><div class="row"><input type="checkbox" id="cm" checked><label for="cm">इस बार इसका वर्ज़न बढ़ाओ</label></div></div>
+<div class="card"><h2>👥 User / Admin ऐप (user.html)</h2><label class="f" for="fu">फ़ाइल चुनें</label><input id="fu" type="file" accept=".html,.htm"><div id="iu"></div><div class="row"><input type="checkbox" id="cu" checked><label for="cu">इस बार इसका वर्ज़न बढ़ाओ</label></div></div>
+<div class="card"><h2>📄 पुरानी version.json (ज़रूरी नहीं)</h2><div style="color:var(--mut);font-size:13.5px">सिर्फ़ एक ऐप बदल रहे हों तो पुरानी <code>version.json</code> चुन दीजिए, ताकि दूसरे ऐप का नंबर वैसा ही रहे।</div><label class="f" for="fj">version.json चुनें</label><input id="fj" type="file" accept=".json,application/json"><div id="ij"></div></div>
+<button id="go" disabled>⚙ वर्ज़न बनाओ</button><div id="out"></div>
+<script>
+var RX=/var V='([^']*)',KEY='(master|user)'/;var F={m:null,u:null,j:null};
+function today(){var d=new Date(),p=function(n){return(n<10?'0':'')+n};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function nextV(cur){var t=today();var m=/^(\d{4}-\d{2}-\d{2})\.(\d+)$/.exec(cur||'');if(m&&m[1]===t)return t+'.'+(parseInt(m[2],10)+1);return t+'.1'}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function rd(f){return new Promise(function(r){var x=new FileReader();x.onload=function(){r(x.result)};x.readAsText(f,'utf-8')})}
+function show(id,cls,t){document.getElementById(id).innerHTML='<div class="st '+cls+'">'+t+'</div>'}
+function upd(){document.getElementById('go').disabled=!(F.m||F.u)}
+function pick(inp,key,box,want){document.getElementById(inp).onchange=function(e){var f=e.target.files[0];if(!f)return;rd(f).then(function(t){
+ if(key==='j'){try{var j=JSON.parse(t);F.j=j;show(box,'ok','✅ पुरानी: master=<span class=v>'+esc(j.master||'—')+'</span> user=<span class=v>'+esc(j.user||'—')+'</span>')}catch(x){F.j=null;show(box,'bad','❌ यह सही JSON फ़ाइल नहीं है')}upd();return}
+ var m=RX.exec(t);if(!m){F[key]=null;show(box,'bad','❌ इस फ़ाइल में वर्ज़न स्टैम्प नहीं मिला (यह नई बनी हुई फ़ाइल नहीं है)');upd();return}
+ if(m[2]!==want){F[key]=null;show(box,'bad','❌ यह '+(m[2]==='master'?'Master':'User/Admin')+' ऐप की फ़ाइल है — गलत जगह चुनी');upd();return}
+ F[key]={name:f.name,text:t,cur:m[1]};show(box,'ok','✅ '+esc(f.name)+' — अभी का वर्ज़न: <span class=v>'+esc(m[1])+'</span>');upd()})}}
+pick('fm','m','im','master');pick('fu','u','iu','user');pick('fj','j','ij','');
+document.getElementById('go').onclick=function(){
+ var out=document.getElementById('out');out.innerHTML='';var js={master:(F.j&&F.j.master)||(F.m&&F.m.cur)||'',user:(F.j&&F.j.user)||(F.u&&F.u.cur)||''};var items=[],msgs=[];
+ function one(k,key,chk,lab,fname){var f=F[k];if(!f)return;var nv=document.getElementById(chk).checked?nextV(f.cur):f.cur;var t=f.text.replace(RX,"var V='"+nv+"',KEY='"+key+"'");js[key]=nv;
+  items.push({name:f.name,text:t,type:'text/html',lab:lab+' — '+f.cur+' → '+nv});msgs.push(lab+': <span class=v>'+esc(f.cur)+'</span> → <span class=v>'+esc(nv)+'</span>')}
+ one('m','master','cm','Master','master.html');one('u','user','cu','User/Admin','user.html');
+ var jt=JSON.stringify({master:js.master,user:js.user},null,2)+'\n';items.push({name:'version.json',text:jt,type:'application/json',lab:'version.json'});
+ var h='<div class="card"><h2>✅ तैयार</h2><div class="st ok">'+msgs.join('<br>')+'</div>';
+ if(!F.j&&(!F.m||!F.u))h+='<div class="st wn" style="margin-top:6px">⚠ पुरानी version.json नहीं चुनी और एक ही ऐप की फ़ाइल दी — दूसरे ऐप का नंबर '+(F.m?'user':'master')+' खाली रहेगा। इस version.json को अपलोड करने से पहले उसमें दूसरे का सही नंबर ज़रूर लिख लें।</div>';
+ h+='<pre>'+esc(jt)+'</pre><div id="dl"></div></div>';out.innerHTML=h;
+ var dl=document.getElementById('dl');items.forEach(function(it){var a=document.createElement('a');a.className='btn s';a.textContent='⬇ '+it.lab;a.href=URL.createObjectURL(new Blob([it.text],{type:it.type}));a.download=it.name;dl.appendChild(a)});
+ out.scrollIntoView({behavior:'smooth'})};
+</script></body></html>
