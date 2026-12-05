@@ -13294,10 +13294,36 @@ function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)
     return map[c] || (e && e.message) || String(e);
   }
   function isMasterEmail() { return S.user && (S.user.email || '').toLowerCase() === MASTER_EMAIL; }
-  function isCo() { return !!(S.prof && S.prof.role === 'user' && S.prof.coAdmin === true); }
-  function role() { return S.prof ? (isCo() ? 'admin' : S.prof.role) : ''; }
-  async function loadCo() { try { S.coDoc = null; if (isCo() || !S.parent || S.parent.missing || !S.parent.coUid) return; var _d = await S.fb.getDoc(ref('users/' + S.parent.coUid)); S.coDoc = _d.exists() ? Object.assign({ id: _d.id }, _d.data()) : null; } catch (e) { S.coDoc = null; } }
-  function coCovers() { return !!(S.parent && S.parent.coUid && S.coDoc && stateOf(S.coDoc) === 'ok'); }
+  function isCo() { return !!(S.prof && S.prof.role === 'user' && S.prof.coAdmin === true && S.parent && !S.parent.missing && (S.parent.headUid === S.prof.id || (S.parent.coUid === S.prof.id && !S.parent.headUid && stateOf(S.parent) !== 'ok'))); }
+  function isAsUser() { return !!(S.prof && S.prof.role === 'admin' && S.prof.headUid && S.prof.headUid !== S.prof.id); }
+  function effLabel(a) {
+    if (a.role === 'user' && a.coAdmin) { var p = acctById(a.parentId) || S.parent; return (p && p.headUid === a.id) ? 'admin' : 'user'; }
+    if (a.role === 'admin' && a.headUid && a.headUid !== a.id) return 'user';
+    return a.role;
+  }
+  /* रोल बदलने पर पुराने रोल का हिस्सा (कब से कब तक, आख़िरी लॉगिन) roleLog में जमा होता है */
+  function segPush(a, newEff) {
+    var cur = effLabel(a); if (newEff && newEff === cur) return {};
+    var now = Date.now(), since = ms(a.roleSince) || ms(a.firstLogin || a.createdAt) || now, log = (a.roleLog || []).slice();
+    log.push({ r: cur, from: since, to: now, last: ms(a.lastLogin) || 0 });
+    return { roleLog: log.slice(-30), roleSince: now };
+  }
+  function roleSegs(a) {
+    var log = (a.roleLog || []).filter(function (s) { return s && s.from; }); if (!log.length) return [];
+    var out = log.map(function (s) { return { r: s.r, from: s.from, to: s.to, last: s.last }; });
+    out.push({ r: effLabel(a), from: ms(a.roleSince) || log[log.length - 1].to, to: 0, last: ms(a.lastLogin) });
+    return out;
+  }
+  function segCell(a, fl) {
+    var h = '<b>पहला लॉगिन: ' + fmtT(fl) + '</b>';
+    roleSegs(a).forEach(function (s) {
+      h += '<br>— <b>' + (s.r === 'admin' ? 'Admin' : 'User') + ' के रूप में</b>: ' + fmt(s.from) + ' → ' + (s.to ? fmt(s.to) : 'अब तक') + '<br>&nbsp;&nbsp;Experience: ' + esc(expStr(s.from, s.to || Date.now())) + '<br>&nbsp;&nbsp;Last login: ' + (s.last ? fmtT(s.last) : '—');
+    });
+    return h;
+  }
+  function role() { return S.prof ? (isCo() ? 'admin' : (isAsUser() ? 'user' : S.prof.role)) : ''; }
+  async function loadCo() { try { S.coDoc = null; var _h = S.parent && (S.parent.headUid || S.parent.coUid); if (isCo() || !S.parent || S.parent.missing || !_h) return; var _d = await S.fb.getDoc(ref('users/' + _h)); S.coDoc = _d.exists() ? Object.assign({ id: _d.id }, _d.data()) : null; } catch (e) { S.coDoc = null; } }
+  function coCovers() { return !!(S.parent && (S.parent.headUid || S.parent.coUid) && S.coDoc && stateOf(S.coDoc) === 'ok'); }
 
   function tmo(pr, sec, msg) { return new Promise(function (ok, no) { var t = setTimeout(function () { no(new Error(msg)); }, sec * 1000); pr.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); no(e); }); }); }
 
@@ -13897,7 +13923,7 @@ async function initFb() {
   }
   async function setPeer(v) { if (v.pv == null) return; var F = S.fb, me = S.prof; if (me.role === 'admin') { await F.updateDoc(ref('users/' + me.id), { peerView: !!v.pv }); me.peerView = !!v.pv; } else if (me.role === 'master') { await F.setDoc(ref('config/app'), { directPeerView: !!v.pv }, { merge: true }); S.pub = Object.assign(S.pub || {}, { directPeerView: !!v.pv }); } }
   async function createAccount(r, v) {
-    var F = S.fb, me = S.prof, isM = me.role === 'master';
+    var F = S.fb, me = (isCo() && S.parent && !S.parent.missing) ? S.parent : S.prof, isM = me.role === 'master';
     if (!v.email || !v.name) throw new Error('Name and email are required');
     var mob = mobD(v.mobile); if (mob.length !== 10) throw new Error('मोबाइल नंबर 10 अंक का होना चाहिए'); if (mob !== mobD(v.mobile2)) throw new Error('दोनों मोबाइल नंबर एक जैसे नहीं हैं'); await mobCheck(mob, '');
     if ((v.pass || '').length < 6) throw new Error('Password must be at least 6 characters');
@@ -13914,7 +13940,7 @@ async function initFb() {
     var uid = await authCreate(v.email.trim(), v.pass);
     var data = {
       email: v.email.trim().toLowerCase(), name: v.name.trim(), mobile: mob, mobKey: mob, role: r, parentId: me.id, gid: (r === 'admin' ? uid : me.id), shareOn: true, status: 'active',
-      expiresAt: F.Timestamp.fromDate(exp), masterCanView: isM ? !!v.mview : false, adminCanView: !!v.aview, perms: { create: true, date: true, edit: true, del: false }, createdAt: F.serverTimestamp(), createdBy: me.id, notes: v.notes || '', offlineDays: og, userId: lidAuto ? lid.toUpperCase() : lid
+      expiresAt: F.Timestamp.fromDate(exp), masterCanView: isM ? !!v.mview : false, adminCanView: !!v.aview, perms: { create: true, date: true, edit: true, del: false }, createdAt: F.serverTimestamp(), createdBy: S.prof.id, notes: v.notes || '', offlineDays: og, userId: lidAuto ? lid.toUpperCase() : lid
     };
     if (r === 'admin') { data.maxUsers = v.unl ? -1 : (parseInt(v.max, 10) || 0); data.userCount = 0; data.canCreateUsers = v.cu !== false; data.peerView = !!v.pv; }
     var b = F.writeBatch(S.db); b.set(ref('users/' + uid), data); if (lid) b.set(ref('ids/' + lid), { email: data.email, uid: uid }); b.set(ref('ids/m' + mob), { email: data.email, uid: uid });
@@ -13956,7 +13982,7 @@ async function initFb() {
     try { ovFixNames(); } catch (e) { } try { ovApply(); } catch (e) { } try { fillFilter(); } catch (e) { }
   }
   async function fetchList() {
-    var F = S.fb, q = role() === 'master' ? col('users') : (isCo() ? F.query(col('users'), F.where('gid', '==', S.prof.parentId)) : F.query(col('users'), F.where('parentId', '==', S.prof.id)));
+    var F = S.fb, q = role() === 'master' ? col('users') : (isCo() ? F.query(col('users'), F.where('gid', '==', S.prof.parentId)) : (isAsUser() ? F.query(col('users'), F.where('gid', '==', S.prof.id)) : F.query(col('users'), F.where('parentId', '==', S.prof.id))));
     var s = await F.getDocs(q); S.list = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.id !== S.prof.id; });
     if (role() === 'master' && idsNeeded()) { try { await syncGroups(); } catch (e) { } }
     var LT = {}, heads = role() === 'master' ? [S.prof.id].concat(S.list.filter(function (x) { return x.role === 'admin'; }).map(function (x) { return x.id; })) : [S.prof.id];
@@ -13973,7 +13999,7 @@ async function initFb() {
   /* ---------- notifications ---------- */
   function noteId() { return String(Date.now()).padStart(13, '0') + '_' + Math.random().toString(36).slice(2, 7); }
   function listenNotes() {
-    var F = S.fb, scopes = ['GLOBAL', (role() === 'admin' && !isCo()) ? S.prof.id : S.prof.parentId], cut = String(Date.now() - 14 * 86400000).padStart(13, '0'), bag = {}, ready = {};
+    var F = S.fb, scopes = ['GLOBAL', (isAsUser() || (role() === 'admin' && !isCo())) ? S.prof.id : S.prof.parentId], cut = String(Date.now() - 14 * 86400000).padStart(13, '0'), bag = {}, ready = {};
     scopes.forEach(function (sc) {
       if (!sc) return;
       var q = F.query(col('notifications'), F.where('scope', '==', sc), F.where(F.documentId(), '>=', cut));
@@ -13997,7 +14023,7 @@ async function initFb() {
   function markSeen() { if (S.notes[0]) { try { localStorage.setItem('advCloudSeen', S.notes[0].id); } catch (e) { } } badge(); }
   function badge() { var f = $('cc-fab'); if (!f) return; var u = role() === 'master' ? S.pending.length : unread(); f.setAttribute('data-n', u ? String(u) : ''); }
   async function sendNote(v) {
-    var F = S.fb, id = noteId(), t = v.target.split('|');
+    var F = S.fb, id = noteId(), t = v.target.split('|'); if (isCo() && t[0] === S.prof.id) t[0] = S.prof.parentId;
     if (!v.title) throw new Error('Enter a title');
     await F.setDoc(ref('notifications/' + id), { scope: t[0], to: t[1], title: v.title.trim(), body: (v.body || '').trim(), senderId: S.prof.id, senderName: S.prof.name || S.prof.email, createdAt: F.serverTimestamp() });
     toast('Notification sent'); await loadSent();
@@ -14169,7 +14195,7 @@ async function initFb() {
     if (!o) { o = document.createElement('div'); o.id = 'ccEdPop'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483645;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:14px'; document.body.appendChild(o); }
     o.innerHTML = '<div style="background:#fff;color:#142b4a;border-radius:16px;max-width:430px;width:100%;max-height:88vh;overflow:auto;padding:16px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.4)">' +
       '<div style="font-weight:800;font-size:16px">📥 ' + title + (q.length > 1 ? ' <span style="font-weight:600;font-size:12px;color:#64748b">(' + q.length + ' बाकी)</span>' : '') + '</div>' +
-      '<div style="margin:6px 0;color:#475569"><b>' + esc(d.byName || 'User') + '</b> (' + esc(d.byRole || 'user') + ') ने भेजा · केस ' + esc(c.caseNo || '') + '</div>' +
+      '<div style="margin:6px 0;color:#475569"><b>' + esc(d.byName || 'User') + '</b> (' + esc(rlab(d.byRole || 'user')) + ')' + actTag(d) + ' ने भेजा · केस ' + esc(c.caseNo || '') + '</div>' +
       '<table style="width:100%;border-collapse:collapse;font-size:13px;margin:6px 0">' + (rows || '<tr><td style="padding:6px;color:#64748b">कोई नया फ़ील्ड नहीं</td></tr>') + '</table>' +
       '<div style="display:flex;gap:8px;margin-top:10px"><button style="flex:1;border:0;border-radius:10px;padding:12px;font:800 14px system-ui;background:#137547;color:#fff" onclick="advCloud.edAccept(\'' + q[0].id + '\')">✔ स्वीकार करें</button><button style="flex:1;border:0;border-radius:10px;padding:12px;font:800 14px system-ui;background:#c62828;color:#fff" onclick="advCloud.edReject(\'' + q[0].id + '\')">✖ अस्वीकार करें</button></div>' +
       '<div style="margin-top:8px;font-size:12px;color:#64748b">स्वीकार करने पर यह बदलाव आपके डेटा में जुड़ जाएगा। फ़ैसले के बाद 15 सेकंड तक "Undo" का बटन मिलेगा।</div></div>';
@@ -14307,7 +14333,7 @@ async function initFb() {
   function editsBox0() {
     var L = S.edLog, head = '✏ Recent edits by others (' + (L ? L.length : 'tap to open') + ')';
     S._actorEntries = L ? L.slice() : [];
-    var body = L ? (L.length ? L.map(function (d, i) { return '<div class="cc-muted" style="margin-top:6px">' + (d.decision === 'rejected' ? '✖' : d.applied ? '✔' : '⏳') + ' <button style="border:0;background:transparent;padding:0;color:#1d4ed8;font:inherit;font-weight:800;text-decoration:underline" onclick="advCloud.actor(' + i + ')">' + esc(d.byName || '') + '</button> (' + esc(d.byRole || '') + ') · ' + esc(d.op || '') + ' · ' + esc((d.case && d.case.caseNo) || '') + ' · ' + esc(d.when || '') + '</div>'; }).join('') : '<div class="cc-muted" style="margin-top:6px">No edits yet</div>') : '<div class="cc-muted" style="margin-top:6px">Loading…</div>';
+    var body = L ? (L.length ? L.map(function (d, i) { return '<div class="cc-muted" style="margin-top:6px">' + (d.decision === 'rejected' ? '✖' : d.applied ? '✔' : '⏳') + ' <button style="border:0;background:transparent;padding:0;color:#1d4ed8;font:inherit;font-weight:800;text-decoration:underline" onclick="advCloud.actor(' + i + ')">' + esc(d.byName || '') + '</button> (' + esc(rlab(d.byRole || '')) + ')' + actTag(d) + ' · ' + esc(d.op || '') + ' · ' + esc((d.case && d.case.caseNo) || '') + ' · ' + esc(d.when || '') + '</div>'; }).join('') : '<div class="cc-muted" style="margin-top:6px">No edits yet</div>') : '<div class="cc-muted" style="margin-top:6px">Loading…</div>';
     return '<div class="cc-box"><details' + dOpen('ed') + ' ontoggle="advCloud.det(\'ed\',this.open)"><summary class="cc-b gray wide" style="list-style:none;cursor:pointer">' + head + ' ▾</summary>' + body + '</details></div>';
   }
   function edUndoHtml() {
@@ -14354,6 +14380,29 @@ async function initFb() {
     o.innerHTML = '<div style="background:#fff;color:#142b4a;border-radius:18px 18px 0 0;max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:14px;font:14px/1.45 system-ui,sans-serif">' + html + '</div>';
     o.addEventListener('click', function (e) { if (e.target === o) o.remove(); }); document.body.appendChild(o); return o;
   }
+  function rlab(r) { r = String(r || '').toLowerCase(); return r === 'master' ? 'Master' : r === 'admin' ? 'Admin' : r === 'user' ? 'User' : String(r || ''); }
+  function actAcct(e) {
+    try {
+      var uid = e.byUid || '', a = null;
+      if (uid) { a = (S.prof && S.prof.id === uid) ? S.prof : ((S.list || []).filter(function (x) { return x.id === uid; })[0] || (S.actorCache && S.actorCache[uid]) || null); }
+      else { var en = e.byName || e.by || ''; if (en) { var m = (S.list || []).filter(function (x) { return x.name === en || x.email === en; }); if (m.length === 1) a = m[0]; else if (S.prof && (S.prof.name === en || S.prof.email === en)) a = S.prof; } }
+      return a;
+    } catch (x) { return null; }
+  }
+  function actIdMob(e) {
+    var a = actAcct(e) || {}, rl = String(e.byRole || e.r || a.role || '').toLowerCase();
+    return { id: a.userId || e.byUserId || (rl === 'master' ? 'AD000' : ''), mob: a.mobile || e.byMobile || '' };
+  }
+  function actLine(e) { var m = actIdMob(e), p = []; if (m.id) p.push('🆔 ' + esc(m.id)); if (m.mob) p.push('📱 ' + esc(m.mob)); return p.length ? '<div style="font-size:11px;color:#64748b">' + p.join(' · ') + '</div>' : ''; }
+  function actTag(e) { var m = actIdMob(e), p = []; if (m.id) p.push(esc(m.id)); if (m.mob) p.push(esc(m.mob)); return p.length ? ' <span style="color:#64748b;font-size:11px">[' + p.join(' · ') + ']</span>' : ''; }
+  async function actPrefetch(entries, redo) {
+    try {
+      var need = {}, got = 0; entries.forEach(function (e) { if (e && e.byUid && !actAcct(e)) need[e.byUid] = 1; });
+      S.actorCache = S.actorCache || {};
+      for (var u in need) { try { var d = await S.fb.getDoc(ref('users/' + u)); if (d.exists()) { S.actorCache[u] = Object.assign({ id: u }, d.data()); got++; } } catch (x) { } }
+      if (got && redo) redo();
+    } catch (x) { }
+  }
   async function actorOpen(i) {
     var e = (S._actorEntries || [])[i]; if (!e) return;
     var uid = e.byUid || '', a = uid ? acctById(uid) : null, prof = a || {};
@@ -14362,7 +14411,7 @@ async function initFb() {
     var email = e.byEmail || prof.email || '';
     var rl = e.byRole || e.r || prof.role || 'जानकारी उपलब्ध नहीं';
     // पुराने History records में byEmail खाली हो तो Firebase profile से UID द्वारा विवरण लें।
-    if (uid && (!email || !prof.name || !rl || rl === 'जानकारी उपलब्ध नहीं')) {
+    if (uid && (!email || !prof.name || !prof.userId || !prof.mobile || !rl || rl === 'जानकारी उपलब्ध नहीं')) {
       try {
         var cached = S.actorCache && S.actorCache[uid];
         if (!cached) {
@@ -14380,23 +14429,25 @@ async function initFb() {
       } catch (err) { console.warn('History actor profile fetch failed', err); }
     }
     email = email || 'सर्वर पर Email ID उपलब्ध नहीं';
+    var rlk = String(rl || '').toLowerCase(), idv = prof.userId || e.byUserId || (rlk === 'master' ? 'AD000' : ''), mob = prof.mobile || e.byMobile || '';
     modalBox('ccActor', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">👤 अपडेट करने वाले की जानकारी</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(&quot;ccActor&quot;).remove()">✕</button></div>' +
-      '<div style="padding:10px 0;line-height:1.9"><div><b>नाम:</b> ' + esc(nm) + '</div><div><b>Role:</b> ' + esc(rl) + '</div><div><b>Firebase UID:</b> <span style="overflow-wrap:anywhere">' + esc(uid || 'जानकारी उपलब्ध नहीं') + '</span></div><div><b>Email ID:</b> <span style="overflow-wrap:anywhere">' + esc(email) + '</span></div><div><b>Update Date & Time:</b> ' + esc(fdt(e.at) || 'जानकारी उपलब्ध नहीं') + '</div></div>');
+      '<div style="padding:10px 0;line-height:1.9"><div style="font-size:16px"><b>' + esc(nm) + '</b>' + (rlk === 'master' || rlk === 'admin' || rlk === 'user' ? ' (' + esc(rlab(rlk)) + ')' : '') + '</div>' + (idv ? '<div><b>ID:</b> ' + esc(idv) + '</div>' : '') + '<div><b>मोबाइल नंबर:</b> ' + esc(mob || 'जानकारी उपलब्ध नहीं') + '</div><div><b>Email ID:</b> <span style="overflow-wrap:anywhere">' + esc(email) + '</span></div></div>');
   }
   function histOpen(id) {
     var c = cases.filter(function (x) { return String(x.id) === String(id); })[0]; if (!c) return;
     var h = histOf(c); S._hist = { id: id, list: h }; S._actorEntries = [];
     var rows = h.slice().reverse().map(function (e, ri) {
       var idx = h.length - 1 - ri, col = ucolor(e.by), ai = S._actorEntries.push(e) - 1;
-      return '<div style="border-bottom:1px solid #e2e8f0;padding:8px 0"><div style="font-size:12px;color:#64748b">' + fdt(e.at) + ' · <button style="border:0;background:transparent;padding:0;color:' + col + ';font:inherit;font-weight:800;text-decoration:underline" onclick="advCloud.actor(' + ai + ')">' + esc(e.by || '—') + '</button>' + (e.byRole || e.r ? ' (' + esc(e.byRole || e.r) + ')' : '') + '</div><div><b>' + esc(HLAB[e.f] || e.f) + '</b>' + (e.f === 'new' ? ': ' + esc(e.n) : ': <span style="color:#64748b;text-decoration:line-through;text-decoration-color:#64748b;text-decoration-thickness:1px">' + esc(dv(e.f, e.o) || '—') + '</span> → <span style="color:#15803d;font-weight:800">' + esc(dv(e.f, e.n) || '—') + '</span>') + '</div>' +
+      return '<div style="border-bottom:1px solid #e2e8f0;padding:8px 0"><div style="font-size:12px;color:#64748b">' + fdt(e.at) + ' · <button style="border:0;background:transparent;padding:0;color:' + col + ';font:inherit;font-weight:800;text-decoration:underline" onclick="advCloud.actor(' + ai + ')">' + esc(e.by || '—') + '</button>' + (e.byRole || e.r ? ' (' + esc(rlab(e.byRole || e.r)) + ')' : '') + '</div>' + actLine(e) + '<div><b>' + esc(HLAB[e.f] || e.f) + '</b>' + (e.f === 'new' ? ': ' + esc(e.n) : ': <span style="color:#64748b;text-decoration:line-through;text-decoration-color:#64748b;text-decoration-thickness:1px">' + esc(dv(e.f, e.o) || '—') + '</span> → <span style="color:#15803d;font-weight:800">' + esc(dv(e.f, e.n) || '—') + '</span>') + '</div>' +
         (e.f !== 'new' ? '<button style="margin-top:4px;border:0;border-radius:8px;padding:5px 10px;font:700 12px system-ui;background:#fde68a;color:#5b4300" onclick="advCloud.histRevert(' + idx + ')">↩ इसे वापस करें</button>' : '') + '</div>';
     }).join('') || '<div style="color:#64748b;padding:8px 0">अभी कोई बदलाव दर्ज नहीं है।</div>';
     modalBox('ccHist', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🕘 History — केस ' + esc(c.caseNo || '') + ' (आख़िरी 10)</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccHist\').remove()">✕</button></div>' + rows);
+    actPrefetch(h, function () { if (document.getElementById('ccHist')) histOpen(id); });
   }
   function lastOpen(id) {
     var c = cases.filter(function (x) { return String(x.id) === String(id); })[0]; if (!c) return; var h = histOf(c), e = h[h.length - 1]; if (!e) return;
     S._actorEntries = [e];
-    modalBox('ccHist', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔄 आख़िरी अपडेट — केस ' + esc(c.caseNo || '') + '</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccHist\').remove()">✕</button></div><div style="padding:10px 0"><div style="font-size:16px"><button style="border:0;background:transparent;padding:0;color:' + ucolor(e.by) + ';font:inherit;font-weight:800;text-decoration:underline" onclick="advCloud.actor(0)">' + esc(e.by || '—') + '</button>' + (e.byRole || e.r ? ' (' + esc(e.byRole || e.r) + ')' : '') + '</div><div style="color:#64748b;margin:4px 0">' + fdt(e.at) + '</div><div><b>' + esc(HLAB[e.f] || e.f) + '</b>' + (e.f === 'new' ? ': ' + esc(e.n) : ': <span style="color:#64748b;text-decoration:line-through;text-decoration-color:#64748b;text-decoration-thickness:1px">' + esc(dv(e.f, e.o) || '—') + '</span> → <span style="color:#15803d;font-weight:800">' + esc(dv(e.f, e.n) || '—') + '</span>') + '</div></div>');
+    modalBox('ccHist', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔄 आख़िरी अपडेट — केस ' + esc(c.caseNo || '') + '</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccHist\').remove()">✕</button></div><div style="padding:10px 0"><div style="font-size:16px"><button style="border:0;background:transparent;padding:0;color:' + ucolor(e.by) + ';font:inherit;font-weight:800;text-decoration:underline" onclick="advCloud.actor(0)">' + esc(e.by || '—') + '</button>' + (e.byRole || e.r ? ' (' + esc(rlab(e.byRole || e.r)) + ')' : '') + '</div>' + actLine(e) + '<div style="color:#64748b;margin:4px 0">' + fdt(e.at) + '</div><div><b>' + esc(HLAB[e.f] || e.f) + '</b>' + (e.f === 'new' ? ': ' + esc(e.n) : ': <span style="color:#64748b;text-decoration:line-through;text-decoration-color:#64748b;text-decoration-thickness:1px">' + esc(dv(e.f, e.o) || '—') + '</span> → <span style="color:#15803d;font-weight:800">' + esc(dv(e.f, e.n) || '—') + '</span>') + '</div></div>');
   }
   function histRevert(idx) {
     var H = S._hist; if (!H) return; var e = H.list[idx]; if (!e) return;
@@ -14417,7 +14468,7 @@ async function initFb() {
     var dcnt = 0, t24 = Date.now() - 86400000; list.forEach(function (c) { histOf(c).forEach(function (e) { if (e.f === 'nextDate' && e.at > t24 && sel.indexOf(e.by) > -1) dcnt++; }); });
     var body = list.map(function (c, i) {
       var h = histOf(c).filter(function (e) { return sel.indexOf(e.by) > -1; }).slice(-3).reverse();
-      var lines = h.map(function (e) { var ai = S._actorEntries.push(e) - 1; return '<div style="font-size:12px;color:#475569"><button style="border:0;background:transparent;padding:0;color:' + ucolor(e.by) + ';font:inherit;font-weight:800;text-decoration:underline" onclick="advCloud.actor(' + ai + ')">' + esc(e.by || '') + '</button> · ' + fdt(e.at) + ' · ' + esc(HLAB[e.f] || e.f) + (e.f === 'new' ? '' : ': <span style="color:#475569;text-decoration:line-through;text-decoration-color:#475569;text-decoration-thickness:1px">' + esc(dv(e.f, e.o) || '—') + '</span> → <span style="color:#15803d;font-weight:800">' + esc(dv(e.f, e.n) || '—') + '</span>') + '</div>'; }).join('');
+      var lines = h.map(function (e) { var ai = S._actorEntries.push(e) - 1; return '<div style="font-size:12px;color:#475569"><button style="border:0;background:transparent;padding:0;color:' + ucolor(e.by) + ';font:inherit;font-weight:800;text-decoration:underline" onclick="advCloud.actor(' + ai + ')">' + esc(e.by || '') + '</button>' + actTag(e) + ' · ' + fdt(e.at) + ' · ' + esc(HLAB[e.f] || e.f) + (e.f === 'new' ? '' : ': <span style="color:#475569;text-decoration:line-through;text-decoration-color:#475569;text-decoration-thickness:1px">' + esc(dv(e.f, e.o) || '—') + '</span> → <span style="color:#15803d;font-weight:800">' + esc(dv(e.f, e.n) || '—') + '</span>') + '</div>'; }).join('');
       var ch = ''; try { ch = (typeof window.card === 'function') ? window.card(c, i) : ''; } catch (e) { }
       return '<div style="margin:10px 0">' + ch + '<div style="padding:4px 8px">' + lines + '</div></div>';
     }).join('') || '<div style="color:#64748b;padding:14px">चुने हुए यूज़र का कोई अपडेट नहीं मिला।</div>';
@@ -14513,7 +14564,7 @@ async function initFb() {
 
   /* ---------- Team store: one shared copy of the team's cases (live) ---------- */
   var TS = { id: '', docs: {}, pushed: {}, pv: {}, ap: {}, off: null, first: true, busy: false, tmA: null, seenH: {}, base: true };
-  function teamId() { if (!S.prof) return ''; if (isCo()) return S.prof.parentId || ''; if (role() === 'master' || role() === 'admin') return S.prof.id; return S.prof.parentId || ''; }
+  function teamId() { if (!S.prof) return ''; if (isAsUser()) return S.prof.id; if (isCo()) return S.prof.parentId || ''; if (role() === 'master' || role() === 'admin') return S.prof.id; return S.prof.parentId || ''; }
   function tsPath(owner, cid) { return 'teams/' + TS.id + '/cases/' + owner + '__' + cid; }
   function tsLoadPushed() { try { TS.pushed = JSON.parse(localStorage.getItem('advTeamPushed:' + S.prof.id) || '{}'); } catch (e) { TS.pushed = {}; } try { TS.pv = JSON.parse(localStorage.getItem('advTeamPV:' + S.prof.id) || '{}') || {}; } catch (e) { TS.pv = {}; } }
   function tsSavePushed() { try { localStorage.setItem('advTeamPushed:' + S.prof.id, JSON.stringify(TS.pushed)); localStorage.setItem('advTeamPV:' + S.prof.id, JSON.stringify(TS.pv || {})); } catch (e) { } }
@@ -16111,6 +16162,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     c.push('<div>🟢 First login<br><b>' + fmtT(a.firstLogin || a.createdAt) + '</b></div>');
     c.push('<div>🕒 Last login<br><b>' + fmtT(a.lastLogin) + '</b></div>');
     c.push('<div>🏅 Experience (First login से)<br><b>' + esc(expTxt(a.firstLogin || a.createdAt)) + '</b></div>');
+    if (roleSegs(a).length) c.push('<div style="grid-column:1/-1">🔀 रोल-वार अनुभव<br>' + segCell(a, a.firstLogin || a.createdAt) + '</div>');
     if (a.role === 'admin') c.push('<div>👥 Users<br><b>' + (a.userCount || 0) + ' / ' + (a.maxUsers === -1 ? '∞' : (a.maxUsers || 0)) + '</b></div>');
     else if (isM) c.push('<div>🧑‍💼 Admin<br><b>' + esc(par ? (par.name || par.email) : 'Master (direct)') + '</b></div>');
     if (o && o.cases !== undefined) c.push('<div>📁 केस<br><b>' + (o.cases == null ? '—' : o.cases) + '</b></div>');
@@ -16123,6 +16175,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     if (a.role === 'user' && (isM || r === 'admin')) out.push(accChip(a.needsApproval ? '☑ अनुमोदन चाहिए' : '⚡ सीधे लागू', a.needsApproval ? 'warn' : 'on', T('napp', a.needsApproval ? 'false' : 'true')));
     if (a.role === 'user' && a.coAdmin) out.push(accChip('🤝 Co-Admin', 'co', isM && par && par.role === 'admin' ? T('setCo', 'false') : ''));
     else if (isM && a.role === 'user' && par && par.role === 'admin') out.push(accChip('🤝 Co-Admin', 'off', T('setCo', 'true')));
+    if (a.role === 'admin' && a.headUid && a.headUid !== a.id) out.push(accChip('👤 User की तरह चल रहा (मूल Admin)', 'warn', isM ? T('setAsUser', 'false') : ''));
     return out.length ? '<div class="acc-chips">' + out.join('') + '</div>' : '';
   }
   function accPerm(a) {
@@ -16536,15 +16589,23 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     var admins = (S.list || []).filter(function (x) { return x.role === 'admin' && x.id !== id && x.requestStatus !== 'pending' && x.requestStatus !== 'rejected'; });
     var opts = '<option value="">— चुनें —</option><option value="' + S.prof.id + '">Master (सीधा User)</option>' + admins.map(function (x) { return '<option value="' + x.id + '">' + esc((x.groupCode ? x.groupCode + ' · ' : '') + (x.name || x.email)) + '</option>'; }).join('');
     var kids = (S.list || []).filter(function (x) { return x.role === 'user' && x.parentId === id; });
+    var par0 = a.role === 'user' ? acctById(a.parentId) : null, gb = 'width:100%;border:0;border-radius:11px;padding:13px;margin-top:8px;font:800 15px system-ui;background:#d9a441;color:#1b1405;', grpHtml = '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:8px;margin-top:6px"><b>📌 इसी ग्रुप में (ग्रुप नहीं बदलेगा)</b>';
+    if (a.role === 'user' && par0 && par0.role === 'admin') grpHtml += a.coAdmin ? ((par0.headUid === a.id ? '' : '<button type="button" id="rbCoOn" style="' + gb + '">👑 अभी इसे Admin (मुखिया) बनाएँ</button>') + '<button type="button" id="rbCoOff" style="' + gb + '">🤝 Co-Admin → साधारण User</button>') : '<button type="button" id="rbCoOn" style="' + gb + '">🤝 इसी ग्रुप में Admin / Co-Admin बनाएँ</button>';
+    else if (a.role === 'admin' && a.coUid) grpHtml += (a.headUid && a.headUid !== a.id) ? '<button type="button" id="rbAuOff" style="' + gb + '">↩ फिर Admin की तरह चले</button>' : '<button type="button" id="rbAuOn" style="' + gb + '">👤 User की तरह काम करे</button>';
+    else if (a.role === 'admin') grpHtml += '<div style="margin-top:6px;font-size:13px">पहले ग्रुप के किसी User को "इसी ग्रुप में Admin" बनाइए, तब इस Admin को User की तरह चला सकेंगे।</div>';
+    else grpHtml += '<div style="margin-top:6px;font-size:13px">यह User Master के सीधे ग्रुप में है।</div>';
+    grpHtml += '</div><hr style="margin:12px 0">';
     var o = overlayBox('ccRoleBox').o;
     o.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(10,20,40,.65);display:flex;align-items:center;justify-content:center;padding:16px';
     var btn = 'width:100%;border:0;border-radius:11px;padding:13px;margin-top:10px;font:800 15px system-ui;';
     o.innerHTML = '<div style="background:#fff;color:#0f2a4a;border-radius:16px;padding:18px;width:100%;max-width:400px;max-height:90vh;overflow:auto;font-family:system-ui"><b style="font-size:17px">🔁 Change Role</b><div style="margin:6px 0">' + esc(a.name || a.email) + ' — अभी: <b>' + (a.role === 'admin' ? 'Admin' : 'User') + '</b></div>'
+      + grpHtml
       + (a.role === 'user' ? '<label style="display:block;margin-top:8px">Admin बनने पर कितने User बना सके<input id="rbMax" type="number" min="0" value="5" style="width:100%;box-sizing:border-box;padding:10px;margin-top:4px"></label><button type="button" id="rbAdm" style="' + btn + 'background:#7c3aed;color:#fff">⬆ इसे Admin बनाएँ</button><hr style="margin:14px 0">' : '')
       + (kids.length ? '<div style="background:#fef3c7;border-radius:8px;padding:8px;margin-top:8px">इस Admin के ' + kids.length + ' User भी नीचे चुने ग्रुप में चले जाएँगे।</div>' : '')
       + '<label style="display:block;margin-top:8px">किसके ग्रुप में User रहे<select id="rbTo" style="width:100%;padding:10px;margin-top:4px">' + opts + '</select></label>'
       + '<button type="button" id="rbUsr" style="' + btn + 'background:#137547;color:#fff">' + (a.role === 'admin' ? '⬇ इसे User बनाएँ' : '↔ इस ग्रुप में भेजें') + '</button><button type="button" id="rbX" style="' + btn + 'background:#e2e8f0;color:#0f2a4a">✕ बंद</button></div>';
     o.querySelector('#rbX').onclick = function () { o.remove(); };
+    [['rbCoOn', 'setCo', true], ['rbCoOff', 'setCo', false], ['rbAuOn', 'setAsUser', true], ['rbAuOff', 'setAsUser', false]].forEach(function (x) { var bt = o.querySelector('#' + x[0]); if (bt) bt.onclick = function () { o.remove(); window.advCloud[x[1]](a.id, x[2]); }; });
     function run(btnEl, job) { btnEl.disabled = true; job().then(function (done) { if (done) o.remove(); else btnEl.disabled = false; }).catch(function (e) { btnEl.disabled = false; toast(errText(e)); alert(errText(e)); }); }
     var ab = o.querySelector('#rbAdm'); if (ab) ab.onclick = function () { run(ab, function () { return roleToAdmin(a, parseInt(o.querySelector('#rbMax').value, 10) || 0); }); };
     var ub = o.querySelector('#rbUsr'); ub.onclick = function () { var to = o.querySelector('#rbTo').value; if (!to) return alert('पहले ग्रुप चुनें'); run(ub, function () { return roleToUser(a, to, kids); }); };
@@ -16553,8 +16614,8 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
   async function roleToAdmin(a, max) {
     if (!confirm('"' + (a.name || a.email) + '" को Admin बनाएँ?')) return false;
     var F = S.fb, b = F.writeBatch(S.db), ts = F.serverTimestamp(), old = acctById(a.parentId);
-    b.update(ref('users/' + a.id), { role: 'admin', parentId: S.prof.id, gid: a.id, coAdmin: false, maxUsers: max, userCount: 0, canCreateUsers: true, requestStatus: 'approved', trial: false, updatedAt: ts });
-    if (old && old.role === 'admin') { var u = { userCount: F.increment(-1), updatedAt: ts }; if (old.coUid === a.id) u.coUid = F.deleteField(); b.update(ref('users/' + old.id), u); }
+    b.update(ref('users/' + a.id), Object.assign({ role: 'admin', asUser: false, parentId: S.prof.id, gid: a.id, coAdmin: false, maxUsers: max, userCount: 0, canCreateUsers: true, requestStatus: 'approved', trial: false, updatedAt: ts }, segPush(a, 'admin')));
+    if (old && old.role === 'admin') { var u = { userCount: F.increment(-1), updatedAt: ts }; if (old.coUid === a.id) u.coUid = F.deleteField(); if (old.headUid === a.id) u.headUid = F.deleteField(); b.update(ref('users/' + old.id), u); }
     await b.commit(); await roleDone('✅ अब Admin है'); return true;
   }
   async function roleToUser(a, to, kids) {
@@ -16565,11 +16626,11 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     var base = { role: 'user', parentId: to, gid: to, coAdmin: false, shareOn: true, updatedAt: ts };
     if (isAdm && t.expiresAt) base.expiresAt = t.expiresAt;
     var me = Object.assign({ maxUsers: 0, requestStatus: 'approved', trial: false, perms: a.perms || { create: true, date: true, edit: true, del: false } }, base);
-    if (a.role === 'admin') { me.groupCode = F.deleteField(); me.coUid = F.deleteField(); me.userCount = 0; }
-    b.update(ref('users/' + a.id), me);
+    if (a.role === 'admin') { me.groupCode = F.deleteField(); me.coUid = F.deleteField(); me.headUid = F.deleteField(); me.userCount = 0; }
+    b.update(ref('users/' + a.id), Object.assign(me, segPush(a, 'user'), { asUser: F.deleteField() }));
     kids.forEach(function (k) { b.update(ref('users/' + k.id), base); });
     if (isAdm) b.update(ref('users/' + to), { userCount: F.increment(1 + kids.length), updatedAt: ts });
-    if (old && old.role === 'admin') { var u = { userCount: F.increment(-1), updatedAt: ts }; if (old.coUid === a.id) u.coUid = F.deleteField(); b.update(ref('users/' + old.id), u); }
+    if (old && old.role === 'admin') { var u = { userCount: F.increment(-1), updatedAt: ts }; if (old.coUid === a.id) u.coUid = F.deleteField(); if (old.headUid === a.id) u.headUid = F.deleteField(); b.update(ref('users/' + old.id), u); }
     await b.commit(); await roleDone('✅ Role / ग्रुप बदल दिया'); return true;
   }
 
@@ -16634,9 +16695,9 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
         + g.mem.map(function (a, ri) {
           var n = gNum(a), fl = a.firstLogin || a.createdAt, self = a === S.prof;
           return '<tr><td>' + (ri + 1) + '</td>'
-            + '<td>' + esc(a.name || '—') + '<br>' + esc(self ? 'Master' : a.role === 'admin' ? 'Admin' : 'User') + '<br>ID: ' + esc(a.userId || (self ? 'AD000' : '—')) + '</td>'
+            + '<td>' + esc(a.name || '—') + '<br>' + esc(self ? 'Master' : effLabel(a) === 'admin' ? 'Admin' : 'User') + '<br>ID: ' + esc(a.userId || (self ? 'AD000' : '—')) + '</td>'
             + '<td>' + esc(maskEm(a.email || '', MK.em)) + (a.mobile ? '<br>📱 ' + esc(maskMob(a.mobile, MK.mob)) : '') + '</td>'
-            + '<td>First: ' + fmtT(fl) + '<br>Last: ' + fmtT(a.lastLogin) + '<br>Experience: ' + esc(expTxt(fl)) + (a.expiresAt && !self ? '<br>Validity: ' + fmt(a.expiresAt) : '') + '</td>'
+            + '<td>' + (roleSegs(a).length ? segCell(a, fl) : 'First: ' + fmtT(fl) + '<br>Last: ' + fmtT(a.lastLogin) + '<br>Experience: ' + esc(expTxt(fl))) + (a.expiresAt && !self ? '<br>Validity: ' + fmt(a.expiresAt) : '') + '</td>'
             + (G.show !== 'nums' ? '<td>' + (n == null ? '—' : n) + '</td>' : '')
             + (G.show !== 'count' ? '<td>' + (n == null ? 'सिंक नहीं' : esc(gNos(a).join(', '))) + '</td>' : '') + '</tr>';
         }).join('') + '</tbody></table></section>';
@@ -16817,19 +16878,40 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
       try {
         var a = acctById(id), par = a && acctById(a.parentId);
         if (role() !== 'master' || !a || a.role !== 'user' || !par || par.role !== 'admin') return toast('Co-Admin सिर्फ़ किसी Admin के ग्रुप के User को बनाया जा सकता है');
-        var F = S.fb, b = F.writeBatch(S.db), ts = F.serverTimestamp();
+        var F = S.fb, b = F.writeBatch(S.db), ts = F.serverTimestamp(), pu = { updatedAt: ts }, nm = a.name || a.email;
         if (on) {
-          if (par.coUid && par.coUid !== id && !confirm('इस ग्रुप में पहले से एक Co-Admin है। उसे हटाकर इसे Co-Admin बनाएँ?')) return;
-          if (!confirm('"' + (a.name || a.email) + '" को Co-Admin बनाएँ?\nवैलिडिटी Admin के बराबर हो जाएगी: ' + fmt(par.expiresAt))) return;
-          if (par.coUid && par.coUid !== id) b.update(ref('users/' + par.coUid), { coAdmin: false, updatedAt: ts });
-          b.update(ref('users/' + id), { coAdmin: true, expiresAt: par.expiresAt, perms: { create: true, date: true, edit: true, del: true }, updatedAt: ts });
-          b.update(ref('users/' + par.id), { coUid: id, updatedAt: ts });
+          var already = a.coAdmin === true && par.coUid === id;
+          if (!already) {
+            if (par.coUid && par.coUid !== id && !confirm('इस ग्रुप में पहले से एक Co-Admin है। उसे हटाकर इसे बनाएँ?')) return;
+            if (!confirm('"' + nm + '" को इसी ग्रुप का Co-Admin बनाएँ?\nग्रुप नहीं बदलेगा। वैलिडिटी Admin के बराबर: ' + fmt(par.expiresAt))) return;
+          }
+          var head = confirm('"' + nm + '" को अभी से ग्रुप का Admin (मुखिया) बना दें?\n\nOK = हाँ, अभी से Admin; पुराना Admin "' + (par.name || par.email) + '" User की तरह चलेगा\nCancel = नहीं, वह तभी संभालेगा जब Admin बंद/एक्सपायर हो');
+          if (!already && par.coUid && par.coUid !== id) { var oc = acctById(par.coUid); b.update(ref('users/' + par.coUid), Object.assign({ coAdmin: false, updatedAt: ts }, oc ? segPush(oc, 'user') : {})); }
+          var ua = { coAdmin: true, perms: { create: true, date: true, edit: true, del: true }, updatedAt: ts };
+          if (!already) ua.expiresAt = par.expiresAt;
+          if (head) Object.assign(ua, segPush(a, 'admin'));
+          b.update(ref('users/' + id), ua);
+          pu.coUid = id;
+          if (head) { pu.headUid = id; if (par.headUid !== id) Object.assign(pu, segPush(par, 'user')); }
         } else {
-          if (!confirm('"' + (a.name || a.email) + '" को वापस साधारण User बनाएँ?')) return;
-          b.update(ref('users/' + id), { coAdmin: false, updatedAt: ts });
-          if (par.coUid === id) b.update(ref('users/' + par.id), { coUid: F.deleteField(), updatedAt: ts });
+          if (!confirm('"' + nm + '" को वापस साधारण User बनाएँ?')) return;
+          b.update(ref('users/' + id), Object.assign({ coAdmin: false, updatedAt: ts }, segPush(a, 'user')));
+          if (par.coUid === id) pu.coUid = F.deleteField();
+          if (par.headUid === id) { pu.headUid = F.deleteField(); Object.assign(pu, segPush(Object.assign({}, par, { headUid: id }), 'admin')); }
         }
-        await b.commit(); toast(on ? '🤝 Co-Admin बना दिया' : 'अब साधारण User है'); fetchList().catch(function () { });
+        b.update(ref('users/' + par.id), pu);
+        await b.commit(); toast(on ? '🤝 Co-Admin तय हो गया' : 'अब साधारण User है'); await fetchList().catch(function () { }); draw();
+      } catch (e) { toast(errText(e)); }
+    },
+    setAsUser: async function (id, on) {
+      try {
+        var a = acctById(id); if (role() !== 'master' || !a || a.role !== 'admin') return;
+        var co = a.coUid ? acctById(a.coUid) : null, F = S.fb, b = F.writeBatch(S.db), ts = F.serverTimestamp();
+        if (on && !co) return toast('पहले ग्रुप के किसी User को Co-Admin बनाइए, फिर इस Admin को User बना सकेंगे');
+        if (!confirm(on ? '"' + (a.name || a.email) + '" अब इसी ग्रुप में User की तरह काम करेगा और "' + (co.name || co.email) + '" ग्रुप का Admin होगा। ठीक है?' : '"' + (a.name || a.email) + '" को फिर से Admin की तरह चलाएँ?')) return;
+        if (on) { b.update(ref('users/' + id), Object.assign({ headUid: co.id, updatedAt: ts }, segPush(a, 'user'))); b.update(ref('users/' + co.id), Object.assign({ updatedAt: ts }, segPush(Object.assign({}, co), 'admin'))); }
+        else { var wasCo = co && acctById(a.headUid); b.update(ref('users/' + id), Object.assign({ headUid: F.deleteField(), updatedAt: ts }, segPush(Object.assign({}, a, { headUid: a.headUid }), 'admin'))); if (wasCo && wasCo.role === 'user') b.update(ref('users/' + wasCo.id), Object.assign({ updatedAt: ts }, segPush(Object.assign({}, wasCo), 'user'))); }
+        await b.commit(); toast(on ? '👤 अब User की तरह चलेगा' : '↩ फिर Admin की तरह'); await fetchList().catch(function () { }); draw();
       } catch (e) { toast(errText(e)); }
     },
     teamExport: function (id, team, mode) { teamExport(id, !!team, mode); },
@@ -17234,7 +17316,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
       var p = pop('<b style="font-size:15px">✏ अपडेट का पूरा विवरण</b>' + (d.c ? '<div style="margin:6px 0;font-size:13px">केस बनाने वाला: <b>' + esc(d.c) + '</b></div>' : '')); p.b.appendChild(mk('✕ बंद करें', '#e2e8f0', function () { p.o.remove(); }));
       (d.h || []).slice().reverse().forEach(function (x) {
         var r = document.createElement('div'); r.style.cssText = 'border-top:1px solid #e2e8f0;padding:8px 0;font-size:13px';
-        r.innerHTML = '<div><b>' + esc(x.by || '—') + '</b> <span style="color:#64748b">(' + esc(x.byRole || x.r || '') + ')</span></div>' + (x.byEmail ? '<div>📧 ' + esc(x.byEmail) + '</div>' : '') + (x.byUid ? '<div style="color:#64748b">🆔 ' + esc(x.byUid) + '</div>' : '') + '<div>🕒 ' + (x.at ? esc(new Date(x.at).toLocaleString()) : '—') + '</div><div>' + esc(LABF[x.f] || x.f || '') + ': <span style="color:#64748b;text-decoration:line-through;text-decoration-color:#64748b;text-decoration-thickness:1px">' + esc(x.o || '—') + '</span> → <span style="color:#15803d;font-weight:800">' + esc(x.n || '—') + '</span></div>';
+        r.innerHTML = '<div><b>' + esc(x.by || '—') + '</b> <span style="color:#64748b">(' + esc(rlab(x.byRole || x.r || '')) + ')</span></div>' + actLine(x) + (x.byEmail ? '<div>📧 ' + esc(x.byEmail) + '</div>' : '') + '<div>🕒 ' + (x.at ? esc(new Date(x.at).toLocaleString()) : '—') + '</div><div>' + esc(LABF[x.f] || x.f || '') + ': <span style="color:#64748b;text-decoration:line-through;text-decoration-color:#64748b;text-decoration-thickness:1px">' + esc(x.o || '—') + '</span> → <span style="color:#15803d;font-weight:800">' + esc(x.n || '—') + '</span></div>';
         p.b.insertBefore(r, p.b.lastChild);
       });
     }, true);
