@@ -13048,6 +13048,19 @@ function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)
   function fmt(t) { var m = ms(t); if (!m) return '-'; var d = new Date(m); var M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']; return String(d.getDate()).padStart(2, '0') + '-' + M[d.getMonth()] + '-' + d.getFullYear() + ' (' + window.advWdHi(d) + ')'; }
   function fmtT(t) { var m = ms(t); if (!m) return '-'; var d = new Date(m); return fmt(m) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function ymd(d) { var p = function (n) { return String(n).padStart(2, '0'); }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function mobD(v) { var d = String(v || '').replace(/\D/g, ''); return d.length > 10 ? d.slice(-10) : d; }
+  function badId(x) { return !!x.userId && !/^ad\d+$/i.test(String(x.userId)); }
+  function expStr(a, b) {
+    var s = ms(a), e = ms(b); if (!s || !e || e < s) return '0 days';
+    var d1 = new Date(s), d2 = new Date(e), tm = (d2.getFullYear() - d1.getFullYear()) * 12 + (d2.getMonth() - d1.getMonth());
+    function add(n) { var x = new Date(d1.getFullYear(), d1.getMonth() + n, 1, d1.getHours(), d1.getMinutes(), d1.getSeconds()); x.setDate(Math.min(d1.getDate(), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return x; }
+    if (add(tm) > d2) tm--; if (tm < 0) tm = 0;
+    var d = Math.max(0, Math.floor((d2 - add(tm)) / 86400000)), y = Math.floor(tm / 12), m = tm % 12, o = [];
+    if (y) o.push(y + (y === 1 ? ' year' : ' years')); if (m) o.push(m + (m === 1 ? ' month' : ' months')); if (d || !o.length) o.push(d + (d === 1 ? ' day' : ' days'));
+    return o.join(' ');
+  }
+  async function mobCheck(m, uid) { if (!m) return; var d = await S.fb.getDoc(ref('ids/m' + m)); if (d.exists() && d.data().uid !== uid) throw new Error('यह मोबाइल नंबर किसी दूसरे खाते में पहले से है'); }
+  async function mobMap(a) { try { var m = mobD(a.mobile); if (m.length !== 10) return; var d = await S.fb.getDoc(ref('ids/m' + m)); if (d.exists() && d.data().uid !== a.id) return; await S.fb.setDoc(ref('ids/m' + m), { email: String(a.email || '').toLowerCase(), uid: a.id }); if (a.mobKey !== m) await S.fb.updateDoc(ref('users/' + a.id), { mobKey: m }); a.mobKey = m; } catch (e) { } }
   function daysLeft(t) { return Math.ceil((ms(t) - Date.now()) / 86400000); }
   function stateOf(p) { if (!p) return 'none'; if (p.status !== 'active') return 'blocked'; if (ms(p.expiresAt) < Date.now()) return 'expired'; return 'ok'; }
   function toast(m) { var t = document.createElement('div'); t.className = 'cc-toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4200); }
@@ -13161,6 +13174,8 @@ async function initFb() {
         try { localStorage.setItem('advPrevLogin:' + S.prof.id, S.prevLogin); localStorage.setItem('advLastLoginLocal', JSON.stringify({ e: (S.prof.email || S.em || ''), t: fmt(new Date()), d: devLabel() })); } catch (e) { }
         if (S.prevLogin) toast('Last login: ' + S.prevLogin);
         S.fb.updateDoc(ref('users/' + S.prof.id), { lastLogin: S.fb.serverTimestamp() }).catch(function () { });
+        if (!S.prof.firstLogin) S.fb.updateDoc(ref('users/' + S.prof.id), { firstLogin: (prevT && S.prof.createdAt) ? S.prof.createdAt : S.fb.serverTimestamp() }).catch(function () { });
+        if (mobD(S.prof.mobile).length === 10 && S.prof.mobKey !== mobD(S.prof.mobile)) mobMap(S.prof);
       } else { try { S.prevLogin = localStorage.getItem('advPrevLogin:' + S.prof.id) || ''; } catch (e) { S.prevLogin = ''; } }
       S.panelOpen = false;   // gate passed -> show the diary
       draw();
@@ -13260,7 +13275,7 @@ async function initFb() {
   function loginIds() { try { return JSON.parse(localStorage.getItem('advLoginIds') || '[]'); } catch (e) { return []; } }
   function rememberId(v) { v = String(v || '').trim(); if (!v) return; try { var L = loginIds().filter(function (x) { return x.toLowerCase() !== v.toLowerCase(); }); L.unshift(v); localStorage.setItem('advLoginIds', JSON.stringify(L.slice(0, 80))); } catch (e) { } }
   function idList() { return '<datalist id="ccIds">' + loginIds().map(function (i) { return '<option value="' + esc(i) + '">'; }).join('') + '</datalist>'; }
-  async function resolveId(e) { if (e.indexOf('@') > -1) return e; var d = await S.fb.getDoc(ref('ids/' + e.toLowerCase())); if (!d.exists()) throw new Error('User ID not found'); return d.data().email; }
+  async function resolveId(e) { if (e.indexOf('@') > -1) return e; var md = e.replace(/[\s+-]/g, ''); if (/^\d{10,13}$/.test(md)) { var dm = await S.fb.getDoc(ref('ids/m' + mobD(md))); if (!dm.exists()) throw new Error('यह मोबाइल नंबर किसी खाते में नहीं मिला'); return dm.data().email; } var d = await S.fb.getDoc(ref('ids/' + e.toLowerCase())); if (!d.exists()) throw new Error('User ID not found'); return d.data().email; }
   async function doLogin() {
     var e = $('cc-em').value.trim(), p = $('cc-pw').value;
     if (!e || !p) { S.msg = 'Enter email and password'; return draw(); }
@@ -13366,7 +13381,7 @@ async function initFb() {
     if (L.some(function (a) { return a.role === 'admin' && okA(a) && (!a.groupCode || gnorm(a.groupCode) !== a.groupCode); })) return true;
     if (Date.now() - (S.idAt || 0) < 60000) return false;
     if (role() === 'master' && S.prof && (String(S.prof.userId || '').toLowerCase() !== 'ad000' || !S.mIdOk)) return true;
-    return L.some(function (x) { return (x.role === 'admin' || x.role === 'user') && okA(x) && !x.userId; });
+    return L.some(function (x) { return (x.role === 'admin' || x.role === 'user') && okA(x) && (!x.userId || badId(x) || (mobD(x.mobile).length === 10 && x.mobKey !== mobD(x.mobile) && !(S.mobBad && S.mobBad[x.id]))); });
   }
   async function autoIds() {
     if (role() !== 'master' || !S.fb) return; var F = S.fb, L = S.list || [], have = {}, ops = [];
@@ -13375,17 +13390,20 @@ async function initFb() {
     /* Master की अपनी User ID = AD000 */
     if (S.prof && (String(S.prof.userId || '').toLowerCase() !== 'ad000' || !S.mIdOk)) { var mb = F.writeBatch(S.db); mb.update(ref('users/' + S.prof.id), { userId: 'AD000' }); mb.set(ref('ids/ad000'), { email: String(S.prof.email || '').toLowerCase(), uid: S.prof.id }); try { (await F.getDocs(col('ids'))).docs.forEach(function (d) { var x = d.data(); if (x && x.uid === S.prof.id && d.id !== 'ad000') mb.delete(d.ref); }); } catch (e) { } await mb.commit(); S.prof.userId = 'AD000'; S.mIdOk = 1; }
     have.ad000 = 1;
-    L.filter(function (a) { return a.role === 'admin' && okA(a) && a.groupCode && !a.userId; }).forEach(function (a) { var id = (a.groupCode + '00').toLowerCase(); if (!have[id]) { have[id] = 1; ops.push([a, id]); } });
-    L.filter(function (u) { return u.role === 'user' && okA(u) && !u.userId; }).forEach(function (u) {
+    L.filter(function (a) { return a.role === 'admin' && okA(a) && a.groupCode && (!a.userId || badId(a)); }).forEach(function (a) { var id = (a.groupCode + '00').toLowerCase(); if (!have[id]) { have[id] = 1; ops.push([a, id, badId(a) ? a.userId : '']); } });
+    L.filter(function (u) { return u.role === 'user' && okA(u) && (!u.userId || badId(u)); }).forEach(function (u) {
       var p = u.parentId === S.prof.id ? S.prof : L.filter(function (x) { return x.id === u.parentId; })[0], code = !p ? '' : (p.role === 'master' ? 'AD000' : (p.role === 'admin' ? p.groupCode : '')); if (!code) return;
-      for (var n = 1; n < 100; n++) { var id = (code + pad2(n)).toLowerCase(); if (!have[id]) { have[id] = 1; ops.push([u, id]); return; } }
+      for (var n = 1; n < 100; n++) { var id = (code + pad2(n)).toLowerCase(); if (!have[id]) { have[id] = 1; ops.push([u, id, badId(u) ? u.userId : '']); return; } }
     });
     for (var i = 0; i < ops.length; i += 150) {
       var part = ops.slice(i, i + 150), b = F.writeBatch(S.db);
-      part.forEach(function (o) { b.update(ref('users/' + o[0].id), { userId: o[1].toUpperCase() }); b.set(ref('ids/' + o[1]), { email: String(o[0].email || '').toLowerCase(), uid: o[0].id }); });
+      part.forEach(function (o) { if (o[2]) b.delete(ref('ids/' + String(o[2]).toLowerCase())); b.update(ref('users/' + o[0].id), { userId: o[1].toUpperCase() }); b.set(ref('ids/' + o[1]), { email: String(o[0].email || '').toLowerCase(), uid: o[0].id }); });
       await b.commit(); part.forEach(function (o) { o[0].userId = o[1].toUpperCase(); });
     }
     if (ops.length) toast('🆔 ' + ops.length + ' खातों को User ID मिल गई');
+    S.mobBad = S.mobBad || {}; var mq = L.filter(function (x) { return (x.role === 'admin' || x.role === 'user') && okA(x) && mobD(x.mobile).length === 10 && x.mobKey !== mobD(x.mobile) && !S.mobBad[x.id]; }), mn = 0;
+    for (var j = 0; j < mq.length; j++) { var xx = mq[j], mm = mobD(xx.mobile); try { var dd = await F.getDoc(ref('ids/m' + mm)); if (dd.exists() && dd.data().uid !== xx.id) { S.mobBad[xx.id] = 1; continue; } var bb = F.writeBatch(S.db); bb.set(ref('ids/m' + mm), { email: String(xx.email || '').toLowerCase(), uid: xx.id }); bb.update(ref('users/' + xx.id), { mobKey: mm }); await bb.commit(); xx.mobKey = mm; mn++; } catch (e) { S.mobBad[xx.id] = 1; } }
+    if (mn) toast('📱 ' + mn + ' खातों का मोबाइल login चालू हुआ');
   }
   async function autoId(r, p) {
     if (r !== 'user' || !p) return ''; var code = p.role === 'master' ? 'AD000' : (p.role === 'admin' ? (p.groupCode || '') : ''); if (!code) return '';
@@ -13535,8 +13553,11 @@ async function initFb() {
   async function doSignup() {
     var g = function (i) { return ($(i) && $(i).value || '').trim(); }, F = S.fb;
     var name = g('cc-sn'), mob = g('cc-sm').replace(/\D/g, ''), em = g('cc-em'), as = g('cc-sas') || 'admin', adm = g('cc-sadm'), pw = ($('cc-spw') && $('cc-spw').value) || '', pw2 = ($('cc-spw2') && $('cc-spw2').value) || '';
-    S.em = em; S.sn = name; S.sm = mob; S.sas = as; S.sadm = adm;
+    mob = mobD(mob); S.em = em; S.sn = name; S.sm = mob; S.sas = as; S.sadm = adm;
     if (!name || mob.length < 10 || !em) { S.msg = 'Full name, a 10-digit mobile number and email are required.'; return draw(); }
+    if (mob.length !== 10) { S.msg = 'मोबाइल नंबर 10 अंक का होना चाहिए।'; return draw(); }
+    if (mob !== mobD(g('cc-sm2'))) { S.msg = 'दोनों मोबाइल नंबर एक जैसे नहीं हैं।'; return draw(); }
+    try { if ((await F.getDoc(ref('ids/m' + mob))).exists()) { S.msg = 'यह मोबाइल नंबर पहले से रजिस्टर्ड है। उसी नंबर से Sign in करें, या "Forgot password?" से पासवर्ड बदलें।'; return draw(); } } catch (e) { }
     if (em.toLowerCase() !== g('cc-em2').toLowerCase()) { S.msg = 'The two email addresses do not match.'; return draw(); }
     var grp = as === 'user' ? (S.sgrp || '') : '', gU = grp && S.pub && S.pub.groups && S.pub.groups[grp] ? S.pub.groups[grp].uid : '';
     if (as === 'user' && (!grp || !gU)) { S.msg = 'पहले ग्रुप चुनें।'; S.sgrp = ''; return draw(); }
@@ -13551,14 +13572,14 @@ async function initFb() {
     S.signingUp = true; var u = null, docOk = false;
     try {
       try { u = (await F.createUserWithEmailAndPassword(S.auth, em, pw)).user; }
-      catch (e) { if (e && e.code === 'auth/email-already-in-use') u = (await F.signInWithEmailAndPassword(S.auth, em, pw)).user; else throw e; }
+      catch (e) { if (e && e.code === 'auth/email-already-in-use') { try { u = (await F.signInWithEmailAndPassword(S.auth, em, pw)).user; } catch (e2) { throw { code: 'adv/email-exists' }; } } else throw e; }
       try { await F.sendEmailVerification(u); } catch (e) { }
-      try { var ex = await F.getDoc(ref('users/' + u.uid)); if (!ex.exists()) await F.setDoc(ref('users/' + u.uid), regData(u, r)); await regExtra(u, r); docOk = true; } catch (e) { docOk = false; }
+      try { var ex = await F.getDoc(ref('users/' + u.uid)); if (!ex.exists()) await F.setDoc(ref('users/' + u.uid), regData(u, r)); await regExtra(u, r); docOk = true; try { await F.setDoc(ref('ids/m' + mob), { email: String(u.email || em).toLowerCase(), uid: u.uid }); } catch (e) { } } catch (e) { docOk = false; }
       if (docOk) { try { localStorage.removeItem('advRegPending'); } catch (e) { } }
       try { await F.signOut(S.auth); } catch (e) { }
       S.screen = 'login'; S.needVerify = 1;
       S.msg = '✅ Request sent (' + (as === 'user' ? 'ग्रुप ' + grp + ' में User के रूप में — ग्रुप के Admin और Master दोनों के पास गई' : 'Admin के रूप में') + '). Verification link ' + em + ' पर भेजा गया — ईमेल verify करें (Spam भी देखें), फिर इसी ईमेल और पासवर्ड से Sign in करें।';
-    } catch (e) { S.msg = errText(e); try { if (u) await F.signOut(S.auth); } catch (x) { } }
+    } catch (e) { S.msg = (e && e.code === 'adv/email-exists') ? 'यह ईमेल पहले से रजिस्टर्ड है और पासवर्ड मेल नहीं खा रहा। Sign in करें, या "Forgot password?" से पासवर्ड बदलें।' : (e && (e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password') ? 'ईमेल या पासवर्ड गलत है।' : errText(e)); try { if (u) await F.signOut(S.auth); } catch (x) { } }
     S.signingUp = false; draw();
   }
   async function completeLink() {
@@ -13598,11 +13619,11 @@ async function initFb() {
       var ad = a.applyAdminUid === S.prof.id ? S.prof : (S.list || []).filter(function (x) { return x.role === 'admin' && x.id !== a.id && (a.applyAdminUid ? x.id === a.applyAdminUid : (String(gnorm(x.groupCode) || '').toLowerCase() === String(gnorm(key)).toLowerCase() || String(x.email || '').toLowerCase() === key || String(x.userId || '').toLowerCase() === key || String(x.name || '').trim().toLowerCase() === key)); })[0];
       if (!ad) throw new Error('ग्रुप ' + (a.applyGroup || a.applyAdmin || '') + ' का Admin नहीं मिला (शायद हटा दिया गया) — टिक हटाकर Admin के रूप में Accept करें, या Reject करें');
       var nid = a.userId ? '' : await autoId('user', ad); var bt = F.writeBatch(S.db); if (nid) bt.set(ref('ids/' + nid), { email: String(a.email || '').toLowerCase(), uid: a.id }); bt.update(ref('users/' + a.id), { role: 'user', parentId: ad.id, gid: ad.id, userId: nid ? nid.toUpperCase() : (a.userId || ''), shareOn: true, requestStatus: 'approved', trial: false, status: 'active', expiresAt: F.Timestamp.fromDate(new Date(v.exp + 'T23:59:59')), maxUsers: 0, perms: { create: true, date: true, edit: true, del: false }, masterCanView: !!v.mview, updatedAt: F.serverTimestamp() }); if (ad.role === 'admin') bt.update(ref('users/' + ad.id), { userCount: F.increment(1) }); await bt.commit();
-      toast('Approved as User under ' + (ad.name || ad.email) + ': ' + (a.name || a.email)); return;
+      await mobMap(a); toast('Approved as User under ' + (ad.name || ad.email) + ': ' + (a.name || a.email)); return;
     }
     try { setTimeout(function () { syncGroups().catch(function () { }); }, 1500); } catch (e) { }
     await F.updateDoc(ref('users/' + a.id), { requestStatus: 'approved', trial: false, status: 'active', expiresAt: F.Timestamp.fromDate(new Date(v.exp + 'T23:59:59')), maxUsers: parseInt(v.max, 10) || 0, masterCanView: !!v.mview, canViewMaster: true, updatedAt: F.serverTimestamp() });
-    toast('Approved: ' + (a.name || a.email));
+    await mobMap(a); toast('Approved: ' + (a.name || a.email));
   }
   async function reject(a) {
     var why = prompt('Reason for rejection (optional):', ''); if (why === null) return;
@@ -13638,6 +13659,7 @@ async function initFb() {
   async function createAccount(r, v) {
     var F = S.fb, me = S.prof, isM = me.role === 'master';
     if (!v.email || !v.name) throw new Error('Name and email are required');
+    var mob = mobD(v.mobile); if (mob.length !== 10) throw new Error('मोबाइल नंबर 10 अंक का होना चाहिए'); if (mob !== mobD(v.mobile2)) throw new Error('दोनों मोबाइल नंबर एक जैसे नहीं हैं'); await mobCheck(mob, '');
     if ((v.pass || '').length < 6) throw new Error('Password must be at least 6 characters');
     if (!v.exp) throw new Error('Select an expiry date');
     var exp = new Date(v.exp + 'T23:59:59');
@@ -13651,11 +13673,11 @@ async function initFb() {
     var lidAuto = false; if (!lid) { lid = await autoId(r, me); lidAuto = !!lid; }
     var uid = await authCreate(v.email.trim(), v.pass);
     var data = {
-      email: v.email.trim().toLowerCase(), name: v.name.trim(), mobile: (v.mobile || '').trim(), role: r, parentId: me.id, gid: (r === 'admin' ? uid : me.id), shareOn: true, status: 'active',
+      email: v.email.trim().toLowerCase(), name: v.name.trim(), mobile: mob, mobKey: mob, role: r, parentId: me.id, gid: (r === 'admin' ? uid : me.id), shareOn: true, status: 'active',
       expiresAt: F.Timestamp.fromDate(exp), masterCanView: isM ? !!v.mview : false, adminCanView: !!v.aview, perms: { create: true, date: true, edit: true, del: false }, createdAt: F.serverTimestamp(), createdBy: me.id, notes: v.notes || '', offlineDays: og, userId: lidAuto ? lid.toUpperCase() : lid
     };
     if (r === 'admin') { data.maxUsers = v.unl ? -1 : (parseInt(v.max, 10) || 0); data.userCount = 0; data.canCreateUsers = v.cu !== false; data.peerView = !!v.pv; }
-    var b = F.writeBatch(S.db); b.set(ref('users/' + uid), data); if (lid) b.set(ref('ids/' + lid), { email: data.email, uid: uid });
+    var b = F.writeBatch(S.db); b.set(ref('users/' + uid), data); if (lid) b.set(ref('ids/' + lid), { email: data.email, uid: uid }); b.set(ref('ids/m' + mob), { email: data.email, uid: uid });
     if (r === 'user') await setPeer(v);
     if (me.role === 'admin') b.update(ref('users/' + me.id), { userCount: F.increment(1) });
     await b.commit();
@@ -13665,7 +13687,7 @@ async function initFb() {
   }
   async function editAccount(a, v) {
     var F = S.fb, isM = role() === 'master', ch = { updatedAt: F.serverTimestamp() };
-    if (v.name != null) ch.name = v.name.trim(); if (v.mobile != null) ch.mobile = v.mobile.trim(); if (v.notes != null) ch.notes = v.notes;
+    if (v.name != null) ch.name = v.name.trim(); if (v.mobile != null) { var nm = mobD(v.mobile), om = mobD(a.mobile); if (nm && nm.length !== 10) throw new Error('मोबाइल नंबर 10 अंक का होना चाहिए'); if (nm !== om || a.mobKey !== nm) { await mobCheck(nm, a.id); var mb2 = F.writeBatch(S.db); if (om && om !== nm) { try { var od = await F.getDoc(ref('ids/m' + om)); if (od.exists() && od.data().uid === a.id) mb2.delete(ref('ids/m' + om)); } catch (e) { } } if (nm) mb2.set(ref('ids/m' + nm), { email: String(a.email || '').toLowerCase(), uid: a.id }); await mb2.commit(); } ch.mobile = nm; ch.mobKey = nm; } if (v.notes != null) ch.notes = v.notes;
     if (v.exp) { var e = new Date(v.exp + 'T23:59:59'); if (!isM && +e > ms(S.prof.expiresAt)) throw new Error('Validity cannot exceed your validity (' + fmt(S.prof.expiresAt) + ')'); ch.expiresAt = F.Timestamp.fromDate(e); }
     if (v.aview != null) ch.adminCanView = !!v.aview;
     if (v.og != null && v.og !== '') { var og2 = parseInt(v.og, 10) || 3; if (!isM && og2 > (S.prof.offlineDays || 3)) throw new Error('Offline days आपकी सीमा से अधिक नहीं हो सकते'); ch.offlineDays = og2; }
@@ -15552,7 +15574,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     var css = '<style>.advl{min-height:100%;padding:26px 16px 30px;background:linear-gradient(180deg,' + TH[0] + ' 0,' + TH[1] + ' ' + GL + 'px,#eef2f8 ' + GL + 'px)}.advl .top{text-align:center;color:#fff}.advl .top svg{filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}.advl h1{margin:10px 0 2px;font-size:26px;letter-spacing:.3px}.advl .wel{font-size:14px;opacity:.92}.advl .tag{font-size:12px;opacity:.75;margin-top:2px}.advl .card{max-width:420px;margin:26px auto 0;background:#fff;border-radius:18px;padding:20px 18px;box-shadow:0 10px 30px rgba(15,42,74,.18)}.advl .card h2{margin:0 0 12px;font-size:22px;color:#0f2a4a}.advl label{font-size:13px;font-weight:700;color:#334155}.advl .gold{width:100%;border:0;border-radius:10px;padding:13px;margin-top:4px;font:inherit;font-size:16px;font-weight:800;color:#1b1405;background:linear-gradient(180deg,#f9dc83,#e0a932);box-shadow:0 2px 0 #b98516;cursor:pointer}.advl .ghost{width:100%;border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:12px;margin-top:10px;font:inherit;font-size:15px;font-weight:700;color:#0f2a4a;cursor:pointer}.advl .or{display:flex;align-items:center;gap:10px;margin:14px 0 4px;color:#94a3b8;font-size:12px}.advl .or:before,.advl .or:after{content:"";flex:1;height:1px;background:#e2e8f0}.advl .ft{text-align:center;color:#64748b;font-size:12px;margin-top:18px}</style>';
     return css + '<div class="cc-main"><div class="advl" style="position:relative">' + (S.pub && S.pub.bg ? '<style>.advl .card{position:relative;z-index:1}</style><div style="position:absolute;left:0;right:0;top:0;height:' + GL + 'px;background:url(' + S.pub.bg + ') center/cover no-repeat;opacity:' + (Math.max(0, Math.min(100, Number(S.pub.bgPct) || 0)) / 100) + ';pointer-events:none"></div>' : '') + '<div class="top" style="position:relative">' + logo + '<h1>' + esc(BR.name || 'Advocate Diary') + '</h1><div class="wel">' + esc(BR.wel || 'Welcome to Advocate Diary') + '</div><div class="tag">' + esc(BR.tag || 'Your case diary — secure, simple, always with you') + '</div>' + brandLines(BR) + '</div>' +
       '<div class="card"><h2>' + T + '</h2>' +
-      '<label>User ID / Email</label><input id="cc-em" class="cc-in" type="text" name="username" list="ccIds" onfocus="if(!this.dataset.c){this.dataset.c=1;this.value=this.value.slice(0,0)}" autocomplete="username" autocapitalize="none" value="" placeholder="ईमेल या User ID (जैसे AD00101)">' + idList() +
+      '<label>User ID / Email / Mobile</label><input id="cc-em" class="cc-in" type="text" name="username" list="ccIds" onfocus="if(!this.dataset.c){this.dataset.c=1;this.value=this.value.slice(0,0)}" autocomplete="username" autocapitalize="none" value="" placeholder="ईमेल, User ID (जैसे AD00101) या मोबाइल नंबर">' + idList() +
       '<label>Password</label><input id="cc-pw" class="cc-in" type="password" autocomplete="current-password" placeholder="Password" onkeydown="if(event.key===\'Enter\')advCloud.login()">' +
       '<label style="display:flex;gap:8px;align-items:center;margin:10px 0 2px;font-weight:700;cursor:pointer"><input type="checkbox" id="cc-keep" ' + (localStorage.getItem('advKeep') !== '0' ? 'checked' : '') + ' style="width:20px;height:20px"> Keep me logged in <span style="color:#16a34a;font-size:19px">✔</span></label>' +
       (S.msg ? '<div class="' + (/\bsent\b/i.test(S.msg) ? 'cc-info' : 'cc-err') + '">' + esc(S.msg) + '</div>' : '') +
@@ -15572,7 +15594,8 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
         '<label>किस ग्रुप में जुड़ना है? कोड लिखें (जैसे AD001 या सिर्फ़ 1)</label><input id="cc-sgq" class="cc-in" autocapitalize="characters" autocomplete="off" placeholder="🔍 ग्रुप कोड खोजें" value="' + esc(S.sgq || '') + '" oninput="advCloud.grpFind(this.value)"><div id="cc-sgl" style="max-height:240px;overflow:auto;border:1.5px solid #cbd5e1;border-radius:12px;margin:6px 0 4px">' + grpListHtml(S.sgq || '') + '</div><div class="cc-muted">ग्रुप पर टैप करके चुनें — उसके बाद बाकी फ़ॉर्म खुलेगा। ग्रुप कोड अपने Admin से पूछें।</div>') : '') +
       (as === 'user' && !S.sgrp ? (S.msg ? '<div class="cc-err">' + esc(S.msg) + '</div>' : '') + '<button class="cc-b gray wide" style="margin-top:8px" onclick="advCloud.toLogin()">Back to sign in</button></div></div>' : '') +
       (as === 'user' && !S.sgrp ? '' : '<label>Full name</label><input id="cc-sn" class="cc-in" value="' + esc(S.sn || '') + '">' +
-      '<label>Mobile number</label><input id="cc-sm" class="cc-in" inputmode="numeric" value="' + esc(S.sm || '') + '">' +
+      '<label>Mobile number</label><input id="cc-sm" class="cc-in" inputmode="numeric" maxlength="10" value="' + esc(S.sm || '') + '">' +
+      '<label>Confirm mobile number (दोबारा लिखें)</label><input id="cc-sm2" class="cc-in" inputmode="numeric" maxlength="10" autocomplete="off">' +
       '<label>Email</label><input id="cc-em" class="cc-in" type="email" value="' + esc(S.em || '') + '">' +
       '<label>Confirm email</label><input id="cc-em2" class="cc-in" type="email" autocomplete="off">' +
       '<label>Password (कम से कम 6 अक्षर)</label><input id="cc-spw" class="cc-in" type="password" autocomplete="new-password">' +
@@ -15736,7 +15759,9 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
   function accInfo(a, o) {
     var d = daysLeft(a.expiresAt), par = accPar(a), isM = role() === 'master', c = [];
     c.push('<div>📅 Validity<br><b>' + fmt(a.expiresAt) + '</b> · ' + (d < 0 ? 'समाप्त' : d + ' दिन') + '</div>');
+    c.push('<div>🟢 First login<br><b>' + fmtT(a.firstLogin || a.createdAt) + '</b></div>');
     c.push('<div>🕒 Last login<br><b>' + fmtT(a.lastLogin) + '</b></div>');
+    if (a.role === 'admin') c.push('<div>🏅 Experience<br><b>' + (ms(a.lastLogin) ? expStr(a.firstLogin || a.createdAt, a.lastLogin) : '-') + '</b></div>');
     if (a.role === 'admin') c.push('<div>👥 Users<br><b>' + (a.userCount || 0) + ' / ' + (a.maxUsers === -1 ? '∞' : (a.maxUsers || 0)) + '</b></div>');
     else if (isM) c.push('<div>🧑‍💼 Admin<br><b>' + esc(par ? (par.name || par.email) : 'Master (direct)') + '</b></div>');
     if (o && o.cases !== undefined) c.push('<div>📁 केस<br><b>' + (o.cases == null ? '—' : o.cases) + '</b></div>');
@@ -16075,6 +16100,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     h += '</div>';
     if (curBuild() !== 'master' && role() !== 'master') h += '<div class="cc-box"><b>☁ Data Sync</b><div class="cc-muted">Last sync: ' + (S.lastSync ? fmtT(S.lastSync) : '—') + '</div><button class="cc-b sm" style="margin-top:6px" onclick="advCloud.sync()">Sync now</button></div>';
     if (role() === 'master') h += '<div class="cc-box"><button class="cc-b gray wide" onclick="advCloud.contact()">📞 Set the contact number shown to applicants</button></div>' + regToggleBox() + logoBox() + brandBox() + pageBox() + apkBox() + editsBox();
+    h += '<div class="cc-box"><button class="cc-b gray wide" onclick="advCloud.myMob()">📱 मेरा मोबाइल नंबर (login के लिए)' + (S.prof.mobile ? ' · ' + esc(S.prof.mobile) : ' — जोड़ें') + '</button></div>';
     h += '<div class="cc-box"><button class="cc-b gray wide" onclick="advCloud.fixAdv()">🧹 सभी-Advocate वाले केस सुधारें</button></div><div class="cc-box"><button class="cc-b gray wide" onclick="advCloud.reset(\'me\')">📧 Send me a password reset link</button><button class="cc-b red wide" onclick="advCloud.logout()">Logout</button></div>';
 
     return h;
@@ -16106,8 +16132,9 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
   function acctFields(r, a, isNew) {
     var isM = role() === 'master', f = [];
     f.push({ k: 'name', l: 'Name', v: a ? a.name : '' });
-    if (isNew) { f.push({ k: 'uid', l: 'User ID (login के लिए: a-z 0-9 . _ -)', v: '' }); f.push({ k: 'email', l: 'Email (password reset link यहाँ आएगा)', t: 'email', v: '' }); f.push({ k: 'pass', l: 'Initial password (6+ characters)', t: 'text', v: '' }); }
-    f.push({ k: 'mobile', l: 'Mobile', t: 'tel', v: a ? a.mobile : '' });
+    if (isNew) f.push({ k: 'email', l: 'Email (password reset link यहाँ आएगा)', t: 'email', v: '' });
+    f.push({ k: 'mobile', l: 'Mobile number (10 अंक — इसी से login भी होगा)', t: 'tel', v: a ? a.mobile : '' });
+    if (isNew) { f.push({ k: 'mobile2', l: 'Mobile number दोबारा लिखें', t: 'tel', v: '' }); f.push({ k: 'pass', l: 'Initial password (6+ characters)', t: 'password', v: '' }); }
     var def = a ? ymd(new Date(ms(a.expiresAt))) : (!isM && S.prof.expiresAt ? ymd(new Date(ms(S.prof.expiresAt))) : ''); f.push({ k: 'exp', l: 'Expiry date (time limit)', t: 'date', v: def, h: !isM ? 'Your validity (' + fmt(S.prof.expiresAt) + ') is the maximum' : '' });
     if (r === 'admin' && isM) { f.push({ k: 'max', l: 'Users allowed (limit)', t: 'number', v: a ? (a.maxUsers > 0 ? a.maxUsers : 0) : 5 }); f.push({ k: 'unl', l: 'Unlimited users (ऊपर की limit ignore)', t: 'checkbox', v: a ? a.maxUsers === -1 : false }); f.push({ k: 'cu', l: 'यह Admin Users बना सकता है', t: 'checkbox', v: a ? a.canCreateUsers !== false : true }); }
     f.push({ k: 'og', l: 'Offline days (बिना online आए कितने दिन चलेगा)', t: 'number', v: a ? (a.offlineDays || 3) : 3, h: !isM ? 'आपकी सीमा: ' + (S.prof.offlineDays || 3) + ' दिन' : '' });
@@ -16122,7 +16149,41 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
   }
 
   /* ---------- public API ---------- */
+    function myMob() {
+    var p = S.prof; if (!p) return;
+    form('📱 मेरा मोबाइल नंबर', [{ k: 'm1', l: 'Mobile number (10 अंक)', t: 'tel', v: p.mobile || '' }, { k: 'm2', l: 'Mobile number दोबारा लिखें', t: 'tel', v: '' }], 'Save', async function (v) {
+      var nm = mobD(v.m1), om = mobD(p.mobile);
+      if (nm.length !== 10) throw new Error('मोबाइल नंबर 10 अंक का होना चाहिए');
+      if (nm !== mobD(v.m2)) throw new Error('दोनों मोबाइल नंबर एक जैसे नहीं हैं');
+      await mobCheck(nm, p.id);
+      var F = S.fb, b = F.writeBatch(S.db);
+      if (om && om !== nm) { try { var od = await F.getDoc(ref('ids/m' + om)); if (od.exists() && od.data().uid === p.id) b.delete(ref('ids/m' + om)); } catch (e) { } }
+      b.set(ref('ids/m' + nm), { email: String(p.email || '').toLowerCase(), uid: p.id });
+      b.update(ref('users/' + p.id), { mobile: nm, mobKey: nm, updatedAt: F.serverTimestamp() });
+      await b.commit(); p.mobile = nm; p.mobKey = nm; toast('मोबाइल नंबर सेव हो गया — अब इससे भी login होगा'); draw();
+    });
+  }
+  /* पासवर्ड बॉक्स में 👁 बटन: डिफ़ॉल्ट छिपा; दूसरी जगह जाते ही फिर छिप जाता है */
+  (function eyes() {
+    var tm = null;
+    function wrap(i) {
+      i.setAttribute('data-eye', '1'); var w = document.createElement('span'); w.style.cssText = 'position:relative;display:block'; i.parentNode.insertBefore(w, i); w.appendChild(i);
+      var mb = parseFloat(getComputedStyle(i).marginBottom) || 0; i.style.paddingRight = '46px';
+      var b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-label', 'पासवर्ड देखें'); b.textContent = '👁';
+      b.style.cssText = 'position:absolute;right:4px;top:0;bottom:' + mb + 'px;width:40px;border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;opacity:.75;padding:0;color:inherit';
+      w.appendChild(b);
+      function hide() { if (i.type !== 'password') { i.type = 'password'; b.textContent = '👁'; b.style.opacity = '.75'; b.setAttribute('aria-label', 'पासवर्ड देखें'); } }
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      b.addEventListener('click', function (e) { e.preventDefault(); if (i.type === 'password') { i.type = 'text'; b.textContent = '🙈'; b.style.opacity = '1'; b.setAttribute('aria-label', 'पासवर्ड छिपाएँ'); } else hide(); try { i.focus(); } catch (z) { } });
+      i.addEventListener('blur', hide);
+    }
+    function scan() { try { var l = document.querySelectorAll('.cc-main input[type="password"]:not([data-eye]), .cc-modal input[type="password"]:not([data-eye])'); for (var k = 0; k < l.length; k++) wrap(l[k]); } catch (e) { } }
+    try { new MutationObserver(function () { clearTimeout(tm); tm = setTimeout(scan, 30); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { }
+    scan();
+  })();
+  
   var api = window.advCloud = {
+    myMob: myMob,
     gcScan: function () { gcs().loaded = false; return gcScan(); }, gcFlt: function (k) { gcs().flt = k; draw(); }, gcSel: function (t, on) { gcs().sel[t] = !!on; draw(); }, gcAll: function () { var G = gcs(), R = gcRows(), all = R.length && R.every(function (r) { return G.sel[r.tid]; }); R.forEach(function (r) { G.sel[r.tid] = !all; }); draw(); }, gcDl: gcDl, gcDel: gcDel, gcIds: gcIds,
     accTog: function (id) { S.accOpen = S.accOpen || {}; S.accOpen[id] = !S.accOpen[id]; draw(); },
     vsToggle: function () { S.vsOpen = !S.vsOpen; if (S.vsOpen) vsLoad(); else draw(); }, vsLoad: function () { vsLoad(); },
@@ -19042,7 +19103,7 @@ html body #cc-root .cc-tabs button{flex:0 0 auto!important;white-space:nowrap!im
 })();
 </script>
 <script id="adv-autoupdate">
-(function(){var V='2026-12-05.7',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
+(function(){var V='2026-12-05.8',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
 function banner(t){try{var b=document.getElementById('advUpdBar');if(!b){b=document.createElement('div');b.id='advUpdBar';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:2147483000;background:#17365d;color:#fff;border-radius:12px;padding:12px 14px;font:700 14px system-ui,sans-serif;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3)';(document.body||document.documentElement).appendChild(b)}b.textContent=t}catch(e){}}
 function J(u){return fetch(u+(u.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
 function clearAll(){var jobs=[];try{if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}
