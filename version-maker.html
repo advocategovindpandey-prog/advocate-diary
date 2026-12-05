@@ -11,13 +11,15 @@ input[type=file]{display:none}.st{font-size:13.5px;margin-top:6px;border-radius:
 .row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14.5px}.row input{width:20px;height:20px}
 button,a.btn{display:block;width:100%;text-align:center;text-decoration:none;border:0;border-radius:12px;padding:13px;font:800 15.5px inherit;font-family:inherit;background:var(--pri);color:#fff;margin-top:10px;cursor:pointer}
 button[disabled]{opacity:.45}a.btn.s{background:#16a34a}code,.v{font-family:ui-monospace,monospace;background:rgba(127,127,127,.15);border-radius:6px;padding:1px 7px;font-size:13.5px}
+.hlp{color:var(--mut);font-size:13px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);line-height:1.6}
+.how{color:var(--mut);font-size:13px;margin-top:10px}
 pre{background:rgba(127,127,127,.12);border-radius:10px;padding:10px;overflow:auto;font-size:13.5px;margin:6px 0 0}
 </style></head><body>
 <h1>📦 Version Maker</h1><div class="sub">फ़ाइल चुनिए → नया वर्ज़न अपने-आप बढ़ेगा → नई फ़ाइलें और <code>version.json</code> डाउनलोड कीजिए। सब कुछ आपके फ़ोन में ही होता है, कुछ अपलोड नहीं होता।</div>
-<div class="card"><h2>🖥 Master ऐप (master.html)</h2><label class="f" for="fm">फ़ाइल चुनें</label><input id="fm" type="file" accept=".html,.htm"><div id="im"></div><div class="row"><input type="checkbox" id="cm" checked><label for="cm">इस बार इसका वर्ज़न बढ़ाओ</label></div></div>
-<div class="card"><h2>👥 User / Admin ऐप (user.html)</h2><label class="f" for="fu">फ़ाइल चुनें</label><input id="fu" type="file" accept=".html,.htm"><div id="iu"></div><div class="row"><input type="checkbox" id="cu" checked><label for="cu">इस बार इसका वर्ज़न बढ़ाओ</label></div></div>
+<div class="card"><h2>🖥 Master ऐप (master.html)</h2><label class="f" for="fm">फ़ाइल चुनें</label><input id="fm" type="file" accept=".html,.htm"><div id="im"></div><div class="row"><input type="checkbox" id="cm" checked><label for="cm">इस बार इसका वर्ज़न बढ़ाओ</label></div><div class="hlp">✅ टिक रहे तो: फ़ाइल के अंदर वर्ज़न नंबर नया हो जाएगा और नई फ़ाइल डाउनलोड होगी।<br>⬜ टिक हटाएं तो: फ़ाइल का वर्ज़न वही रहेगा, सिर्फ़ <code>version.json</code> बनेगी।</div></div>
+<div class="card"><h2>👥 User / Admin ऐप (user.html)</h2><label class="f" for="fu">फ़ाइल चुनें</label><input id="fu" type="file" accept=".html,.htm"><div id="iu"></div><div class="row"><input type="checkbox" id="cu" checked><label for="cu">इस बार इसका वर्ज़न बढ़ाओ</label></div><div class="hlp">✅ टिक रहे तो: फ़ाइल के अंदर वर्ज़न नंबर नया हो जाएगा और नई फ़ाइल डाउनलोड होगी।<br>⬜ टिक हटाएं तो: फ़ाइल का वर्ज़न वही रहेगा, सिर्फ़ <code>version.json</code> बनेगी।</div></div>
 <div class="card"><h2>📄 पुरानी version.json (ज़रूरी नहीं)</h2><div style="color:var(--mut);font-size:13.5px">सिर्फ़ एक ऐप बदल रहे हों तो पुरानी <code>version.json</code> चुन दीजिए, ताकि दूसरे ऐप का नंबर वैसा ही रहे।</div><label class="f" for="fj">version.json चुनें</label><input id="fj" type="file" accept=".json,application/json"><div id="ij"></div></div>
-<button id="go" disabled>⚙ वर्ज़न बनाओ</button><div id="out"></div>
+<div class="how">किस काम के लिए कौन-सा विकल्प: सिर्फ़ <code>version.json</code> चाहिए तो फ़ाइल चुनें और टिक हटा दें। फ़ाइल का वर्ज़न भी बढ़ाना है तो टिक रहने दें।</div><button id="go" disabled>⚙ वर्ज़न बनाओ</button><div id="out"></div>
 <script>
 var RX=/var V='([^']*)',KEY='(master|user)'/;var F={m:null,u:null,j:null};
 function today(){var d=new Date(),p=function(n){return(n<10?'0':'')+n};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
