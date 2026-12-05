@@ -36,7 +36,7 @@
 <script id="adv-guard">(function(){try{var KC='advDiaryCases',_s=Storage.prototype.setItem,KEYS=['caseNo','type','court','vadiName','prativadiName','caseDate','nextDate','time','vadiMobile','notes'];window.__advMe='';try{window.__advSkew=+localStorage.getItem('advSkew')||0}catch(e){window.__advSkew=0}window.__advRole='';window.__advViewOnly=false;window.__advActor=null;window.__advKeys=KEYS;
 function prevMap(){if(!window.__advPrev){var m={};try{JSON.parse(localStorage.getItem(KC)||'[]').forEach(function(x){if(x&&x.id!=null)m[x.id]=x})}catch(e){}window.__advPrev=m}return window.__advPrev}
 if(!window.__advJs){window.__advJs=1;var _js=JSON.stringify;JSON.stringify=function(v,r,sp){try{if(Array.isArray(v)){if(v.some(function(x){return x&&x._ov}))v=v.filter(function(x){return !(x&&x._ov)})}else if(v&&typeof v==='object'&&Array.isArray(v.cases)&&v.cases.some(function(x){return x&&x._ov}))v=Object.assign({},v,{cases:v.cases.filter(function(x){return !(x&&x._ov)})})}catch(e){}return _js.call(JSON,v,r,sp)}}
-Storage.prototype.setItem=function(k,v){if(k===KC&&this===window.localStorage&&window.__advRaw){return _s.call(this,k,v)}if(k===KC&&this===window.localStorage){try{if(window.__advOvDiff)window.__advOvDiff()}catch(e){}if(window.__advViewOnly)return;try{var a=JSON.parse(v);if(Array.isArray(a)){var viol=[],me=window.__advMe||'',act=window.__advActor||{name:me,role:window.__advRole||'',uid:window.__advUid||'',email:window.__advEmail||''},pm=prevMap(),o=[],seen={};for(var i=0;i<a.length;i++){var c=a[i];if(!c||c._ov||String(c.id).indexOf('ov_')===0)continue;if(me&&!c.createdByName)c.createdByName=me;var p=pm[c.id],pr=(!window.__advSys&&window.__advRole==='user')?window.__advPerms:null;if(pr&&!p&&!pr.create){viol.push({t:'create',id:c.id});continue}if(pr&&p&&!pr.edit){var okf=pr.date?['nextDate','time','notes']:[];for(var z=0;z<KEYS.length;z++){var kf=KEYS[z];if(okf.indexOf(kf)<0&&String(c[kf]||'')!==String(p[kf]||'')){viol.push({t:'field',id:c.id,f:kf,old:p[kf]});c[kf]=p[kf]}}}var h=(p&&p.hist?p.hist.slice():(c.hist||[]).slice());if(p){for(var j=0;j<KEYS.length;j++){var f=KEYS[j];if(String(c[f]||'')!==String(p[f]||''))h.push({at:Date.now()+(window.__advSkew||0),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:f,o:String(p[f]||'').slice(0,80),n:String(c[f]||'').slice(0,80)})}}else if(!h.length){h.push({at:Date.now()+(window.__advSkew||0),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:'new',o:'',n:String(c.caseNo||'')})}if(h.length>10)h=h.slice(-10);if(h.length)c.hist=h;seen[c.id]=1;o.push(c)}if(!window.__advSys&&window.__advRole==='user'&&window.__advPerms&&!window.__advPerms.del){for(var pid in pm){if(!seen[pid]&&pm[pid]&&String(pid).indexOf('ov_')!==0&&!(pm[pid]._ov)){viol.push({t:'del',id:pid,obj:pm[pid]});seen[pid]=1;o.push(pm[pid])}}}if(viol.length&&window.__advPermNotify){setTimeout(function(){try{window.__advPermNotify(viol)}catch(e){}},0)}try{var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];for(var q=0;q<hx.length;q++){if(hx[q]&&!seen[hx[q].id]){seen[hx[q].id]=1;o.push(hx[q])}}}catch(e){}v=JSON.stringify(o);var nm={};o.forEach(function(x){nm[x.id]=x});window.__advPrev=nm}}catch(e){}}if(k===KC)window.__advStoreV=(window.__advStoreV||0)+1;return _s.call(this,k,v)}}catch(e){}})();</script><script id="adv-json">(function(){try{var _j=JSON.stringify;function strip(a){var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];var ids={};a.forEach(function(c){if(c&&!c._ov)ids[c.id]=1});var out=a.filter(function(c){return !(c&&c._ov)});hx.forEach(function(h){if(h&&!ids[h.id])out.push(h)});return out}function has(a){for(var i=0;i<a.length;i++){if(a[i]&&a[i]._ov)return true}return false}JSON.stringify=function(v,r,sp){try{if(window.__advHiddenOwn){if(Array.isArray(v)&&v.length&&has(v))v=strip(v);else if(v&&typeof v==="object"&&!Array.isArray(v)&&Array.isArray(v.cases)&&v.cases.length&&has(v.cases)){var c2=Object.assign({},v);c2.cases=strip(v.cases);v=c2}}}catch(e){}return _j.call(JSON,v,r,sp)}}catch(e){}})();</script><script id="adv-pwa">window.__advInstall=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__advInstall=e});window.addEventListener("appinstalled",function(){window.__advInstall=null;try{var b=document.getElementById("ccInstall");if(b)b.remove()}catch(x){}});</script><script>Object.defineProperty(window,'ADV_BUILD',{configurable:true,get:function(){try{return window.__advCurBuild?window.__advCurBuild():'user'}catch(e){return 'user'}}});try{var _p=JSON.parse(localStorage.getItem('advPinLock')||'null');if(_p&&_p.salt==='AdvAdminSalt1'&&_p.hash==='92467ba809f7a7e881da046e4419ad7fdaf919e4ef9aa9e518c768b35ba2986a')localStorage.removeItem('advPinLock')}catch(e){}</script><style>#licAdmin{display:none!important}</style><link rel="manifest" href="manifest-user.webmanifest"><meta name="theme-color" content="#0e2747"><link rel="icon" href="icon-user-192.png"><link rel="apple-touch-icon" href="icon-user-192.png">
+Storage.prototype.setItem=function(k,v){if(k===KC&&this===window.localStorage&&window.__advRaw){return _s.call(this,k,v)}if(k===KC&&this===window.localStorage){try{if(window.__advOvDiff)window.__advOvDiff()}catch(e){}if(window.__advViewOnly)return;try{var a=JSON.parse(v);if(Array.isArray(a)){var viol=[],me=window.__advMe||'',act=window.__advActor||{name:me,role:window.__advRole||'',uid:window.__advUid||'',email:window.__advEmail||''},pm=prevMap(),o=[],seen={};for(var i=0;i<a.length;i++){var c=a[i];if(!c||c._ov||String(c.id).indexOf('ov_')===0)continue;if(me&&!c.createdByName)c.createdByName=me;var p=pm[c.id],pr=(!window.__advSys&&window.__advRole==='user')?window.__advPerms:null;if(pr&&!p&&!pr.create){viol.push({t:'create',id:c.id});continue}if(pr&&p&&!pr.edit){var okf=pr.date?['nextDate','time','notes']:[];for(var z=0;z<KEYS.length;z++){var kf=KEYS[z];if(okf.indexOf(kf)<0&&String(c[kf]||'')!==String(p[kf]||'')){viol.push({t:'field',id:c.id,f:kf,old:p[kf]});c[kf]=p[kf]}}}var h=(p&&p.hist?p.hist.slice():(c.hist||[]).slice());if(p){for(var j=0;j<KEYS.length;j++){var f=KEYS[j];if(String(c[f]||'')!==String(p[f]||''))(f==='nextDate'&&c.nextDate&&((c.dateBy=c.dateBy||{})[c.nextDate]=act.name)),h.push({at:Date.now()+(window.__advSkew||0),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:f,o:String(p[f]||'').slice(0,80),n:String(c[f]||'').slice(0,80)})}}else if(!h.length){(c.nextDate&&((c.dateBy=c.dateBy||{})[c.nextDate]=act.name));h.push({at:Date.now()+(window.__advSkew||0),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:'new',o:'',n:String(c.caseNo||'')})}if(h.length>10)h=h.slice(-10);if(h.length)c.hist=h;seen[c.id]=1;o.push(c)}if(!window.__advSys&&window.__advRole==='user'&&window.__advPerms&&!window.__advPerms.del){for(var pid in pm){if(!seen[pid]&&pm[pid]&&String(pid).indexOf('ov_')!==0&&!(pm[pid]._ov)){viol.push({t:'del',id:pid,obj:pm[pid]});seen[pid]=1;o.push(pm[pid])}}}if(viol.length&&window.__advPermNotify){setTimeout(function(){try{window.__advPermNotify(viol)}catch(e){}},0)}try{var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];for(var q=0;q<hx.length;q++){if(hx[q]&&!seen[hx[q].id]){seen[hx[q].id]=1;o.push(hx[q])}}}catch(e){}v=JSON.stringify(o);var nm={};o.forEach(function(x){nm[x.id]=x});window.__advPrev=nm}}catch(e){}}if(k===KC)window.__advStoreV=(window.__advStoreV||0)+1;return _s.call(this,k,v)}}catch(e){}})();</script><script id="adv-json">(function(){try{var _j=JSON.stringify;function strip(a){var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];var ids={};a.forEach(function(c){if(c&&!c._ov)ids[c.id]=1});var out=a.filter(function(c){return !(c&&c._ov)});hx.forEach(function(h){if(h&&!ids[h.id])out.push(h)});return out}function has(a){for(var i=0;i<a.length;i++){if(a[i]&&a[i]._ov)return true}return false}JSON.stringify=function(v,r,sp){try{if(window.__advHiddenOwn){if(Array.isArray(v)&&v.length&&has(v))v=strip(v);else if(v&&typeof v==="object"&&!Array.isArray(v)&&Array.isArray(v.cases)&&v.cases.length&&has(v.cases)){var c2=Object.assign({},v);c2.cases=strip(v.cases);v=c2}}}catch(e){}return _j.call(JSON,v,r,sp)}}catch(e){}})();</script><script id="adv-pwa">window.__advInstall=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__advInstall=e});window.addEventListener("appinstalled",function(){window.__advInstall=null;try{var b=document.getElementById("ccInstall");if(b)b.remove()}catch(x){}});</script><script>Object.defineProperty(window,'ADV_BUILD',{configurable:true,get:function(){try{return window.__advCurBuild?window.__advCurBuild():'user'}catch(e){return 'user'}}});try{var _p=JSON.parse(localStorage.getItem('advPinLock')||'null');if(_p&&_p.salt==='AdvAdminSalt1'&&_p.hash==='92467ba809f7a7e881da046e4419ad7fdaf919e4ef9aa9e518c768b35ba2986a')localStorage.removeItem('advPinLock')}catch(e){}</script><style>#licAdmin{display:none!important}</style><link rel="manifest" href="manifest-user.webmanifest"><meta name="theme-color" content="#0e2747"><link rel="icon" href="icon-user-192.png"><link rel="apple-touch-icon" href="icon-user-192.png">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Advocate Diary | Govind Pandey</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3627,7 +3627,7 @@ function histEdit(id,arr){let c=cases.find(x=>x.id===id);if(!c)return;let h=arr|
 function histCollect(){return Array.from(document.querySelectorAll('#sendOverlayContent .hdate')).map(x=>x.value)}
 function histRefreshAll(){try{renderUpdateMatches()}catch(e){}try{if(typeof p2Render==='function')p2Render()}catch(e){}try{renderNext()}catch(e){}try{renderAll()}catch(e){}}
 function histUnionDates(c){const set=new Set();(c.history||[]).forEach(x=>{if(x&&x.date)set.add(x.date)});(c.facedHistory||[]).forEach(e=>{if(e&&e.date)set.add(e.date)});return [...set].sort((a,b)=>b.localeCompare(a))}
-function histApply(id,arr){let c=cases.find(x=>x.id===id);if(!c)return;const ds=(arr||[]).filter(Boolean).sort((a,b)=>b.localeCompare(a)).slice(0,10);const oldDates=histUnionDates(c);const removed=oldDates.filter(d=>!ds.includes(d));c.history=ds.map(d=>({date:d}));c.historyCleared=!ds.length;if(removed.length&&Array.isArray(c.facedHistory))c.facedHistory=c.facedHistory.filter(e=>!removed.includes(e.date));persist();histRefreshAll();}
+function histApply(id,arr){let c=cases.find(x=>x.id===id);if(!c)return;const ds=(arr||[]).filter(Boolean).sort((a,b)=>b.localeCompare(a));const oldDates=histUnionDates(c);const removed=oldDates.filter(d=>!ds.includes(d));c.history=ds.map(d=>({date:d}));c.historyCleared=!ds.length;if(removed.length&&Array.isArray(c.facedHistory))c.facedHistory=c.facedHistory.filter(e=>!removed.includes(e.date));persist();histRefreshAll();}
 function histDel(id,i){let c=cases.find(x=>x.id===id),d=histCollect()[i],vs=c?vsName(c)+' ('+esc(c.caseNo)+')':'';askCaptcha({title:'⚠️ History की तारीख हटाएं?',warn:'<b>चेतावनी:</b> '+(d?'History की तारीख <b>'+esc(fmt(d))+'</b>':'यह खाली History एंट्री')+' हटाई जा रही है।<br>केस: '+vs+'<br>💾 Save करते ही यह तारीख स्थायी रूप से मिट जाएगी और वापस नहीं आएगी।',okLabel:'तारीख हटाएं (Confirm)',onOk:()=>{let a=histCollect();a.splice(i,1);histApply(id,a);histEdit(id,a)}})}
 function histAdd(id){let a=histCollect();a.push('');histEdit(id,a)}
 function histSave(id){histApply(id,histCollect());closeSendOptions()}
@@ -13313,7 +13313,8 @@ async function initFb() {
   }
 
   /* ---------- ग्रुप कोड (AD01, AD02 …) ---------- */
-  function gcode(n) { n = parseInt(n, 10) || 0; return 'AD' + (n < 10 ? '0' + n : String(n)); }
+  function gcode(n) { n = parseInt(n, 10) || 0; return 'AD' + String(n).padStart(3, '0'); }
+  function gnorm(c) { var m = /^AD(\d+)$/i.exec(String(c || '').trim()); return m ? 'AD' + String(parseInt(m[1], 10)).padStart(3, '0') : String(c || ''); }
   function grpAdminName(gi) { if (!gi || gi.master) return ''; var n = String(gi.name || '').trim(); if (!n && gi.uid) { var a = (S.list || []).filter(function (x) { return x.id === gi.uid; })[0]; if (a) n = String(a.name || '').trim(); } return n; }
   function adminGroupCode(p) { if (!p || p.role !== 'admin') return ''; if (p.groupCode) return String(p.groupCode); var g = (S.pub && S.pub.groups) || {}; var k = Object.keys(g).filter(function (x) { return g[x] && g[x].uid === p.id && !g[x].gone; })[0]; return k || ''; }
   function gnum(c) { var m = /^AD(\d+)$/i.exec(String(c || '')); return m ? parseInt(m[1], 10) : -1; }
@@ -13339,18 +13340,151 @@ async function initFb() {
     if (role() !== 'master' || !S.fb) return; var F = S.fb;
     var sn = await F.getDocs(F.query(col('users'), F.where('role', '==', 'admin')));
     var ads = sn.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (a) { return a.requestStatus !== 'pending' && a.requestStatus !== 'rejected'; });
-    var ca = await F.getDoc(ref('config/app')), oc = ca.exists() ? ca.data() : {}, cd = await F.getDoc(ref('config/groups')), cfg = cd.exists() ? cd.data() : { groups: oc.groups || {}, groupNext: oc.groupNext || 1 }, g = JSON.parse(JSON.stringify(cfg.groups || {})), next = parseInt(cfg.groupNext, 10) || 1, ch = false, b = F.writeBatch(S.db), nb = 0;
-    if (!g.AD00 || g.AD00.uid !== S.prof.id) { g.AD00 = { uid: S.prof.id, show: g.AD00 ? g.AD00.show !== false : true, master: true }; ch = true; }
-    ads.forEach(function (a) { if (a.groupCode && gnum(a.groupCode) > 0 && (!g[a.groupCode] || g[a.groupCode].uid !== a.id)) { g[a.groupCode] = { uid: a.id, show: g[a.groupCode] ? g[a.groupCode].show !== false : true }; ch = true; } });
+    var ca = await F.getDoc(ref('config/app')), oc = ca.exists() ? ca.data() : {}, cd = await F.getDoc(ref('config/groups')), cfg = cd.exists() ? cd.data() : { groups: oc.groups || {}, groupNext: oc.groupNext || 1 };
+    var g0 = cfg.groups || {}, g = {}, ch = false, b = F.writeBatch(S.db), nb = 0, old = (cfg.oldUids || []).slice(), next = 1;
+    Object.keys(g0).forEach(function (k) { var nk = gnorm(k); if (nk !== k) ch = true; g[nk] = JSON.parse(JSON.stringify(g0[k])); });
+    ads.forEach(function (a) { var nk = gnorm(a.groupCode); if (a.groupCode && nk !== a.groupCode) { b.update(ref('users/' + a.id), { groupCode: nk }); nb++; a.groupCode = nk; ch = true; } });
+    if (!g.AD000 || g.AD000.uid !== S.prof.id) { g.AD000 = { uid: S.prof.id, show: g.AD000 ? g.AD000.show !== false : true, master: true }; ch = true; }
+    ads.forEach(function (a) { if (a.groupCode && gnum(a.groupCode) > 0 && (!g[a.groupCode] || g[a.groupCode].uid !== a.id)) { var ou = g[a.groupCode] && g[a.groupCode].uid; if (ou && ou !== a.id && old.indexOf(ou) < 0) old.push(ou); g[a.groupCode] = { uid: a.id, show: g[a.groupCode] ? g[a.groupCode].show !== false : true }; ch = true; } });
+    Object.keys(g).forEach(function (k) { if (k === 'AD000') return; var live = ads.some(function (a) { return a.id === g[k].uid && a.groupCode === k; }); if (!live && !g[k].gone) { g[k].gone = true; ch = true; } if (!live && g[k].uid && old.indexOf(g[k].uid) < 0) { old.push(g[k].uid); ch = true; } if (live && g[k].gone) { delete g[k].gone; ch = true; } });
+    /* नया कोड = सबसे छोटा खाली नंबर (हटे हुए ग्रुप का नंबर दोबारा मिलता है) */
+    var used = {}; Object.keys(g).forEach(function (k) { if (!g[k].gone || k === 'AD000') used[gnum(k)] = 1; }); ads.forEach(function (a) { if (a.groupCode) used[gnum(a.groupCode)] = 1; });
+    ads.filter(function (a) { return !a.groupCode; }).sort(function (x, y) { return ms(x.createdAt) - ms(y.createdAt); }).forEach(function (a) { var n = 1; while (used[n]) n++; used[n] = 1; var k = gcode(n); a.groupCode = k; g[k] = { uid: a.id, show: true }; b.update(ref('users/' + a.id), { groupCode: k }); nb++; ch = true; });
     Object.keys(g).forEach(function (k) { if (gnum(k) >= next) next = gnum(k) + 1; });
-    ads.filter(function (a) { return !a.groupCode; }).sort(function (x, y) { return ms(x.createdAt) - ms(y.createdAt); }).forEach(function (a) { var k = gcode(next++); a.groupCode = k; g[k] = { uid: a.id, show: true }; b.update(ref('users/' + a.id), { groupCode: k }); nb++; ch = true; });
     ads.forEach(function (a) { var k = a.groupCode; if (k && g[k] && g[k].uid === a.id) { var nm = String(a.name || '').trim(); if ((g[k].name || '') !== nm) { g[k].name = nm; ch = true; } } });
-    Object.keys(g).forEach(function (k) { if (k === 'AD00') return; var live = ads.some(function (a) { return a.id === g[k].uid && a.groupCode === k; }); if (!live && !g[k].gone) { g[k].gone = true; ch = true; } if (live && g[k].gone) { delete g[k].gone; ch = true; } });
-    if (ch || !cd.exists() || (parseInt(cfg.groupNext, 10) || 1) !== next) { b.set(ref('config/groups'), { groups: g, groupNext: next }); nb++; }
+    if (ch || !cd.exists() || (parseInt(cfg.groupNext, 10) || 1) !== next || (cfg.oldUids || []).length !== old.length) { b.set(ref('config/groups'), { groups: g, groupNext: next, oldUids: old }); nb++; }
     if (oc.groups !== undefined || oc.groupNext !== undefined) { b.update(ref('config/app'), { groups: F.deleteField(), groupNext: F.deleteField() }); nb++; }
     if (nb) await b.commit();
     S.pub = Object.assign(S.pub || {}, { groups: g, groupNext: next });
     (S.list || []).forEach(function (x) { var a = ads.filter(function (y) { return y.id === x.id; })[0]; if (a) x.groupCode = a.groupCode; });
+    S.idAt = Date.now(); try { await autoIds(); } catch (e) { }
+  }
+  /* ===== User ID अपने-आप: Admin = AD00100, यूज़र = AD00101, AD00102 … (Master के सीधे यूज़र = AD00001 …) ===== */
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  function idsNeeded() {
+    var L = S.list || [], okA = function (x) { return x.requestStatus !== 'pending' && x.requestStatus !== 'rejected'; };
+    if (L.some(function (a) { return a.role === 'admin' && okA(a) && (!a.groupCode || gnorm(a.groupCode) !== a.groupCode); })) return true;
+    if (Date.now() - (S.idAt || 0) < 60000) return false;
+    if (role() === 'master' && S.prof && (String(S.prof.userId || '').toLowerCase() !== 'ad000' || !S.mIdOk)) return true;
+    return L.some(function (x) { return (x.role === 'admin' || x.role === 'user') && okA(x) && !x.userId; });
+  }
+  async function autoIds() {
+    if (role() !== 'master' || !S.fb) return; var F = S.fb, L = S.list || [], have = {}, ops = [];
+    var okA = function (x) { return x.requestStatus !== 'pending' && x.requestStatus !== 'rejected'; };
+    L.forEach(function (x) { if (x.userId) have[String(x.userId).toLowerCase()] = 1; });
+    /* Master की अपनी User ID = AD000 */
+    if (S.prof && (String(S.prof.userId || '').toLowerCase() !== 'ad000' || !S.mIdOk)) { var mb = F.writeBatch(S.db); mb.update(ref('users/' + S.prof.id), { userId: 'AD000' }); mb.set(ref('ids/ad000'), { email: String(S.prof.email || '').toLowerCase(), uid: S.prof.id }); try { (await F.getDocs(col('ids'))).docs.forEach(function (d) { var x = d.data(); if (x && x.uid === S.prof.id && d.id !== 'ad000') mb.delete(d.ref); }); } catch (e) { } await mb.commit(); S.prof.userId = 'AD000'; S.mIdOk = 1; }
+    have.ad000 = 1;
+    L.filter(function (a) { return a.role === 'admin' && okA(a) && a.groupCode && !a.userId; }).forEach(function (a) { var id = (a.groupCode + '00').toLowerCase(); if (!have[id]) { have[id] = 1; ops.push([a, id]); } });
+    L.filter(function (u) { return u.role === 'user' && okA(u) && !u.userId; }).forEach(function (u) {
+      var p = u.parentId === S.prof.id ? S.prof : L.filter(function (x) { return x.id === u.parentId; })[0], code = !p ? '' : (p.role === 'master' ? 'AD000' : (p.role === 'admin' ? p.groupCode : '')); if (!code) return;
+      for (var n = 1; n < 100; n++) { var id = (code + pad2(n)).toLowerCase(); if (!have[id]) { have[id] = 1; ops.push([u, id]); return; } }
+    });
+    for (var i = 0; i < ops.length; i += 150) {
+      var part = ops.slice(i, i + 150), b = F.writeBatch(S.db);
+      part.forEach(function (o) { b.update(ref('users/' + o[0].id), { userId: o[1].toUpperCase() }); b.set(ref('ids/' + o[1]), { email: String(o[0].email || '').toLowerCase(), uid: o[0].id }); });
+      await b.commit(); part.forEach(function (o) { o[0].userId = o[1].toUpperCase(); });
+    }
+    if (ops.length) toast('🆔 ' + ops.length + ' खातों को User ID मिल गई');
+  }
+  async function autoId(r, p) {
+    if (r !== 'user' || !p) return ''; var code = p.role === 'master' ? 'AD000' : (p.role === 'admin' ? (p.groupCode || '') : ''); if (!code) return '';
+    var have = {}; (S.list || []).forEach(function (x) { if (x.userId) have[String(x.userId).toLowerCase()] = 1; });
+    for (var n = 1; n < 100; n++) { var id = (code + pad2(n)).toLowerCase(); if (have[id]) continue; try { if ((await S.fb.getDoc(ref('ids/' + id))).exists()) continue; } catch (e) { } return id; }
+    return '';
+  }
+  /* ===== Master: खाली / हटे हुए ग्रुप का सर्वर डेटा — एक साथ छाँटें, डाउनलोड करें या हमेशा के लिए हटाएँ ===== */
+  function gcs() { return S.gc || (S.gc = { rows: [], ids: [], sel: {}, flt: 'all', busy: false, loaded: false, msg: '' }); }
+  function gcDocs(path) { return S.fb.getDocs(col(path)).then(function (s) { return s.docs; }).catch(function () { return []; }); }
+  async function gcScan() {
+    var G = gcs(); if (G.busy) return; G.busy = true; G.msg = ''; draw();
+    try {
+      var F = S.fb; try { await fetchList(); } catch (e) { } try { await syncGroups(); } catch (e) { }
+      var live = {}; live[S.prof.id] = 1; (S.list || []).forEach(function (x) { live[x.id] = 1; });
+      var cd = await F.getDoc(ref('config/groups')), cfg = cd.exists() ? cd.data() : {}, gm = cfg.groups || {}, cand = {};
+      (cfg.oldUids || []).forEach(function (u) { if (u && !live[u]) cand[u] = 1; });
+      (await gcDocs('userData')).forEach(function (d) { if (!live[d.id]) cand[d.id] = 1; });
+      (S.list || []).forEach(function (x) { if (x.role === 'user' && x.parentId && !live[x.parentId]) cand[x.parentId] = 1; });
+      var rows = [], tids = Object.keys(cand);
+      for (var i = 0; i < tids.length; i++) {
+        var tid = tids[i], cs = await gcDocs('teams/' + tid + '/cases'), cf = await gcDocs('teams/' + tid + '/conflicts'), mt = await gcDocs('teams/' + tid + '/meta'), ck = await gcDocs('userData/' + tid + '/chunks');
+        var ud = false; try { ud = (await F.getDoc(ref('userData/' + tid))).exists(); } catch (e) { }
+        var code = Object.keys(gm).filter(function (k) { return gm[k] && gm[k].uid === tid; })[0] || '';
+        rows.push({ tid: tid, code: code, name: code ? (gm[code].name || '') : '', cases: cs.length, conf: cf.length, meta: mt.length, chunks: ck.length, ud: ud, users: (S.list || []).filter(function (x) { return x.parentId === tid || x.gid === tid; }).length });
+      }
+      rows.forEach(function (r) { r.blank = !r.cases && !r.conf && !r.meta && !r.chunks && !r.ud; });
+      rows.sort(function (a, b) { return (a.code || 'ZZZ').localeCompare(b.code || 'ZZZ') || a.tid.localeCompare(b.tid); });
+      var ids = []; (await gcDocs('ids')).forEach(function (d) { var x = d.data(); if (x && x.uid && !live[x.uid]) ids.push({ id: d.id, uid: x.uid }); });
+      G.rows = rows; G.ids = ids; G.sel = {};
+    } catch (e) { G.msg = errText(e); }
+    G.loaded = true; G.busy = false; draw();
+  }
+  function gcRows() { var G = gcs(); return G.rows.filter(function (r) { return G.flt === 'blank' ? r.blank : G.flt === 'data' ? !r.blank : true; }); }
+  function vGcl() {
+    var G = gcs(); if (!G.loaded && !G.busy) setTimeout(gcScan, 0);
+    var R = gcRows(), n = R.filter(function (r) { return G.sel[r.tid]; }).length, ch = function (k, t) { return '<button class="cc-b sm ' + (G.flt === k ? '' : 'gray') + '" onclick="advCloud.gcFlt(\'' + k + '\')">' + t + '</button>'; };
+    var h = '<div class="cc-box"><b>🧹 खाली / हटे हुए ग्रुप का सर्वर डेटा</b><div class="cc-muted" style="margin:4px 0 8px">जिन Admin / ग्रुप को हटाया जा चुका है, उनका केस-डेटा सर्वर पर बचा रह जाता है। यहाँ एक साथ छाँटकर <b>डाउनलोड</b> या <b>हमेशा के लिए डिलीट</b> कर सकते हैं। डिलीट से पहले डाउनलोड कर लेना बेहतर है।</div><div class="cc-row">' + ch('all', 'सब (' + G.rows.length + ')') + ch('data', '📦 डेटा वाले') + ch('blank', '⬜ बिल्कुल खाली') + '<button class="cc-b sm gray" onclick="advCloud.gcScan()">🔄 जाँचें</button></div></div>';
+    if (G.busy) return h + '<div class="cc-box">⏳ काम चल रहा है… कृपया रुकें</div>';
+    if (G.msg) h += '<div class="cc-box" style="background:#fef2f2;color:#991b1b">' + esc(G.msg) + '</div>';
+    if (!R.length) h += '<div class="cc-box cc-muted">' + (G.loaded ? 'कोई खाली / हटे हुए ग्रुप का डेटा नहीं मिला ✅' : 'जाँच हो रही है…') + '</div>';
+    else {
+      h += R.map(function (r) {
+        return '<label class="cc-box" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" style="margin-top:4px"' + (G.sel[r.tid] ? ' checked' : '') + ' onchange="advCloud.gcSel(\'' + esc(r.tid) + '\',this.checked)"><span style="flex:1;min-width:0"><b>' + esc(r.code || 'हटा हुआ ग्रुप') + '</b>' + (r.name ? ' · ' + esc(r.name) : '') + '<small class="cc-muted" style="display:block;word-break:break-all">ID: ' + esc(r.tid) + '</small><span style="display:block;margin-top:3px">📁 केस: <b>' + r.cases + '</b> · ⚠ टकराव: ' + r.conf + ' · 💾 बैकअप: ' + (r.chunks + (r.ud ? 1 : 0)) + (r.blank ? ' · <b style="color:#64748b">⬜ खाली</b>' : '') + '</span>' + (r.users ? '<span style="display:block;color:#b45309;font-size:12px">⚠ इसके ' + r.users + ' यूज़र अभी खातों में हैं — डिलीट नहीं होगा</span>' : '') + '</span></label>';
+      }).join('');
+      h += '<div class="cc-box"><div class="cc-row"><button class="cc-b sm gray" onclick="advCloud.gcAll()">☑ सब चुनें / हटाएँ</button><button class="cc-b sm" onclick="advCloud.gcDl()">⬇ Download (' + n + ')</button><button class="cc-b sm red" onclick="advCloud.gcDel()">🗑 हमेशा के लिए डिलीट (' + n + ')</button></div></div>';
+    }
+    if (G.ids && G.ids.length) h += '<div class="cc-box"><b>🆔 बेकार User ID: ' + G.ids.length + '</b><div class="cc-muted" style="margin:4px 0 8px">हटे हुए खातों की ID सर्वर पर बची है। साफ़ करने पर वही ID नए खातों को मिल सकती है।</div><button class="cc-b sm red" onclick="advCloud.gcIds()">🗑 साफ़ करें</button></div>';
+    return h;
+  }
+  function gcSave(name, text) { var bl = new Blob([text], { type: 'application/json' }), u = URL.createObjectURL(bl), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); URL.revokeObjectURL(u); }, 4000); }
+  async function gcDl() {
+    var G = gcs(), rows = gcRows().filter(function (r) { return G.sel[r.tid]; }); if (!rows.length) return toast('पहले ग्रुप चुनें');
+    G.busy = true; draw();
+    try {
+      var F = S.fb, out = { exportedAt: new Date().toISOString(), note: 'Empty / deleted group server data', groups: [] };
+      for (var i = 0; i < rows.length; i++) {
+        var tid = rows[i].tid, one = { tid: tid, code: rows[i].code, cases: {}, conflicts: {}, meta: {}, userData: null, chunks: {} };
+        (await gcDocs('teams/' + tid + '/cases')).forEach(function (d) { one.cases[d.id] = d.data(); });
+        (await gcDocs('teams/' + tid + '/conflicts')).forEach(function (d) { one.conflicts[d.id] = d.data(); });
+        (await gcDocs('teams/' + tid + '/meta')).forEach(function (d) { one.meta[d.id] = d.data(); });
+        try { var ud = await F.getDoc(ref('userData/' + tid)); one.userData = ud.exists() ? ud.data() : null; } catch (e) { }
+        (await gcDocs('userData/' + tid + '/chunks')).forEach(function (d) { one.chunks[d.id] = d.data(); });
+        out.groups.push(one);
+      }
+      gcSave('group-data-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(out, function (k, v) { return v && typeof v.toMillis === 'function' ? new Date(v.toMillis()).toISOString() : v; }));
+      toast('⬇ ' + rows.length + ' ग्रुप का डेटा डाउनलोड हुआ');
+    } catch (e) { toast(errText(e)); }
+    G.busy = false; draw();
+  }
+  async function gcKill(refs) { var F = S.fb; for (var i = 0; i < refs.length; i += 400) { var b = F.writeBatch(S.db); refs.slice(i, i + 400).forEach(function (r) { b.delete(r); }); await b.commit(); } }
+  async function gcDel() {
+    var G = gcs(), all = gcRows().filter(function (r) { return G.sel[r.tid]; }), rows = all.filter(function (r) { return !r.users && r.tid !== S.prof.id && !(S.list || []).some(function (x) { return x.id === r.tid; }); });
+    if (!rows.length) return toast(all.length ? 'चुने ग्रुप में यूज़र बाकी हैं — डिलीट नहीं हो सकता' : 'पहले ग्रुप चुनें');
+    var nc = rows.reduce(function (s, r) { return s + r.cases; }, 0);
+    if (!confirm('चुने हुए ' + rows.length + ' ग्रुप का ' + nc + ' केस और बाकी सर्वर डेटा हमेशा के लिए हटेगा।\n\nपहले ⬇ Download कर लेना सुरक्षित है। आगे बढ़ें?')) return;
+    if (!confirm('आख़िरी चेतावनी: यह डेटा वापस नहीं आएगा। डिलीट करें?')) return;
+    G.busy = true; draw();
+    try {
+      var F = S.fb, gone = {};
+      for (var i = 0; i < rows.length; i++) {
+        var tid = rows[i].tid, refs = [];
+        ['teams/' + tid + '/cases', 'teams/' + tid + '/conflicts', 'teams/' + tid + '/meta', 'userData/' + tid + '/chunks'].forEach(function () { });
+        var ps = ['teams/' + tid + '/cases', 'teams/' + tid + '/conflicts', 'teams/' + tid + '/meta', 'userData/' + tid + '/chunks'];
+        for (var j = 0; j < ps.length; j++) (await gcDocs(ps[j])).forEach(function (d) { refs.push(d.ref); });
+        refs.push(ref('userData/' + tid));
+        (G.ids || []).forEach(function (x) { if (x.uid === tid) refs.push(ref('ids/' + x.id)); });
+        await gcKill(refs); gone[tid] = 1;
+      }
+      var cd = await F.getDoc(ref('config/groups')); if (cd.exists()) await F.updateDoc(ref('config/groups'), { oldUids: (cd.data().oldUids || []).filter(function (u) { return !gone[u]; }) });
+      toast('🗑 ' + rows.length + ' ग्रुप का डेटा हमेशा के लिए हटा दिया');
+    } catch (e) { toast(errText(e)); }
+    G.busy = false; G.loaded = false; draw();
+  }
+  async function gcIds() {
+    var G = gcs(); if (!G.ids || !G.ids.length) return; if (!confirm(G.ids.length + ' बेकार User ID साफ़ करें?')) return;
+    G.busy = true; draw();
+    try { await gcKill(G.ids.map(function (x) { return ref('ids/' + x.id); })); toast('🆔 साफ़ हो गईं'); } catch (e) { toast(errText(e)); }
+    G.busy = false; G.loaded = false; draw();
   }
   function vGroupsBox() {
     var g = (S.pub && S.pub.groups) || {}, K = Object.keys(g).filter(function (k) { return !g[k].gone && gnum(k) >= 0; }).sort(function (a, b) { return gnum(a) - gnum(b); });
@@ -13361,11 +13495,13 @@ async function initFb() {
   function vGrpReq() {
     var L = (S.grpReq || []).slice().sort(function (a, b) { return ms(b.createdAt) - ms(a.createdAt); });
     var code = S.prof.groupCode || '';
-    return '<div class="cc-box" style="background:#ecfdf5;border-color:#a7f3d0"><b>आपका ग्रुप कोड: <span style="font-size:20px;color:#047857">' + esc(code || '— (Master से मिलना बाकी)') + '</span></b><div class="cc-muted">नए यूज़र को यही कोड बताइए — वो रजिस्ट्रेशन में "User के रूप में Apply" चुनकर ये कोड चुनेगा, और Request यहाँ आएगी।</div></div>' +
+    var canAdd = S.prof.canCreateUsers !== false;
+    return '<div class="cc-box" style="background:#ecfdf5;border-color:#a7f3d0">' + (canAdd ? '<button class="cc-b grn wide" style="margin-bottom:10px" onclick="advCloud.add(\'user\')">➕ Add User (मेरे ग्रुप में सीधे जोड़ें)</button>' : '<div class="cc-muted">Master ने Add User की अनुमति बंद रखी है।</div>') + '<b>आपका ग्रुप कोड: <span style="font-size:20px;color:#047857">' + esc(code || '— (Master से मिलना बाकी)') + '</span></b><div class="cc-muted">नए यूज़र को यही कोड बताइए — वो रजिस्ट्रेशन में "User के रूप में Apply" चुनकर ये कोड चुनेगा, और Request यहाँ आएगी।</div></div>' +
       (L.length ? L.map(function (a) {
         return '<div class="cc-box"><div class="cc-row"><b style="flex:1">' + esc(a.name || a.email) + '</b><span class="cc-badge expired">👥 ' + esc(a.applyGroup || code) + '</span></div><div class="cc-muted">' + esc(a.email) + (a.emailVerified ? ' <b style="color:#137547">✉ Verified</b>' : ' <b style="color:#b45309">⏳ Email verification बाकी</b>') + ' · <a href="tel:' + esc(a.mobile) + '">' + esc(a.mobile) + '</a> · Applied: ' + fmtT(a.createdAt) + '</div>' +
           '<div class="cc-row" style="margin-top:8px"><button class="cc-b sm grn" onclick="advCloud.gAccept(\'' + a.id + '\')">✅ Approve</button><button class="cc-b sm red" onclick="advCloud.gRej(\'' + a.id + '\')">❌ Reject</button><a class="cc-b sm gray" style="text-decoration:none" href="https://wa.me/91' + esc(String(a.mobile || '').slice(-10)) + '" target="_blank">WhatsApp</a></div></div>';
-      }).join('') : '<div class="cc-box cc-muted">आपके ग्रुप के लिए कोई नई Request नहीं है।</div>');
+      }).join('') : '<div class="cc-box cc-muted">आपके ग्रुप के लिए कोई नई Request नहीं है।</div>') +
+      '<div class="cc-box"><b>👥 मेरे ग्रुप के User</b></div>' + vList('user');
   }
   async function gApprove(a) {
     var F = S.fb, me = S.prof;
@@ -13459,9 +13595,9 @@ async function initFb() {
     var F = S.fb; if (!v.exp) throw new Error('Select an expiry date');
     if (v.asUser && a.applyAs === 'user') {
       var key = String(a.applyAdmin || '').trim().toLowerCase(); if (!S.list || !S.list.length) { try { await fetchList(); } catch (e) { } }
-      var ad = a.applyAdminUid === S.prof.id ? S.prof : (S.list || []).filter(function (x) { return x.role === 'admin' && x.id !== a.id && (a.applyAdminUid ? x.id === a.applyAdminUid : (String(x.groupCode || '').toLowerCase() === key || String(x.email || '').toLowerCase() === key || String(x.userId || '').toLowerCase() === key || String(x.name || '').trim().toLowerCase() === key)); })[0];
+      var ad = a.applyAdminUid === S.prof.id ? S.prof : (S.list || []).filter(function (x) { return x.role === 'admin' && x.id !== a.id && (a.applyAdminUid ? x.id === a.applyAdminUid : (String(gnorm(x.groupCode) || '').toLowerCase() === String(gnorm(key)).toLowerCase() || String(x.email || '').toLowerCase() === key || String(x.userId || '').toLowerCase() === key || String(x.name || '').trim().toLowerCase() === key)); })[0];
       if (!ad) throw new Error('ग्रुप ' + (a.applyGroup || a.applyAdmin || '') + ' का Admin नहीं मिला (शायद हटा दिया गया) — टिक हटाकर Admin के रूप में Accept करें, या Reject करें');
-      var bt = F.writeBatch(S.db); bt.update(ref('users/' + a.id), { role: 'user', parentId: ad.id, gid: ad.id, shareOn: true, requestStatus: 'approved', trial: false, status: 'active', expiresAt: F.Timestamp.fromDate(new Date(v.exp + 'T23:59:59')), maxUsers: 0, perms: { create: true, date: true, edit: true, del: false }, masterCanView: !!v.mview, updatedAt: F.serverTimestamp() }); if (ad.role === 'admin') bt.update(ref('users/' + ad.id), { userCount: F.increment(1) }); await bt.commit();
+      var nid = a.userId ? '' : await autoId('user', ad); var bt = F.writeBatch(S.db); if (nid) bt.set(ref('ids/' + nid), { email: String(a.email || '').toLowerCase(), uid: a.id }); bt.update(ref('users/' + a.id), { role: 'user', parentId: ad.id, gid: ad.id, userId: nid ? nid.toUpperCase() : (a.userId || ''), shareOn: true, requestStatus: 'approved', trial: false, status: 'active', expiresAt: F.Timestamp.fromDate(new Date(v.exp + 'T23:59:59')), maxUsers: 0, perms: { create: true, date: true, edit: true, del: false }, masterCanView: !!v.mview, updatedAt: F.serverTimestamp() }); if (ad.role === 'admin') bt.update(ref('users/' + ad.id), { userCount: F.increment(1) }); await bt.commit();
       toast('Approved as User under ' + (ad.name || ad.email) + ': ' + (a.name || a.email)); return;
     }
     try { setTimeout(function () { syncGroups().catch(function () { }); }, 1500); } catch (e) { }
@@ -13512,10 +13648,11 @@ async function initFb() {
     var og = parseInt(v.og, 10) || 3; if (!isM && og > (me.offlineDays || 3)) throw new Error('Offline days आपकी सीमा (' + (me.offlineDays || 3) + ') से अधिक नहीं हो सकते');
     if (!isM) { var _em = (v.email || '').trim().toLowerCase(), _l = (v.uid || '').trim().toLowerCase(); if (_em === MASTER_EMAIL || /^(master|owner|root|superadmin)/.test(_l) || (S.pub && S.pub.masterUserId && _l === String(S.pub.masterUserId).toLowerCase())) throw new Error('यह Master का User ID / Email है — इसे बनाया नहीं जा सकता'); }
     var lid = (v.uid || '').trim().toLowerCase(); if (lid) { if (!/^[a-z0-9._-]{3,30}$/.test(lid)) throw new Error('User ID: 3-30 अक्षर, केवल a-z 0-9 . _ -'); if ((await F.getDoc(ref('ids/' + lid))).exists()) throw new Error('यह User ID पहले से है'); }
+    var lidAuto = false; if (!lid) { lid = await autoId(r, me); lidAuto = !!lid; }
     var uid = await authCreate(v.email.trim(), v.pass);
     var data = {
       email: v.email.trim().toLowerCase(), name: v.name.trim(), mobile: (v.mobile || '').trim(), role: r, parentId: me.id, gid: (r === 'admin' ? uid : me.id), shareOn: true, status: 'active',
-      expiresAt: F.Timestamp.fromDate(exp), masterCanView: isM ? !!v.mview : false, adminCanView: !!v.aview, perms: { create: true, date: true, edit: true, del: false }, createdAt: F.serverTimestamp(), createdBy: me.id, notes: v.notes || '', offlineDays: og, userId: lid
+      expiresAt: F.Timestamp.fromDate(exp), masterCanView: isM ? !!v.mview : false, adminCanView: !!v.aview, perms: { create: true, date: true, edit: true, del: false }, createdAt: F.serverTimestamp(), createdBy: me.id, notes: v.notes || '', offlineDays: og, userId: lidAuto ? lid.toUpperCase() : lid
     };
     if (r === 'admin') { data.maxUsers = v.unl ? -1 : (parseInt(v.max, 10) || 0); data.userCount = 0; data.canCreateUsers = v.cu !== false; data.peerView = !!v.pv; }
     var b = F.writeBatch(S.db); b.set(ref('users/' + uid), data); if (lid) b.set(ref('ids/' + lid), { email: data.email, uid: uid });
@@ -13524,7 +13661,7 @@ async function initFb() {
     await b.commit();
     if (v.reset) { try { await F.sendPasswordResetEmail(S.auth, data.email); } catch (e) { } }
     await loadProf(); await fetchList();
-    toast('Account created: ' + data.email);
+    toast('Account created: ' + data.email + (lid ? ' · ID: ' + data.userId : ''));
   }
   async function editAccount(a, v) {
     var F = S.fb, isM = role() === 'master', ch = { updatedAt: F.serverTimestamp() };
@@ -13540,10 +13677,10 @@ async function initFb() {
   async function resetMail(a) { try { await S.fb.sendPasswordResetEmail(S.auth, a.email); toast('Reset link sent: ' + a.email); } catch (e) { toast(errText(e)); } }
   async function delAccount(a) {
     if (!confirm('"' + (a.name || a.email) + '" — delete this account record?\n(They will not be able to sign in. The email must be removed separately in Firebase Authentication.)')) return;
-    var b = S.fb.writeBatch(S.db); b.delete(ref('users/' + a.id));
+    var b = S.fb.writeBatch(S.db); b.delete(ref('users/' + a.id)); if (a.userId) b.delete(ref('ids/' + String(a.userId).toLowerCase()));
     var par = S.list.filter(function (x) { return x.id === a.parentId; })[0];
     if (a.role === 'user' && par && par.role === 'admin') b.update(ref('users/' + par.id), { userCount: S.fb.increment(-1) });
-    await b.commit(); await fetchList(); toast('Deleted');
+    await b.commit(); if (a.role === 'admin' && role() === 'master') { try { S.list = S.list.filter(function (x) { return x.id !== a.id; }); await syncGroups(); } catch (e) { } } await fetchList(); toast('Deleted');
   }
 
   async function fetchGroup() {
@@ -13559,7 +13696,7 @@ async function initFb() {
   async function fetchList() {
     var F = S.fb, q = role() === 'master' ? col('users') : (isCo() ? F.query(col('users'), F.where('gid', '==', S.prof.parentId)) : F.query(col('users'), F.where('parentId', '==', S.prof.id)));
     var s = await F.getDocs(q); S.list = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (x) { return x.id !== S.prof.id; });
-    if (role() === 'master' && S.list.some(function (x) { return x.role === 'admin' && !x.groupCode && x.requestStatus !== 'pending' && x.requestStatus !== 'rejected'; })) { try { await syncGroups(); } catch (e) { } }
+    if (role() === 'master' && idsNeeded()) { try { await syncGroups(); } catch (e) { } }
     await Promise.all(S.list.map(async function (x) { try { var md = await F.getDoc(ref('userData/' + x.id)); x.caseCount = md.exists() ? (Number(md.data().caseCount) || 0) : 0; } catch (e) { x.caseCount = null; } }));
     if (role() === 'master' || role() === 'admin') { try { var om = await F.getDoc(ref('userData/' + S.prof.id)); S.ownCaseCount = om.exists() ? (Number(om.data().caseCount) || 0) : 0; } catch (e) { S.ownCaseCount = null; } }
     S.listAt = Date.now(); draw();
@@ -13933,6 +14070,7 @@ async function initFb() {
   function colorOn() { try { return localStorage.getItem('advColorOn') !== '0'; } catch (e) { return true; } }
   function userColors() { try { return JSON.parse(localStorage.getItem('advUserColors') || '{}'); } catch (e) { return {}; } }
   function ucolor(n) { if (!n) return '#7a5a00'; var m = userColors(); if (m[n]) return m[n]; var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return PAL[h % PAL.length]; }
+  window.__advUcolor = ucolor; window.__advColorOn = colorOn;
   function fdt(t) { try { var m = t && t.toMillis ? t.toMillis() : (t && t.seconds ? t.seconds * 1000 : +new Date(t)); if (!m || isNaN(m)) return ''; var d = new Date(m), M = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC']; return String(d.getDate()).padStart(2,'0') + '-' + M[d.getMonth()] + '-' + d.getFullYear() + ' (' + window.advWdHi(d) + ') ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); } catch (e) { return ''; } }
   function dv(f, v) { var _r = dv0(f, v); try { if ((f === 'nextDate' || f === 'caseDate') && /^\d{4}-\d{2}-\d{2}/.test(String(v || ''))) { var wd = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'][new Date(String(v).slice(0, 10) + 'T00:00:00').getDay()]; return _r + ' (' + wd + ')'; } } catch (e) { } return _r; }
   function dv0(f, v) { try { if ((f === 'nextDate' || f === 'caseDate') && /^\d{4}-\d{2}-\d{2}/.test(String(v || ''))) { var d = new Date(String(v).slice(0, 10) + 'T00:00:00'); return String(d.getDate()).padStart(2, '0') + '-' + ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.getMonth()] + '-' + d.getFullYear(); } } catch (e) { } return v; }
@@ -14055,6 +14193,13 @@ async function initFb() {
     };
     inp.onkeydown = function (e) { if (e.key === 'Enter' && !inp.readOnly) { e.preventDefault(); eb.onclick(); } };
     row.appendChild(inp); row.appendChild(eb); o.appendChild(row); inp.style.height = 'auto'; inp.style.height = Math.max(48, inp.scrollHeight + 4) + 'px'; var brow = document.createElement('div'); brow.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px'; var st = document.createElement('div'); st.id = 'ccNameSt'; st.style.cssText = 'flex:1;font-size:12px;font-weight:700'; brow.appendChild(st); o.appendChild(brow);
+    var g3 = function (c) { return String(c || '').replace(/^AD(\d+)$/i, function (m, d) { return 'AD' + ('000' + parseInt(d, 10)).slice(-3); }); };
+    var idv = String(S.prof.userId || (S.prof.role === 'master' ? 'AD000' : '')).trim(), gcv = S.prof.role === 'master' ? 'AD000' : g3(S.prof.groupCode);
+    if (!gcv && S.pub && S.pub.groups) { gcv = Object.keys(S.pub.groups).filter(function (k) { return S.pub.groups[k] && S.pub.groups[k].uid === S.prof.parentId; })[0] || ''; }
+    var ir = document.createElement('div'); ir.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;background:rgba(255,255,255,.8);border:1px dashed #d9a441;border-radius:10px';
+    ir.innerHTML = '<span style="flex:1;min-width:0;font-weight:800;word-break:break-all">🆔 User ID: <span style="color:#0f766e">' + (idv ? idv.replace(/</g, '&lt;') : '— (बनना बाकी)') + '</span>' + (gcv ? '<small style="display:block;font-weight:700;color:#64748b">👥 ग्रुप ID: ' + String(gcv).replace(/</g, '&lt;') + '</small>' : '') + '</span>';
+    if (idv) { var cb = document.createElement('button'); cb.type = 'button'; cb.textContent = '📋 कॉपी'; cb.style.cssText = 'flex:0 0 auto;border:0;border-radius:8px;padding:7px 10px;font:800 12px system-ui;background:#e0f2fe;color:#075985'; cb.onclick = function () { try { navigator.clipboard.writeText(idv); } catch (e) { var t = document.createElement('textarea'); t.value = idv; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e2) { } t.remove(); } toast('ID कॉपी हो गई'); }; ir.appendChild(cb); }
+    o.appendChild(ir);
     var lo = document.createElement('button'); lo.type = 'button'; lo.textContent = '🚪 Logout'; lo.style.cssText = 'display:block;width:100%;margin-top:10px;border:0;border-radius:11px;padding:11px 14px;font:800 14px system-ui;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff';
     lo.onclick = function () { if (confirm('लॉग आउट करें?')) { closeAll(); doLogout(); } };
     o.appendChild(lo); document.body.appendChild(back); document.body.appendChild(o);
@@ -14257,8 +14402,26 @@ async function initFb() {
 
   /* ----- group head: conflict inbox ----- */
   function cfTotal() { var n = 0; Object.keys(CF.docs).forEach(function (t) { n += Object.keys(CF.docs[t]).length; }); return n; }
+  function cfSig(s) { try { var o = typeof s === 'string' ? (JSON.parse(s || '{}') || {}) : Object.assign({}, s || {}); delete o.hist; return JSON.stringify(Object.keys(o).sort().map(function (k) { return [k, o[k]]; })); } catch (e) { return String(s || ''); } }
+  /* सिर्फ़ असली (ज़िंदा) टकराव गिनो — वही जो 🆚 वर्ज़न स्क्रीन में दिखते हैं */
+  function cfLive() {
+    var n = 0;
+    try {
+      var cf = (CF.docs && TS && CF.docs[TS.id]) || {}, docs = (TS && TS.docs) || {}, g = {};
+      Object.keys(cf).forEach(function (id) {
+        var d = cf[id]; if (!d || !d.caseKey || !d.c || d.status !== 'open') return;
+        var x = docs[d.caseKey]; if (!x || !x.c || x.del === true) return;
+        var sv = d.srvVer != null ? d.srvVer : (d.baseVer || 0) + 1; if ((x.ver || 0) !== sv) return;
+        var k = d.caseKey + '@' + sv, z = g[k] = g[k] || { diff: false };
+        if (cfSig(d.c) !== cfSig(x.c)) z.diff = true;
+      });
+      Object.keys(g).forEach(function (k) { if (g[k].diff) n++; });
+    } catch (e) { }
+    return n;
+  }
   function cfBadge() {
-    var n = cfTotal(), b = document.getElementById('ccCfBadge');
+    if (!CF._iv) { CF._iv = setInterval(function () { try { cfBadge(); } catch (e) { } }, 4000); }
+    var n = cfLive(), b = document.getElementById('ccCfBadge');
     if (!n) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement('button'); b.id = 'ccCfBadge'; b.type = 'button'; b.style.cssText = 'position:fixed;left:12px;bottom:84px;z-index:2147483000;border:0;border-radius:999px;padding:11px 16px;font:800 14px system-ui;background:#dc2626;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35)'; b.onclick = function () { if (window.advCloud && window.advCloud.versions) window.advCloud.versions(); else cfOpen(); }; document.body.appendChild(b); }
     b.textContent = '⚠ टकराव (' + n + ')';
@@ -14279,7 +14442,7 @@ async function initFb() {
           var map = {}, fresh = 0;
           snap.forEach(function (d) { map[d.id] = d.data(); if (!CF.seen[t + '/' + d.id]) { CF.seen[t + '/' + d.id] = 1; if (CF.first[t]) fresh++; } });
           CF.first[t] = true; CF.docs[t] = map; cfBadge();
-          if (fresh) toast('⚠ ' + fresh + ' केस पर वर्जन टकराव — चुनें कौन-सी कॉपी रखनी है');
+          if (fresh && cfLive()) toast('⚠ ' + cfLive() + ' केस पर वर्जन टकराव — चुनें कौन-सी कॉपी रखनी है');
           if (document.getElementById('ccCf')) cfOpen();
         }, function () { });
       } catch (e) { }
@@ -14849,7 +15012,7 @@ function tsApply(snap) {
   }
 
   /* ---------- Per-user permissions ---------- */
-  function permsOf(a) { var p = a && a.perms; return p ? { create: !!p.create, date: !!p.date, edit: !!p.edit, del: !!p.del } : { create: true, date: true, edit: true, del: true }; }
+  function permsOf(a) { var p = a && a.perms, nd = !!(a && a.role === 'user' && !a.coAdmin); return p ? { create: !!p.create, date: !!p.date, edit: !!p.edit, del: !!p.del && !nd } : { create: true, date: true, edit: true, del: !nd }; }
   window.__advPermNotify = function (viol) {
     try {
       var kinds = {};
@@ -15299,6 +15462,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     '.cc-tbl{width:100%;border-collapse:collapse;font-size:13px}.cc-tbl th,.cc-tbl td{border:1px solid #e2e8f0;padding:5px 6px;text-align:left;vertical-align:top}.cc-tbl th{background:#f1f5f9;position:sticky;top:0}';
 
   function ensureRoot() {
+    if (!document.getElementById('adv-acc-css')) { var ac = document.createElement('style'); ac.id = 'adv-acc-css'; ac.textContent = '#cc-root .cc-top{padding:10px 12px 8px!important;gap:6px!important}\n#cc-root .cc-top button{flex:1 1 22%!important}\n#cc-root .cc-tabs{grid-template-columns:repeat(4,1fr)!important;gap:5px!important;padding:6px!important}\n#cc-root .cc-tabs button{font-size:11.5px!important;padding:6px 1px!important;min-height:34px!important;line-height:1.2}\n.acc{background:#fff;border:1px solid #e3e8f0;border-left:4px solid #94a3b8;border-radius:14px;padding:12px;margin:10px 0;box-shadow:0 1px 3px rgba(15,42,74,.07)}\n.acc.st-ok{border-left-color:#16a34a}.acc.st-blocked{border-left-color:#dc2626}.acc.st-expired{border-left-color:#f59e0b}\n.acc-h{display:flex;align-items:center;gap:10px}\n.acc-av{flex:0 0 38px;height:38px;border-radius:50%;background:#e8eef8;color:#17365d;display:flex;align-items:center;justify-content:center;font:800 16px system-ui,sans-serif}\n.acc-nm{flex:1;min-width:0}.acc-nm b{display:block;font-size:15px;color:#0f2a4a;overflow-wrap:anywhere}\n.acc-nm small{display:block;color:#64748b;font-size:12px;font-weight:500;overflow-wrap:anywhere;margin-top:1px}\n.acc-role{display:inline-block;font-size:10.5px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle;background:#e2e8f0;color:#334155}\n.acc-role.admin{background:#ede9fe;color:#5b21b6}.acc-role.user{background:#dbeafe;color:#1e40af}.acc-role.grp{background:#ecfdf5;color:#047857}\n.acc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin:10px 0 2px;font-size:12px;color:#64748b;line-height:1.35}.acc-grid b{color:#0f2a4a;font-size:12.5px}\n.acc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}\n.acc-lab{font:800 11.5px system-ui,sans-serif;color:#64748b;margin-top:8px}\n.acc-chip{border:1px solid #d5dce8;border-radius:999px;padding:4px 10px;font:700 12px system-ui,sans-serif;background:#f1f5f9;color:#64748b;line-height:1.3}\nbutton.acc-chip{cursor:pointer}\n.acc-chip.on{background:#e7f4ee;color:#166534;border-color:#bfe3cf}.acc-chip.off{background:#f6f7fa;color:#9aa5b5;border-color:#e3e8f0}\n.acc-chip.warn{background:#fff7e0;color:#92400e;border-color:#f5d98a}.acc-chip.co{background:#fef3c7;color:#92400e;border-color:#fcd34d}\n.acc-acts{margin-top:10px}\n.gp-bar{display:flex;gap:6px;margin:2px 0 8px}.gp-bar .cc-b{flex:1;margin:0}\n.gp-opt{background:#fff;border:1px solid #e3e8f0;border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:13px}.gp-opt summary{font-weight:800;color:#0f2a4a;cursor:pointer}\n.gp{background:#fff;border:1px solid #e3e8f0;border-radius:14px;margin:10px 0;overflow:hidden;box-shadow:0 1px 3px rgba(15,42,74,.07)}\n.gp-h{display:flex;align-items:center;gap:9px;padding:12px;cursor:pointer;background:#f8fafd}.gp.open .gp-h{border-bottom:1px solid #e3e8f0}\n.gp-ch{flex:0 0 14px;color:#64748b;font-size:12px}\n.gp-code{flex:0 0 auto;background:#17365d;color:#fff;border-radius:8px;padding:3px 8px;font:800 12px system-ui,sans-serif}\n.gp-t{flex:1;min-width:0}.gp-t b{display:block;color:#0f2a4a;font-size:15px;overflow-wrap:anywhere}.gp-t small{display:block;color:#64748b;font-size:11.5px;line-height:1.35;margin-top:2px}\n.gp-body{padding:4px 10px 10px}\n.gp-m{border-left:3px solid #94a3b8;background:#fbfcfe;border-radius:10px;padding:9px 10px;margin:8px 0}\n.gp-m.st-ok{border-left-color:#16a34a}.gp-m.st-blocked{border-left-color:#dc2626}.gp-m.st-expired{border-left-color:#f59e0b}.gp-m.self{border-left-color:#17365d}\n.gp-mh{display:flex;align-items:center;gap:8px;cursor:pointer}\n.gp-d{border-top:1px dashed #d5dce8;margin-top:8px;padding-top:6px}\n.gp-nos{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.gp-nos span{background:#eef2f9;border-radius:6px;padding:2px 7px;font-size:12px}\n' + '\n#cc-root>div.cc-top{position:sticky!important;top:0;z-index:20;padding:6px 10px 6px!important;gap:4px!important}\n#cc-root>div.cc-top>*:not(button){margin:0!important}\n#cc-root>div.cc-top button{min-height:30px!important;padding:4px 2px!important;font-size:12px!important}\n#cc-root>div.cc-tabs{position:sticky!important;top:var(--cch,92px);z-index:19;display:flex!important;overflow-x:auto;flex-wrap:nowrap!important;gap:5px!important;padding:5px 6px!important;scrollbar-width:none}\n#cc-root>div.cc-tabs::-webkit-scrollbar{display:none}\n#cc-root>div.cc-tabs button{flex:0 0 auto!important;white-space:nowrap;padding:6px 12px!important;min-height:32px!important}\n.acc-danger{margin-top:12px;border:1.5px dashed #e6a39b;border-radius:10px;padding:8px;background:#fff7f6}\n.acc-danger>div:first-child{font:800 11.5px system-ui,sans-serif;color:#b42318;margin-bottom:6px}\n.acc-danger .cc-b{flex:1;margin:0}\n.ex-b{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;margin:6px 0;font-size:13.5px;cursor:pointer}\n.ex-b .d{margin-left:auto;font-weight:800}\n.ex-b.r{background:#fde8e6;color:#7a1d14}.ex-b.r .d{color:#b42318}.ex-b.y{background:#fef3d9;color:#6b3a07}.ex-b.y .d{color:#92400e}\n' + '.vs-c{background:#f8fafd;border:1px solid #e3e8f0;border-radius:12px;padding:10px;margin-top:10px}.vs-t{font:800 14.5px system-ui,sans-serif;color:#0f2a4a;margin-bottom:4px}\n.vs-l{padding:6px 0;border-top:1px dashed #dbe3ef;font-size:12.5px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.vs-l:first-of-type{border-top:0}.vs-l b{color:#334155}.vs-l small{flex-basis:100%;color:#64748b;font-size:11px;overflow-wrap:anywhere}\n.vs-v{font:800 13px ui-monospace,monospace;color:#17365d;background:#e8eef8;border-radius:6px;padding:1px 8px}.vs-bad{color:#b42318;font-weight:800}\n.vs-st{border-radius:8px;padding:7px 10px;margin-top:6px;font-size:12.5px;font-weight:700}.vs-st.ok{background:#e7f4ee;color:#166534}.vs-st.wn{background:#fff3d6;color:#92400e}\n'; document.head.appendChild(ac); }
     if ($('cc-root')) return;
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     var r = document.createElement('div'); r.id = 'cc-root'; document.body.appendChild(r);
@@ -15310,6 +15474,28 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
   }
   function titleRole() { var r = role() || curBuild(); return r === 'master' ? 'Master' : r === 'admin' ? 'Admin' : 'User'; }
 
+  /* स्क्रीन को सिर्फ़ तब दोबारा बनाओ जब सच में कुछ बदला हो — इससे ब्लिंक/झिलमिलाहट खत्म */
+  function paint(R, h) {
+    var KN = ['cc-top', 'cc-tabs', 'cc-main'], panel = ['cfg', 'signup', 'login', 'setpw', 'loading', 'locked'].indexOf(S.screen) < 0, mode = panel ? 'panel' : 'o:' + S.screen;
+    var sc = R.scrollTop, mn = R.querySelector(':scope>.cc-main'), ms = mn ? mn.scrollTop : 0;
+    function mark() { KN.forEach(function (c) { var e = R.querySelector(':scope>.' + c); if (e) e.__raw = e.outerHTML; }); }
+    if (!panel || R.__mode !== 'panel') {
+      if (R.__mode === mode && R.__html === h) return;
+      R.innerHTML = h; R.__mode = mode; R.__html = h; if (panel) mark(); return;
+    }
+    var tmp = document.createElement('div'), ch = false; tmp.innerHTML = h;
+    KN.forEach(function (c) {
+      var nw = tmp.querySelector(':scope>.' + c), od = R.querySelector(':scope>.' + c);
+      if (!nw) { if (od) { od.remove(); ch = true; } return; }
+      var raw = nw.outerHTML; if (od && od.__raw === raw) return;
+      nw.__raw = raw; ch = true;
+      if (od) od.replaceWith(nw); else { var ob = R.querySelector(':scope>.ccOutBottom'); if (ob) R.insertBefore(nw, ob); else R.appendChild(nw); }
+    });
+    R.__mode = 'panel';
+    try { var tp = R.querySelector(':scope>.cc-top'); if (tp) R.style.setProperty('--cch', tp.offsetHeight + 'px'); } catch (e) { }
+    if (ch) { R.scrollTop = sc; var m2 = R.querySelector(':scope>.cc-main'); if (m2 && ms) m2.scrollTop = ms; }
+  }
+
   function draw() {
     ensureRoot(); hookFilter(); var R = $('cc-root'), f = $('cc-fab');
     var show = S.panelOpen || S.screen === 'locked';
@@ -15320,7 +15506,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     var h = '';
     if (S.screen === 'cfg') h = vCfg(); else if (S.screen === 'signup') h = vSignup(); else if (S.screen === 'login') h = vLogin(); else if (S.screen === 'setpw') h = vSetPw(); else if (S.screen === 'loading') { h = '<div class="cc-main"><div class="cc-center cc-box">⏳ Please wait…<div class="cc-muted" id="cc-slow" style="display:none;margin-top:10px">Taking longer than usual.<br><button class="cc-b wide" style="margin-top:8px" onclick="location.reload()">🔄 Try again</button><button class="cc-b gray wide" onclick="advCloud.resetCfg()">Change Firebase config</button><div style="margin-top:8px">Open the file directly in Chrome (not inside another app or APK) and check your internet connection.</div></div></div></div>'; clearTimeout(S.slowT); S.slowT = setTimeout(function () { var e = $('cc-slow'); if (e) e.style.display = 'block'; }, 8000); }
     else if (S.screen === 'locked') h = vLocked(); else h = vPanel();
-    R.innerHTML = h;
+    paint(R, h);
     var inp = R.querySelector('input[autofocus]'); if (inp) try { inp.focus(); } catch (e) { }
   }
   function vCfg() {
@@ -15366,7 +15552,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     var css = '<style>.advl{min-height:100%;padding:26px 16px 30px;background:linear-gradient(180deg,' + TH[0] + ' 0,' + TH[1] + ' ' + GL + 'px,#eef2f8 ' + GL + 'px)}.advl .top{text-align:center;color:#fff}.advl .top svg{filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}.advl h1{margin:10px 0 2px;font-size:26px;letter-spacing:.3px}.advl .wel{font-size:14px;opacity:.92}.advl .tag{font-size:12px;opacity:.75;margin-top:2px}.advl .card{max-width:420px;margin:26px auto 0;background:#fff;border-radius:18px;padding:20px 18px;box-shadow:0 10px 30px rgba(15,42,74,.18)}.advl .card h2{margin:0 0 12px;font-size:22px;color:#0f2a4a}.advl label{font-size:13px;font-weight:700;color:#334155}.advl .gold{width:100%;border:0;border-radius:10px;padding:13px;margin-top:4px;font:inherit;font-size:16px;font-weight:800;color:#1b1405;background:linear-gradient(180deg,#f9dc83,#e0a932);box-shadow:0 2px 0 #b98516;cursor:pointer}.advl .ghost{width:100%;border:1.5px solid #cbd5e1;background:#fff;border-radius:10px;padding:12px;margin-top:10px;font:inherit;font-size:15px;font-weight:700;color:#0f2a4a;cursor:pointer}.advl .or{display:flex;align-items:center;gap:10px;margin:14px 0 4px;color:#94a3b8;font-size:12px}.advl .or:before,.advl .or:after{content:"";flex:1;height:1px;background:#e2e8f0}.advl .ft{text-align:center;color:#64748b;font-size:12px;margin-top:18px}</style>';
     return css + '<div class="cc-main"><div class="advl" style="position:relative">' + (S.pub && S.pub.bg ? '<style>.advl .card{position:relative;z-index:1}</style><div style="position:absolute;left:0;right:0;top:0;height:' + GL + 'px;background:url(' + S.pub.bg + ') center/cover no-repeat;opacity:' + (Math.max(0, Math.min(100, Number(S.pub.bgPct) || 0)) / 100) + ';pointer-events:none"></div>' : '') + '<div class="top" style="position:relative">' + logo + '<h1>' + esc(BR.name || 'Advocate Diary') + '</h1><div class="wel">' + esc(BR.wel || 'Welcome to Advocate Diary') + '</div><div class="tag">' + esc(BR.tag || 'Your case diary — secure, simple, always with you') + '</div>' + brandLines(BR) + '</div>' +
       '<div class="card"><h2>' + T + '</h2>' +
-      '<label>User ID / Email</label><input id="cc-em" class="cc-in" type="text" name="username" list="ccIds" onfocus="if(!this.dataset.c){this.dataset.c=1;this.value=this.value.slice(0,0)}" autocomplete="username" autocapitalize="none" value="" placeholder="Your email">' + idList() +
+      '<label>User ID / Email</label><input id="cc-em" class="cc-in" type="text" name="username" list="ccIds" onfocus="if(!this.dataset.c){this.dataset.c=1;this.value=this.value.slice(0,0)}" autocomplete="username" autocapitalize="none" value="" placeholder="ईमेल या User ID (जैसे AD00101)">' + idList() +
       '<label>Password</label><input id="cc-pw" class="cc-in" type="password" autocomplete="current-password" placeholder="Password" onkeydown="if(event.key===\'Enter\')advCloud.login()">' +
       '<label style="display:flex;gap:8px;align-items:center;margin:10px 0 2px;font-weight:700;cursor:pointer"><input type="checkbox" id="cc-keep" ' + (localStorage.getItem('advKeep') !== '0' ? 'checked' : '') + ' style="width:20px;height:20px"> Keep me logged in <span style="color:#16a34a;font-size:19px">✔</span></label>' +
       (S.msg ? '<div class="' + (/\bsent\b/i.test(S.msg) ? 'cc-info' : 'cc-err') + '">' + esc(S.msg) + '</div>' : '') +
@@ -15383,7 +15569,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     return '<div class="cc-main"><div class="cc-center cc-box"><h2>📝 New Registration</h2><div class="cc-muted">यहीं पासवर्ड बनाइए। आपके ईमेल पर verification link भेजा जाएगा। Administrator की मंज़ूरी के बाद डेटा मिलेगा।</div>' +
       '<label>किस रूप में Apply कर रहे हैं?</label><select id="cc-sas" class="cc-in" onchange="advCloud.regAs(this.value)"><option value="admin"' + (as === 'admin' ? ' selected' : '') + '>🧑‍💼 Admin के रूप में Apply</option><option value="user"' + (as === 'user' ? ' selected' : '') + '>👤 User के रूप में Apply</option></select>' +
       (as === 'user' ? (S.sgrp ? '<div style="display:flex;align-items:center;gap:10px;background:#ecfdf5;border:1.5px solid #34d399;border-radius:12px;padding:10px 12px;margin:8px 0"><b style="flex:1;font-size:16px;color:#065f46">✔ चुना गया ग्रुप: ' + esc(S.sgrp) + '</b><button type="button" class="cc-b gray sm" onclick="advCloud.grpPick(\'\')">बदलें</button></div>' :
-        '<label>किस ग्रुप में जुड़ना है? कोड लिखें (जैसे AD01 या सिर्फ़ 1)</label><input id="cc-sgq" class="cc-in" autocapitalize="characters" autocomplete="off" placeholder="🔍 ग्रुप कोड खोजें" value="' + esc(S.sgq || '') + '" oninput="advCloud.grpFind(this.value)"><div id="cc-sgl" style="max-height:240px;overflow:auto;border:1.5px solid #cbd5e1;border-radius:12px;margin:6px 0 4px">' + grpListHtml(S.sgq || '') + '</div><div class="cc-muted">ग्रुप पर टैप करके चुनें — उसके बाद बाकी फ़ॉर्म खुलेगा। ग्रुप कोड अपने Admin से पूछें।</div>') : '') +
+        '<label>किस ग्रुप में जुड़ना है? कोड लिखें (जैसे AD001 या सिर्फ़ 1)</label><input id="cc-sgq" class="cc-in" autocapitalize="characters" autocomplete="off" placeholder="🔍 ग्रुप कोड खोजें" value="' + esc(S.sgq || '') + '" oninput="advCloud.grpFind(this.value)"><div id="cc-sgl" style="max-height:240px;overflow:auto;border:1.5px solid #cbd5e1;border-radius:12px;margin:6px 0 4px">' + grpListHtml(S.sgq || '') + '</div><div class="cc-muted">ग्रुप पर टैप करके चुनें — उसके बाद बाकी फ़ॉर्म खुलेगा। ग्रुप कोड अपने Admin से पूछें।</div>') : '') +
       (as === 'user' && !S.sgrp ? (S.msg ? '<div class="cc-err">' + esc(S.msg) + '</div>' : '') + '<button class="cc-b gray wide" style="margin-top:8px" onclick="advCloud.toLogin()">Back to sign in</button></div></div>' : '') +
       (as === 'user' && !S.sgrp ? '' : '<label>Full name</label><input id="cc-sn" class="cc-in" value="' + esc(S.sn || '') + '">' +
       '<label>Mobile number</label><input id="cc-sm" class="cc-in" inputmode="numeric" value="' + esc(S.sm || '') + '">' +
@@ -15427,11 +15613,12 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     if (!S.mymAt) { S.mymAt = Date.now(); setTimeout(function () { loadData({ id: S.prof.parentId || (S.pub && S.pub.masterUid), name: 'Master' }).catch(function (e) { S.mymErr = (!S.prof.canViewMaster ? 'Access to the Master data has not been enabled for your account yet.' : errText(e)); S.tab = 'mym'; draw(); }); }, 0); }
     return '<div class="cc-box">Loading…</div>';
   }
+  function myId() { var p = S.prof || {}; return String(p.userId || (p.role === 'master' ? 'AD000' : '')); }
   function vPanel() {
     var p = S.prof, body = '';
     if (S.tab === 'dash') body = vDash(); else if (S.tab === 'apps') body = vApps(); else if (S.tab === 'admins') body = vList('admin'); else if (S.tab === 'users') body = vList('user');
-    else if (S.tab === 'notify') body = vNotify(); else if (S.tab === 'data') body = vData(); else if (S.tab === 'view') body = vView() + vDl(); else if (S.tab === 'mym') body = vMym(); else if (S.tab === 'greq') body = vGrpReq(); else if (S.tab === 'edit') body = vEdit(); else body = vAcct();
-    return '<div class="cc-top">' + (curBuild() === 'master' ? '<button class="cc-b sm" style="background:#d9a441;color:#1b1405;font-weight:800" onclick="advCloud.close()">← ऐप पर वापस</button>' : '') + '<b>☁ ' + titleRole() + ' Control<small>' + esc(p.name || p.email) + ' (' + titleRole() + ') · ' + esc(p.email) + (S.prevLogin ? ' · Last login: ' + esc(S.prevLogin) : '') + '</small></b>' +
+    else if (S.tab === 'gcl' && role() === 'master') body = vGcl(); else if (S.tab === 'notify') body = vNotify(); else if (S.tab === 'data') body = vData(); else if (S.tab === 'view') body = vView() + vDl(); else if (S.tab === 'mym') body = vMym(); else if (S.tab === 'greq') body = vGrpReq(); else if (S.tab === 'edit') body = vEdit(); else body = vAcct();
+    return '<div class="cc-top">' + (curBuild() === 'master' ? '<button class="cc-b sm" style="background:#d9a441;color:#1b1405;font-weight:800" onclick="advCloud.close()">← ऐप पर वापस</button>' : '') + '<b>☁ ' + titleRole() + ' Control<small>' + esc(p.name || p.email) + ' (' + titleRole() + ') · ' + esc(p.email) + (myId() ? ' · 🆔 ID: ' + esc(myId()) : '') + (S.prevLogin ? ' · Last login: ' + esc(S.prevLogin) : '') + '</small></b>' +
       (curBuild() === 'master' || role() !== 'user' ? '<button class="cc-b gray sm" onclick="advCloud.refresh()">🔄</button>' : '') + '<button class="cc-b gray sm" onclick="advCloud.logout()">⏻ Logout</button>' + (curBuild() === 'admin' ? '' : '<button class="cc-b gray sm" onclick="advCloud.close()">✕</button>') + '</div>' + tabs() + '<div class="cc-main">' + body + '</div>';
   }
   function badgeOf(a) { var s = stateOf(a); return '<span class="cc-badge ' + s + '">' + (s === 'ok' ? 'Active' : s === 'blocked' ? 'Blocked' : 'Expired') + '</span>'; }
@@ -15442,14 +15629,90 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     var h = (S.prof.trial ? '<div class="cc-box" style="background:#fef3c7">⏳ <b>Free Trial:</b> ' + Math.max(0, daysLeft(S.prof.expiresAt)) + ' days left — awaiting Master approval' + (S.pubC ? ' · Contact: <b>' + esc(S.pubC) + '</b>' : '') + '</div>' : '');
     if (!S.listAt) { h += '<div class="cc-box">Loading data…</div>'; setTimeout(function () { fetchList().catch(function (e) { toast(errText(e)); }); }, 0); return h; }
     if (role() === 'master') {
-      h += '<div class="cc-box"><button class="cc-b grn wide" onclick="advCloud.publish()">⬆ Update data for viewers</button><div class="cc-muted">Last update: ' + esc(localStorage.getItem('advCloudPubAt') || '-') + '</div><div class="cc-muted">🔄 Auto-sync चालू — बदलाव लगभग 5 सेकंड में सर्वर पर पहुँचते हैं<br><span id="ccChkTxt"></span></div></div>';
+      h += '<div class="cc-box"><button class="cc-b grn wide" onclick="advCloud.publish()">⬆ Update data for viewers</button><div class="cc-muted">App version: <b>' + esc(vsRun()) + '</b></div><div class="cc-muted">Last update: ' + esc(localStorage.getItem('advCloudPubAt') || '-') + '</div><div class="cc-muted">🔄 Auto-sync चालू — बदलाव लगभग 5 सेकंड में सर्वर पर पहुँचते हैं<br><span id="ccChkTxt"></span></div></div>';
+      h += vsHtml();
       h += '<div class="cc-grid"><div class="cc-stat" style="cursor:pointer" onclick="advCloud.flt(\'admin\',\'\')"><b>' + ad.length + '</b><span>Total Admins</span></div><div class="cc-stat" style="cursor:pointer" onclick="advCloud.flt(\'user\',\'\')"><b>' + us.length + '</b><span>Total Users</span></div><div class="cc-stat" style="cursor:pointer" onclick="advCloud.flt(\'admin\',\'ok\')"><b>' + (act(ad) + act(us)) + '</b><span>Active</span></div><div class="cc-stat" style="cursor:pointer" onclick="advCloud.flt(\'admin\',\'bad\')"><b>' + (L.length - act(ad) - act(us)) + '</b><span>Blocked / Expired</span></div></div>';
-      var soon = L.filter(function (x) { var d = daysLeft(x.expiresAt); return stateOf(x) === 'ok' && d <= 7; });
-      h += '<div class="cc-box"><b>⏰ Expiring within 7 days (' + soon.length + ')</b>' + soon.map(function (x) { return '<div class="cc-muted">' + esc(x.name || x.email) + ' (' + x.role + ') — ' + fmt(x.expiresAt) + '</div>'; }).join('') + '</div>';
+      var soon = L.filter(function (x) { var d = daysLeft(x.expiresAt); return stateOf(x) !== 'blocked' && d <= 7; }).sort(function (a, b) { return a.expiresAt - b.expiresAt; });
+      var exh = soon.length ? '<div class="cc-box" style="background:#fff4f2;border-color:#f3c4bd"><b style="color:#b42318">⏰ ' + soon.length + ' खाते जल्द खत्म हो रहे हैं (7 दिन में)</b>' + soon.map(function (x) { var d = daysLeft(x.expiresAt); return '<div class="ex-b ' + (d <= 2 ? 'r' : 'y') + '" onclick="advCloud.goAcc(\'' + String(x.id).replace(/'/g, '') + '\')">' + (d <= 2 ? '🔴' : '🟡') + ' <b>' + esc(x.name || x.email) + '</b><small>' + (x.role === 'admin' ? 'Admin' : 'User') + '</small><span class="d">' + (d < 0 ? 'समाप्त' : d === 0 ? 'आज' : d + ' दिन बाद') + '</span></div>'; }).join('') + '</div>' : '<div class="cc-box" style="background:#f0faf4">✅ अगले 7 दिन में कोई खाता खत्म नहीं हो रहा</div>';
+      h = exh + h;
     } else {
       h += '<div class="cc-grid"><div class="cc-stat"><b>' + (S.prof.userCount || 0) + ' / ' + (S.prof.maxUsers || 0) + '</b><span>Users (created / limit)</span></div><div class="cc-stat"><b>' + act(us) + '</b><span>Active</span></div><div class="cc-stat"><b>' + (us.length - act(us)) + '</b><span>Blocked / Expired</span></div><div class="cc-stat"><b>' + Math.max(0, daysLeft(S.prof.expiresAt)) + '</b><span>Your days left</span></div></div>';
     }
     return h;
+  }
+  /* ===== Version Status (Master) ===== */
+  function vsFetch(url) {
+    return fetch(url + (url.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var lm = r.headers.get('last-modified') || '';
+      return r.json().then(function (j) { return { ok: 1, j: j || {}, lm: lm, url: url }; });
+    }).catch(function (e) { return { ok: 0, err: String((e && e.message) || e), url: url }; });
+  }
+  function vsRun() { if (window.ADV_APP_VERSION) return window.ADV_APP_VERSION; try { var t = (document.getElementById('adv-autoupdate') || {}).textContent || '', m = /var V='([^']+)'/.exec(t); if (m) return m[1]; } catch (e) { } return ''; }
+  function vsLoad() {
+    S.vs = null; draw();
+    var sb = (window.ADV_SB_URL || 'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/') + 'version.json';
+    Promise.all([vsFetch('version.json'), vsFetch(sb)]).then(function (r) { S.vs = { gh: r[0], sb: r[1], at: Date.now() }; draw(); });
+  }
+  function vsLine(lab, o, key) {
+    var abs = o.url; try { abs = new URL(o.url, location.href).href; } catch (e) { }
+    if (!o.ok) return '<div class="vs-l"><b>' + lab + '</b><span class="vs-bad">' + (/404/.test(o.err || '') ? 'फ़ाइल रखी नहीं है' : 'पढ़ा नहीं जा सका') + '</span><small>' + (/404/.test(o.err || '') ? 'इस जगह version.json अपलोड करें:' : esc(o.err || '')) + '<br>' + esc(abs) + '</small></div>';
+    var n = o.j[key] || o.j.version || '';
+    var t = ''; if (o.lm) { try { t = new Date(o.lm).toLocaleString('hi-IN'); } catch (e) { t = o.lm; } }
+    return '<div class="vs-l"><b>' + lab + '</b><span class="vs-v">' + (n ? esc(n) : 'नंबर नहीं मिला') + '</span><small>' + (t ? 'फ़ाइल बदली: ' + esc(t) + '<br>' : '') + esc(abs) + '</small></div>';
+  }
+  function vsCmp(a, b) {
+    if (!a.ok || !b.ok) return '<div class="vs-st wn">⚠ दोनों जगह पढ़ नहीं सके — तुलना नहीं हो सकती</div>';
+    return '';
+  }
+  function vsCard(title, key, run) {
+    var v = S.vs, g = v.gh, s = v.sb, gn = g.ok ? (g.j[key] || g.j.version || '') : '', sn = s.ok ? (s.j[key] || s.j.version || '') : '';
+    var h = '<div class="vs-c"><div class="vs-t">' + title + '</div>';
+    if (run) h += '<div class="vs-l"><b>इस ऐप में अभी चल रहा</b><span class="vs-v">' + esc(run) + '</span></div>' + (gn ? (gn === run ? '<div class="vs-st ok">✅ यह GitHub के वर्ज़न के बराबर है — अप-टू-डेट</div>' : '<div class="vs-st wn">⬆ GitHub पर ' + esc(gn) + ' है — ऐप बंद करके दोबारा खोलें / reload करें</div>') : '');
+    h += vsLine('GitHub (version.json)', g, key) + vsLine('Supabase (version.json)', s, key);
+    if (g.ok && s.ok) h += gn && sn ? (gn === sn ? '<div class="vs-st ok">✅ GitHub और Supabase का नंबर मेल खाता है</div>' : '<div class="vs-st wn">⚠ GitHub (' + esc(gn) + ') और Supabase (' + esc(sn) + ') अलग हैं — जहाँ पुराना है वहाँ version.json बदलें</div>') : '<div class="vs-st wn">⚠ किसी एक जगह इस ऐप का नंबर नहीं लिखा</div>';
+    else h += vsCmp(g, s);
+    return h + '</div>';
+  }
+  function vsHtml() {
+    var btn = '<button class="cc-b wide" onclick="advCloud.vsToggle()">' + (S.vsOpen ? '▲ Version Status बंद करें' : '📦 Version Status') + '</button>';
+    if (!S.vsOpen) return '<div class="cc-box">' + btn + '</div>';
+    if (!S.vs) return '<div class="cc-box">' + btn + '<div class="cc-muted" style="margin-top:8px">जाँच हो रही है…</div></div>';
+    var at = ''; try { at = new Date(S.vs.at).toLocaleTimeString('hi-IN'); } catch (e) { }
+    return '<div class="cc-box">' + btn + vsCard('🖥 Master ऐप', 'master', vsRun()) + vsCard('👥 User / Admin ऐप (index.html)', 'user', '') +
+      '<div class="cc-muted" style="margin:6px 0">ℹ User/Admin के फ़ोन में कौन-सा वर्ज़न चल रहा है, यह यहाँ नहीं दिखता — यहाँ सिर्फ़ वह वर्ज़न है जो GitHub/Supabase पर रखा है।</div>' +
+      '<div style="display:flex;gap:6px"><button class="cc-b sm" style="flex:1" onclick="advCloud.vsLoad()">🔄 दोबारा जाँचें</button>' + (window.ADV_GUIDE_B64 ? '<button class="cc-b sm" style="flex:1" onclick="advOpenGuide()">📄 अपडेट गाइड (PDF)</button>' : '') + '</div>' +
+      '<div class="cc-muted" style="margin-top:6px">आख़िरी जाँच: ' + esc(at) + '</div></div>';
+  }
+  /* ===== compact account rows (नाम/ईमेल/ग्रुप/वैलिडिटी) + ▼ से पूरी डिटेल ===== */
+  function accGrp(a) { if (a.role === 'admin') return gnorm(a.groupCode) || a.name || '—'; var p = accPar(a); return p ? (gnorm(p.groupCode) || p.name || 'Admin') : 'Master (direct)'; }
+  function accByName(a, b) { return (a.name || a.email || '').localeCompare(b.name || b.email || ''); }
+  function accRowC(a, kids, showMob) {
+    var id = String(a.id).replace(/'/g, ''), open = !!(S.accOpen && S.accOpen[a.id]), d = daysLeft(a.expiresAt);
+    var h = '<div class="acc accx st-' + stateOf(a) + '"><div class="accx-h" onclick="advCloud.accTog(\'' + id + '\')">' +
+      '<span class="acc-av">' + esc(String(a.name || a.email || '?').trim().charAt(0).toUpperCase()) + '</span>' +
+      '<div class="acc-nm"><b>' + esc(a.name || '(no name)') + '<span class="acc-role ' + a.role + '">' + (a.role === 'admin' ? 'Admin' : 'User') + '</span></b>' +
+      '<small>' + esc(a.email || '') + (showMob && a.mobile ? ' · ' + esc(a.mobile) : '') + (a.userId ? ' · 🆔 ' + esc(a.userId) : '') + '</small>' +
+      '<small>👥 ' + esc(accGrp(a)) + ' · 📅 ' + fmt(a.expiresAt) + ' · ' + (d < 0 ? 'समाप्त' : d + ' दिन') + '</small></div>' +
+      badgeOf(a) + '<span class="accx-ar">' + (open ? '▲' : '▼') + '</span></div>';
+    if (open) h += '<div class="accx-b">' + accInfo(a, {}) + accRights(a) + accPerm(a) + accActs(a) + (kids || '') + '</div>';
+    return h + '</div>';
+  }
+  function vListGrouped(r, L) {
+    S.accOpen = S.accOpen || {};
+    if (r === 'admin') return L.map(function (a) {
+      var kids = (S.list || []).filter(function (x) { return x.role === 'user' && x.parentId === a.id; }).sort(accByName);
+      var kh = '<div class="accx-k"><div class="cc-muted" style="margin:8px 0 4px"><b>👥 इस Admin के Users (' + kids.length + ')</b></div>' +
+        (kids.length ? kids.map(function (u) { return accRowC(u, '', true); }).join('') : '<div class="cc-muted">कोई यूज़र नहीं।</div>') + '</div>';
+      return accRowC(a, kh, true);
+    }).join('');
+    var g = {}, keys = [];
+    L.forEach(function (a) { var k = accGrp(a); if (!g[k]) { g[k] = []; keys.push(k); } g[k].push(a); });
+    keys.sort(function (a, b) { return a === 'Master (direct)' ? -1 : b === 'Master (direct)' ? 1 : a.localeCompare(b); });
+    return keys.map(function (k) {
+      return (keys.length > 1 ? '<div class="accx-gh"><span>👥 ' + esc(k) + '</span><span>' + g[k].length + ' User</span></div>' : '') +
+        g[k].map(function (a) { return accRowC(a, '', false); }).join('');
+    }).join('');
   }
   function vList(r) {
     var L = S.list.filter(function (x) { return x.role === r; }), q = S.q.toLowerCase(), isM = role() === 'master';
@@ -15460,20 +15723,57 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     var h = (S.flt ? '<div class="cc-info">Filter: ' + (S.flt === 'ok' ? 'Active' : 'Blocked / Expired') + ' &nbsp; <a href="#" onclick="advCloud.flt(\'\',\'\');return false">✕ Clear</a></div>' : '') + '<div class="cc-row" style="margin-bottom:10px"><input class="cc-in" style="flex:1;margin:0" placeholder="🔍 Search" value="' + esc(S.q) + '" oninput="advCloud.search(this.value)"><button class="cc-b grn" onclick="advCloud.add(\'' + r + '\')">➕ ' + (r === 'admin' ? 'New Admin' : 'New User') + '</button></div>';
     if (r === 'user' && !isM) h += '<div class="cc-muted" style="margin-bottom:8px">Limit: ' + (S.prof.userCount || 0) + ' / ' + (S.prof.maxUsers || 0) + ' · Your validity: ' + fmt(S.prof.expiresAt) + '</div>';
     if (!L.length) h += '<div class="cc-box cc-muted">No accounts.</div>';
-    return h + L.map(function (a) {
-      var par = S.list.filter(function (x) { return x.id === a.parentId; })[0], canV = isM ? a.masterCanView : a.adminCanView;
-      return '<div class="cc-box"><div class="cc-row"><b style="flex:1">' + esc(a.name || '(no name)') + (a.role === 'user' && a.coAdmin ? ' <span style="display:inline-block;font-size:12px;font-weight:800;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:999px;padding:1px 8px">🤝 Co-Admin</span>' : '') + (a.role === 'admin' && a.groupCode ? ' <span style="display:inline-block;font-size:12px;font-weight:800;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:999px;padding:1px 8px">👥 ' + esc(a.groupCode) + '</span>' : '') + '</b>' + badgeOf(a) + '</div><div class="cc-muted">' + esc(a.email) + (a.mobile ? ' · ' + esc(a.mobile) : '') + '</div>' +
-        '<div class="cc-muted">Expires: <b>' + fmt(a.expiresAt) + '</b> (' + daysLeft(a.expiresAt) + ' days)' + (a.role === 'admin' ? ' · Users: <b>' + (a.userCount || 0) + '/' + (a.maxUsers || 0) + '</b>' : '') + '</div>' +
-        (isM && a.role === 'user' ? '<div class="cc-muted">Admin: ' + esc(par ? (par.name || par.email) : 'Master (direct)') + '</div>' : '') +
-        '<div class="cc-muted">Last login: ' + fmtT(a.lastLogin) + (isM ? ' · Can view Master data: ' + (a.canViewMaster ? '✅ Yes' : '⛔ No') : '') + (isM && a.canEditMaster ? ' · Can edit ✅' : '') + '</div>' +
-        '<div class="cc-row" style="margin-top:8px"><button class="cc-b sm" onclick="advCloud.edit(\'' + a.id + '\')">✏ Edit</button>' +
-        (a.status === 'active' ? '<button class="cc-b sm red" onclick="advCloud.status(\'' + a.id + '\',\'blocked\')">🚫 Block</button>' : '<button class="cc-b sm grn" onclick="advCloud.status(\'' + a.id + '\',\'active\')">✅ Unblock</button>') +
-        '<button class="cc-b sm gray" onclick="advCloud.reset(\'' + a.id + '\')">📧 Reset</button>' +
-        (isM && a.role === 'user' && par && par.role === 'admin' ? '<button class="cc-b sm gold" style="background:#d9a441;color:#1b1405" onclick="advCloud.setCo(\'' + a.id + '\',' + (a.coAdmin ? 'false' : 'true') + ')">' + (a.coAdmin ? '🤝 Co-Admin → User' : '🤝 User → Co-Admin') + '</button>' : '') +
-        '<button class="cc-b sm gray" ' + (canV ? '' : 'disabled style="opacity:.4"') + ' onclick="advCloud.data(\'' + a.id + '\')">🗂 Data</button>' +
-        (isM ? '<button class="cc-b sm gray" onclick="advCloud.mview(\'' + a.id + '\',' + (a.canViewMaster ? 'false' : 'true') + ')">' + (a.canViewMaster ? '👁 Master data: ON' : '👁 Master data: OFF') + '</button><button class="cc-b sm gray" onclick="advCloud.medit(\'' + a.id + '\',' + (a.canEditMaster ? 'false' : 'true') + ')">' + (a.canEditMaster ? '✏ Edit: ON' : '✏ Edit: OFF') + '</button><button class="cc-b sm red" onclick="advCloud.del(\'' + a.id + '\')">🗑</button>' : '') + (a.role === 'user' && (isM || role() === 'admin') ? (!isM ? '<button class="cc-b sm gray" onclick="advCloud.medit(\'' + a.id + '\',' + (a.canEditMaster ? 'false' : 'true') + ')">' + (a.canEditMaster ? '✏ Edit: ON' : '✏ Edit: OFF') + '</button>' : '') + '<button class="cc-b sm gray" onclick="advCloud.napp(\'' + a.id + '\',' + (a.needsApproval ? 'false' : 'true') + ')">' + (a.needsApproval ? '☑ अनुमोदन चाहिए' : '☐ सीधे लागू') + '</button><button class="cc-b sm gray" onclick="advCloud.perms(\'' + a.id + '\')">🔑 अधिकार</button>' : '') + (a.role === 'admin' && isM ? '<button class="cc-b sm gray" onclick="advCloud.perms(\'' + a.id + '\')">🔑 अधिकार</button>' : '') + '</div></div>';
-    }).join('');
+    return h + vListGrouped(r, L);
   }
+  /* ===== साझा खाता-कार्ड (Admin / User / ग्रुप — सब जगह एक जैसा) ===== */
+  function accOc(fn, id, extra) { return 'advCloud.' + fn + '(\'' + String(id).replace(/'/g, '') + '\'' + (extra === undefined ? '' : ',' + extra) + ')'; }
+  function accChip(txt, cls, oc) { return oc ? '<button type="button" class="acc-chip ' + cls + '" onclick="' + oc + '">' + txt + '</button>' : '<span class="acc-chip ' + cls + '">' + txt + '</span>'; }
+  function accPar(a) { return (S.list || []).filter(function (x) { return x.id === a.parentId; })[0]; }
+  function accHead(a) {
+    return '<div class="acc-h"><span class="acc-av">' + esc(String(a.name || a.email || '?').trim().charAt(0).toUpperCase()) + '</span><div class="acc-nm"><b>' + esc(a.name || '(no name)') +
+      '<span class="acc-role ' + a.role + '">' + (a.role === 'admin' ? 'Admin' : 'User') + '</span>' + (a.role === 'admin' && a.groupCode ? '<span class="acc-role grp">👥 ' + esc(a.groupCode) + '</span>' : '') + '</b><small>' + esc(a.email || '') + (a.mobile ? ' · ' + esc(a.mobile) : '') + '</small></div>' + badgeOf(a) + '</div>';
+  }
+  function accInfo(a, o) {
+    var d = daysLeft(a.expiresAt), par = accPar(a), isM = role() === 'master', c = [];
+    c.push('<div>📅 Validity<br><b>' + fmt(a.expiresAt) + '</b> · ' + (d < 0 ? 'समाप्त' : d + ' दिन') + '</div>');
+    c.push('<div>🕒 Last login<br><b>' + fmtT(a.lastLogin) + '</b></div>');
+    if (a.role === 'admin') c.push('<div>👥 Users<br><b>' + (a.userCount || 0) + ' / ' + (a.maxUsers === -1 ? '∞' : (a.maxUsers || 0)) + '</b></div>');
+    else if (isM) c.push('<div>🧑‍💼 Admin<br><b>' + esc(par ? (par.name || par.email) : 'Master (direct)') + '</b></div>');
+    if (o && o.cases !== undefined) c.push('<div>📁 केस<br><b>' + (o.cases == null ? '—' : o.cases) + '</b></div>');
+    return '<div class="acc-grid">' + c.join('') + '</div>';
+  }
+  function accRights(a, ro) {
+    var r = role(), isM = r === 'master', par = accPar(a), out = [], T = function (fn, v) { return ro ? '' : accOc(fn, a.id, v); };
+    if (isM) out.push(accChip('👁 Master data', a.canViewMaster ? 'on' : 'off', T('mview', a.canViewMaster ? 'false' : 'true')));
+    if (isM || (r === 'admin' && a.role === 'user')) out.push(accChip('✏ Edit', a.canEditMaster ? 'on' : 'off', T('medit', a.canEditMaster ? 'false' : 'true')));
+    if (a.role === 'user' && (isM || r === 'admin')) out.push(accChip(a.needsApproval ? '☑ अनुमोदन चाहिए' : '⚡ सीधे लागू', a.needsApproval ? 'warn' : 'on', T('napp', a.needsApproval ? 'false' : 'true')));
+    if (a.role === 'user' && a.coAdmin) out.push(accChip('🤝 Co-Admin', 'co', isM && par && par.role === 'admin' ? T('setCo', 'false') : ''));
+    else if (isM && a.role === 'user' && par && par.role === 'admin') out.push(accChip('🤝 Co-Admin', 'off', T('setCo', 'true')));
+    return out.length ? '<div class="acc-chips">' + out.join('') + '</div>' : '';
+  }
+  function accPerm(a) {
+    var r = role(); if (!(r === 'master' || (r === 'admin' && a.role === 'user'))) return '';
+    var p = {}; try { p = permsOf(a); } catch (e) { }
+    var L = [['date', '📅 तारीख़/नोट'], ['edit', '✏ फ़ील्ड'], ['create', '➕ नया केस'], ['del', '🗑 हटाना']], ex = a.perms || {};
+    if (a.role === 'user' && !a.coAdmin) L = L.filter(function (x) { return x[0] !== 'del'; });
+    var h = L.map(function (x) { return accChip(x[1], p[x[0]] ? 'on' : 'off', ''); });
+    if (ex.grpEdit === true) h.push(accChip('👥 ग्रुप डेटा', 'on', ''));
+    if (ex.noSrv === true) h.push(accChip('🚫 सर्वर पर नहीं', 'warn', ''));
+    return '<div class="acc-lab">🔑 अभी मिले अधिकार</div><div class="acc-chips">' + h.join('') + '</div>';
+  }
+  function accActs(a) {
+    var isM = role() === 'master', r = role(), canV = isM ? a.masterCanView : a.adminCanView, h = '';
+    h += '<button class="cc-b sm" onclick="' + accOc('edit', a.id) + '">✏ Edit</button>';
+    h += '<button class="cc-b sm gray" onclick="' + accOc('reset', a.id) + '">📧 Reset</button>';
+    h += '<button class="cc-b sm gray" ' + (canV ? '' : 'disabled style="opacity:.4"') + ' onclick="' + accOc('data', a.id) + '">🗂 Data</button>';
+    if ((a.role === 'user' && (isM || r === 'admin')) || (a.role === 'admin' && isM)) h += '<button class="cc-b sm gray" onclick="' + accOc('perms', a.id) + '">🔑 अधिकार बदलें</button>';
+    if (false && isM && (a.role === 'admin' || a.role === 'user') && a.requestStatus !== 'pending' && a.requestStatus !== 'rejected') h += '<button class="cc-b sm ccRoleB" onclick="' + accOc('roleBox', a.id) + '">🔁 ' + (a.role === 'admin' ? 'Admin → User' : 'User → Admin') + '</button>';
+    var dz = '';
+    dz += a.status === 'active' ? '<button class="cc-b sm red" onclick="' + accOc('status', a.id, '\'blocked\'') + '">🚫 Block</button>' : '<button class="cc-b sm grn" onclick="' + accOc('status', a.id, '\'active\'') + '">✅ Unblock</button>';
+    if (isM) dz += '<button class="cc-b sm red" onclick="' + accOc('del', a.id) + '">🗑 Delete…</button>';
+    return '<div class="cc-row ccActs acc-acts">' + h + '</div><div class="acc-danger"><div>⚠ खतरनाक कार्य</div><div style="display:flex;gap:6px">' + dz + '</div></div>';
+  }
+  function accCard(a, o) { o = o || {}; return '<div class="acc st-' + stateOf(a) + '">' + accHead(a) + accInfo(a, o) + accRights(a) + accPerm(a) + accActs(a) + '</div>'; }
   function vNotify() {
     var r = role(), h = '';
     if (r !== 'user') {
@@ -15808,7 +16108,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     f.push({ k: 'name', l: 'Name', v: a ? a.name : '' });
     if (isNew) { f.push({ k: 'uid', l: 'User ID (login के लिए: a-z 0-9 . _ -)', v: '' }); f.push({ k: 'email', l: 'Email (password reset link यहाँ आएगा)', t: 'email', v: '' }); f.push({ k: 'pass', l: 'Initial password (6+ characters)', t: 'text', v: '' }); }
     f.push({ k: 'mobile', l: 'Mobile', t: 'tel', v: a ? a.mobile : '' });
-    var def = a ? ymd(new Date(ms(a.expiresAt))) : ''; f.push({ k: 'exp', l: 'Expiry date (time limit)', t: 'date', v: def, h: !isM ? 'Your validity (' + fmt(S.prof.expiresAt) + ') is the maximum' : '' });
+    var def = a ? ymd(new Date(ms(a.expiresAt))) : (!isM && S.prof.expiresAt ? ymd(new Date(ms(S.prof.expiresAt))) : ''); f.push({ k: 'exp', l: 'Expiry date (time limit)', t: 'date', v: def, h: !isM ? 'Your validity (' + fmt(S.prof.expiresAt) + ') is the maximum' : '' });
     if (r === 'admin' && isM) { f.push({ k: 'max', l: 'Users allowed (limit)', t: 'number', v: a ? (a.maxUsers > 0 ? a.maxUsers : 0) : 5 }); f.push({ k: 'unl', l: 'Unlimited users (ऊपर की limit ignore)', t: 'checkbox', v: a ? a.maxUsers === -1 : false }); f.push({ k: 'cu', l: 'यह Admin Users बना सकता है', t: 'checkbox', v: a ? a.canCreateUsers !== false : true }); }
     f.push({ k: 'og', l: 'Offline days (बिना online आए कितने दिन चलेगा)', t: 'number', v: a ? (a.offlineDays || 3) : 3, h: !isM ? 'आपकी सीमा: ' + (S.prof.offlineDays || 3) + ' दिन' : '' });
     if (r === 'admin' && isM) f.push({ k: 'pv', l: 'इस Admin के Users आपस में एक-दूसरे का डेटा देख सकें', t: 'checkbox', v: a ? !!a.peerView : false });
@@ -15823,6 +16123,10 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
 
   /* ---------- public API ---------- */
   var api = window.advCloud = {
+    gcScan: function () { gcs().loaded = false; return gcScan(); }, gcFlt: function (k) { gcs().flt = k; draw(); }, gcSel: function (t, on) { gcs().sel[t] = !!on; draw(); }, gcAll: function () { var G = gcs(), R = gcRows(), all = R.length && R.every(function (r) { return G.sel[r.tid]; }); R.forEach(function (r) { G.sel[r.tid] = !all; }); draw(); }, gcDl: gcDl, gcDel: gcDel, gcIds: gcIds,
+    accTog: function (id) { S.accOpen = S.accOpen || {}; S.accOpen[id] = !S.accOpen[id]; draw(); },
+    vsToggle: function () { S.vsOpen = !S.vsOpen; if (S.vsOpen) vsLoad(); else draw(); }, vsLoad: function () { vsLoad(); },
+    goAcc: function (id) { var a = acctById(id); if (!a) return; S.q = a.name || a.email || ''; S.flt = ''; S.tab = a.role === 'admin' ? 'admins' : 'users'; draw(); },
     accounts: async function () { try { if (S.prof && !S.listAt) await fetchList(); } catch (e) { } return { me: S.prof, list: S.list || [], ownCount: S.ownCaseCount }; },
     build: curBuild(),
     status: function () { var n = '', r = '', c = null; if (S.prof && S.screen !== 'login') { n = S.prof.name || S.prof.email || ''; r = S.prof.role; } else { try { c = JSON.parse(localStorage.getItem('advCloudCache') || 'null'); } catch (e) { } if (c && c.nm && ['login', 'cfg', 'signup'].indexOf(S.screen) < 0) { n = c.nm; r = c.role; } } if (!n) return null; var pend = false; try { pend = fnv(localStorage.getItem('advDiaryCases') || '[]') !== localStorage.getItem('advCloudLastHash'); } catch (e) { } return { name: n, role: r, online: navigator.onLine, last: S.lastSync || 0, syncing: !!S.syncing, pending: pend, err: S.syncErr || '' }; },
@@ -17518,7 +17822,7 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
   var BASE = 'https://advocategovindpandey-prog.github.io/advocate-diary/';
   var DEF = { master: BASE + 'master.html?v=18', admin: BASE + 'admin.html?v=18', user: BASE + 'user.html?v=18' };
   function linkFresh(u, d) { if (!u) return d; var m = /v=(\d+)/.exec(u), k = /v=(\d+)/.exec(d); if (m && k && +m[1] < +k[1]) return d; return u; }
-  var NAMES = { master: '👑 Master', admin: '🧑‍💼 Admin', user: '👤 User' };
+  var NAMES = { master: '👑 Master', admin: '🧑‍💼 Admin', user: '👥 User / Admin' };
   function $(id) { return document.getElementById(id); }
   function build() { try { return (window.advCloud && advCloud.build) || 'app'; } catch (e) { return 'app'; } }
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
@@ -17703,7 +18007,7 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
   function openEditLinks() {
     var L = getLinks(), o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2147483400;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px';
     var b = document.createElement('div'); b.style.cssText = 'background:#fff;color:#0f172a;border-radius:16px;padding:14px;width:100%;max-width:460px;max-height:88vh;overflow:auto;font-family:system-ui,sans-serif';
-    b.innerHTML = '<b style="font-size:16px">✏ लिंक बदलें</b>' + ['master', 'admin', 'user'].map(function (k) { return '<div style="margin-top:10px;font-weight:800;font-size:13px">' + NAMES[k] + ' ऐप का लिंक</div><input data-k="' + k + '" value="' + esc(L[k]) + '" style="width:100%;box-sizing:border-box;border:1px solid #94a3b8;border-radius:9px;padding:9px;font-size:13px">'; }).join('') + '<div style="display:flex;gap:8px;margin-top:12px"><button id="lkSave" style="flex:1;border:0;border-radius:10px;background:#16a34a;color:#fff;padding:10px;font:800 14px system-ui">💾 सेव</button><button id="lkReset" style="border:0;border-radius:10px;background:#fee2e2;color:#991b1b;padding:10px 12px;font:800 13px system-ui">↺ डिफ़ॉल्ट</button><button id="lkX" style="border:0;border-radius:10px;background:#e2e8f0;padding:10px 12px;font:800 13px system-ui">✕</button></div>';
+    b.innerHTML = '<b style="font-size:16px">✏ लिंक बदलें</b>' + ['master', 'user'].map(function (k) { return '<div style="margin-top:10px;font-weight:800;font-size:13px">' + NAMES[k] + ' ऐप का लिंक</div><input data-k="' + k + '" value="' + esc(L[k]) + '" style="width:100%;box-sizing:border-box;border:1px solid #94a3b8;border-radius:9px;padding:9px;font-size:13px">'; }).join('') + '<div style="display:flex;gap:8px;margin-top:12px"><button id="lkSave" style="flex:1;border:0;border-radius:10px;background:#16a34a;color:#fff;padding:10px;font:800 14px system-ui">💾 सेव</button><button id="lkReset" style="border:0;border-radius:10px;background:#fee2e2;color:#991b1b;padding:10px 12px;font:800 13px system-ui">↺ डिफ़ॉल्ट</button><button id="lkX" style="border:0;border-radius:10px;background:#e2e8f0;padding:10px 12px;font:800 13px system-ui">✕</button></div>';
     o.appendChild(b); document.body.appendChild(o);
     b.querySelector('#lkX').onclick = function () { o.remove(); };
     b.querySelector('#lkReset').onclick = function () { lsSet('advShareLinks', '{}'); o.remove(); refreshLinkUi(); toast('डिफ़ॉल्ट लिंक लगा दिए'); };
@@ -17714,7 +18018,7 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
     };
   }
   function refreshLinkUi() { var b = $('ccLinkBox'); if (b) b.remove(); var s = $('ccShareSheet'); if (s) { s.remove(); openShareSheet(); } }
-  function whichLinks() { return build() === 'master' ? ['master', 'admin', 'user'] : [build() === 'admin' ? 'admin' : 'user']; }
+  function whichLinks() { return build() === 'master' ? ['master', 'user'] : ['user']; }
   function openShareSheet() {
     var old = $('ccShareSheet'); if (old) old.remove();
     var o = document.createElement('div'); o.id = 'ccShareSheet'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483300;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:12px';
@@ -17888,28 +18192,31 @@ var fabs = {};
 function mkLink(id, txt, title, onTap, defLeft, defTop, sz) {
   var Z = sz || SZ;
   var b = document.createElement('button'); b.id = id; b.type = 'button'; b.textContent = txt; b.title = title;
-  b.style.cssText = 'position:fixed;width:' + Z + 'px;height:' + Z + 'px;border-radius:50%;border:0;background:#0f2a4a;color:#fff;font-size:' + Math.round(Z * 0.48) + 'px;line-height:1;z-index:2147482100;box-shadow:0 2px 6px #0006,0 0 0 2px #d9a441;display:none;touch-action:none;padding:0;margin:0;left:' + Math.max(0, defLeft) + 'px;top:' + (defTop || 12) + 'px';
+  b.style.cssText = 'position:absolute;zoom:1;width:' + Z + 'px;height:' + Z + 'px;border-radius:50%;border:0;background:#0f2a4a;color:#fff;font-size:' + Math.round(Z * 0.48) + 'px;line-height:1;z-index:2147482100;box-shadow:0 2px 6px #0006,0 0 0 2px #d9a441;display:none;touch-action:none;padding:0;margin:0';
   b.dataset.defLeft = defLeft; b.dataset.defTop = defTop || 12;
-  document.body.appendChild(b);
-  try { var p = JSON.parse(localStorage.getItem('advFabPos:' + id) || 'null'); if (p) { b.style.left = Math.max(0, Math.min(innerWidth - Z, p.x)) + 'px'; b.style.top = Math.max(0, Math.min(innerHeight - Z, p.y)) + 'px'; } } catch (e) { }
-  function opRect() { return { left: 0, top: 0 }; } /* fixed = viewport coords, स्क्रॉल से अप्रभावित */
+  document.documentElement.appendChild(b); /* पेज (document) पर चिपका: किसी डिब्बे के अंदर कटकर छिपेगा नहीं */
+  function put(x, y) { var de = document.documentElement; var mx = de.clientWidth - Z - 3, my = Math.max(de.scrollHeight, innerHeight) - Z - 3; b.style.left = Math.max(3, Math.min(mx, x)) + 'px'; b.style.top = Math.max(3, Math.min(my, y)) + 'px'; }
+  b._home = function () { b.style.left = Math.max(3, Math.min(document.documentElement.clientWidth - Z - 3, +b.dataset.defLeft)) + 'px'; b.style.top = (+b.dataset.defTop) + 'px'; };
+  var p = null; try { p = JSON.parse(localStorage.getItem('advPagePos:' + id) || 'null'); } catch (e) { }
+  if (p) { b.style.left = Math.max(3, Math.min(document.documentElement.clientWidth - Z - 3, p.x)) + 'px'; b.style.top = Math.max(3, p.y) + 'px'; } else b._home();
   var sx, sy, ox, oy, drag = false, moved = false;
-  b.addEventListener('pointerdown', function (e) { drag = true; moved = false; sx = e.clientX; sy = e.clientY; var r = b.getBoundingClientRect(); ox = r.left; oy = r.top; try { b.setPointerCapture(e.pointerId); } catch (x) { } });
+  b.addEventListener('pointerdown', function (e) { drag = true; moved = false; sx = e.pageX; sy = e.pageY; ox = parseFloat(b.style.left) || 0; oy = parseFloat(b.style.top) || 0; try { b.setPointerCapture(e.pointerId); } catch (x) { } });
   b.addEventListener('pointermove', function (e) {
-    if (!drag) return; var dx = e.clientX - sx, dy = e.clientY - sy; if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return; moved = true;
-    var vx = Math.max(0, Math.min(innerWidth - Z, ox + dx)), vy = Math.max(0, Math.min(innerHeight - Z, oy + dy)), or = opRect();
-    b.style.left = (vx - or.left) + 'px'; b.style.top = (vy - or.top) + 'px'; e.preventDefault();
+    if (!drag) return; var dx = e.pageX - sx, dy = e.pageY - sy; if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return; moved = true;
+    put(ox + dx, oy + dy);
+    if (e.clientY < 50) window.scrollBy(0, -12); else if (e.clientY > innerHeight - 50) window.scrollBy(0, 12);
+    e.preventDefault();
   });
   b.addEventListener('pointercancel', function () { drag = false; });
-  b.addEventListener('pointerup', function () { if (!drag) return; drag = false; if (moved) { try { localStorage.setItem('advFabPos:' + id, JSON.stringify({ x: parseInt(b.style.left), y: parseInt(b.style.top) })); } catch (e) { } } else { try { onTap(); } catch (e) { } } });
+  b.addEventListener('pointerup', function () { if (!drag) return; drag = false; if (moved) { try { localStorage.setItem('advPagePos:' + id, JSON.stringify({ x: parseFloat(b.style.left), y: parseFloat(b.style.top) })); } catch (e) { } } else { try { onTap(); } catch (e) { } } });
   return b;
 }
 function resetPos() {
-  try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('advFabPos:') === 0) localStorage.removeItem(k); }); localStorage.removeItem('advCloudFabPos'); localStorage.removeItem('advUdFabPos'); } catch (e) { }
-  ['ref', 'srv', 'md'].forEach(function (k) { var b = fabs[k]; if (!b) return; b.style.left = Math.max(0, +b.dataset.defLeft) + 'px'; b.style.top = (+b.dataset.defTop || 12) + 'px'; });
+  try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('advPagePos:') === 0 || k.indexOf('advFabPos:') === 0) localStorage.removeItem(k); }); localStorage.removeItem('advCloudFabPos'); } catch (e) { }
+  Object.keys(fabs).forEach(function (k) { if (fabs[k] && fabs[k]._home) fabs[k]._home(); });
   var f = document.getElementById('cc-fab'); if (f) { f.style.left = '10px'; f.style.top = 'auto'; f.style.bottom = '70px'; }
-  var u = document.getElementById('advUdFab'); if (u) { u.style.left = (innerWidth - 66) + 'px'; u.style.top = (innerHeight - 180) + 'px'; }
 }
+window.advResetFabPos = resetPos;
 var ROWS = [['hideRef','🔄 Refresh बटन'],['hideSrv','🔗 सर्वर से जुड़ो बटन']];
 function settingsUI() {
   var host = document.getElementById('fabVisOptions'); if (!host || document.getElementById('advFabSet')) return;
@@ -17928,14 +18235,15 @@ function tick() {
   cl.toggle('adv-user-mode', window.ADV_BUILD === 'user');
   if (fabs.ref) fabs.ref.style.display = cfg.hideRef ? 'none' : 'block';
   if (fabs.srv) fabs.srv.style.display = cfg.hideSrv ? 'none' : 'block';
+  if (fabs.md) { var ds = document.querySelector('.dashboard-shell'); fabs.md.style.display = (ds && ds.offsetParent !== null && !cfg.hideMd) ? 'block' : 'none'; }
   var old = document.getElementById('advFabBar'); if (old) old.remove();
-  settingsUI(); syncBoxes();
 }
 function init() {
   fabs.ref = mkLink('advFabRefA', '🔄', 'Refresh (खिसका सकते हैं)', function () {
     if (window.advCloud && advCloud.doRefresh && window.__advUid) advCloud.doRefresh(); else note('📴 रिफ्रेश के लिए पहले लॉगिन करें और नेटवर्क चालू रखें');
   }, innerWidth - 2 * SZ - 20);
   fabs.srv = mkLink('advFabSrv', '🔗', 'सर्वर से जुड़ो (खिसका सकते हैं)', function () { if (typeof window.__advServerLink === 'function') window.__advServerLink(true); else note('📴 पहले लॉगिन करें'); }, innerWidth - SZ - 10);
+  fabs.md = mkLink('advFabMd', '☑', 'केस चुनें / हटाएँ (खिसका सकते हैं)', function () { if (window.advMdOpen) window.advMdOpen(); }, 10, 90, 46);
   setInterval(tick, 800); tick();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
@@ -18484,12 +18792,170 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 })();
 </script>
 
+
+<style id="adv-justify-v1">
+html:has(#sendOverlay:not(.hidden) #histScroll) :is(.advArrow,#cc-fab,#advFabRefA,#advFabSrv,#advFabMd,[id^=advFab]){display:none!important}
+#cc-root .cc-top{background:#33507a!important}
+#cc-root .cc-top button{background:#e8eef8!important;color:#2b4670!important;box-shadow:none!important;border:1px solid #ccd8ec!important;font-size:12px!important;font-weight:800!important;min-height:36px!important;padding:5px 6px!important;flex:1 1 22%!important;margin:0!important;justify-content:center;text-align:center}
+#cc-root #ccLoginLine,#cc-root #ccLoginOpts:not(.ccMenuOpen){width:100%;display:flex;flex-wrap:wrap;gap:6px}
+#cc-root .cc-tabs{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px;background:#f4f6fa!important;overflow:visible!important;padding:8px!important}
+#cc-root .cc-tabs button{background:#e8eef8!important;color:#2b4670!important;border:1px solid #ccd8ec!important;border-radius:8px!important;font-size:12px!important;padding:6px 2px!important;min-height:36px;white-space:normal!important;margin:0!important}
+#cc-root .cc-tabs button.on{background:#efeafb!important;color:#53409a!important;border-color:#b9a9ea!important}
+#cc-root .cc-b{background:#e8eef8!important;color:#2b4670!important;border:1px solid #ccd8ec!important;box-shadow:none!important;font-size:12.5px!important;padding:8px 8px!important;border-radius:8px!important}
+#cc-root .cc-b.red{background:#fbeaea!important;color:#98383b!important;border-color:#f0cccc!important}
+#cc-root .cc-b.grn{background:#e7f4ee!important;color:#25684b!important;border-color:#c5e3d4!important}
+#cc-root .cc-b.on,#cc-root .cc-b.ccRoleB{background:#efeafb!important;color:#53409a!important;border-color:#d9cff3!important}
+#cc-root .ccActs{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px}
+#cc-root .ccActs>*{margin:0!important;min-width:0!important;width:100%;min-height:36px;text-align:center}
+</style>
+<script id="adv-hist-v3">
+(function(){
+  function master(){var b=window.ADV_BUILD;return b==='master'||b==='admin'}
+  var PAL=[['#ede7f6','#4527a0'],['#e0f2f1','#00695c'],['#fff3e0','#b45309'],['#fff8e1','#8a6d00'],['#e3f2fd','#0d47a1'],['#fce4ec','#ad1457'],['#e8f5e9','#2e7d32'],['#efebe9','#5d4037']];
+  function pal(n){var s=0;for(var i=0;i<n.length;i++)s=(s*31+n.charCodeAt(i))>>>0;return PAL[s%PAL.length]}
+  function who(c,d){try{
+    var by=c.dateBy&&c.dateBy[d];if(by)return String(by);
+    var hs=(c.hist||[]).filter(function(x){return x&&x.f==='nextDate'&&x.n===d});
+    if(hs.length){var l=hs[hs.length-1];if(l.by)return String(l.by)}
+    var ds=histUnionDates(c);
+    if(ds.length&&ds[ds.length-1]===d){var nw=(c.hist||[]).filter(function(x){return x&&x.f==='new'})[0];if(nw&&nw.by)return String(nw.by)}
+    return ''}catch(x){return ''}}
+  function find(id){return cases.find(function(x){return x.id===id})}
+  function q(s){return [].slice.call(document.querySelectorAll('#sendOverlayContent '+s))}
+  var BOX='flex:0 0 104px;width:104px;box-sizing:border-box;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:8px;padding:6px 4px;font:800 12px system-ui,sans-serif';
+  function ucol(n){try{if(window.__advColorOn&&!window.__advColorOn())return '#334155';if(window.__advUcolor)return window.__advUcolor(n)}catch(e){}return pal(n)[1]}
+  function badge(c,d){var n=who(c,d);if(!n)return '<span style="'+BOX+';background:#f1f3f6;color:#8a94a6">—</span>';var k=ucol(n),bg=/^#[0-9a-f]{6}$/i.test(k)?k+'1f':'#f1f3f6',bd=/^#[0-9a-f]{6}$/i.test(k)?k+'55':'#d5dce8';return '<span title="अपडेट किया: '+esc(n)+'" style="'+BOX+';background:'+bg+';color:'+k+';border:1px solid '+bd+'">'+esc(n)+'</span>'}
+  var B='border:1px solid #ccd8ec;border-radius:8px;padding:0 4px;height:38px;font:800 12px system-ui,sans-serif;background:#e8eef8;color:#2b4670;flex:1 1 0;min-width:0';
+  var R=B+';background:#fbeaea;color:#98383b;border-color:#f0cccc';
+  function show(id,arr){
+    var c=find(id);if(!c)return;var m=master(),h=arr||histUnionDates(c);
+    document.querySelectorAll('.options-dialog:not(.hidden),.inline-date:not(.hidden)').forEach(function(o){o.classList.add('hidden')});
+    var rows=h.map(function(d,i){return '<div class="hv3row" style="display:flex;gap:6px;align-items:center;height:46px;flex:none;box-sizing:border-box;border-bottom:1px solid #eef1f6">'+(m?'<input type="checkbox" class="hchk" style="width:20px;height:20px;flex:none">':'')+'<span class="small" style="width:24px;flex:none">'+(i+1)+'.</span>'+(m?'<input type="date" class="hdate" value="'+d+'" style="flex:1;min-width:0;height:36px;padding:4px 6px;border:1px solid #cbd4e1;border-radius:8px">':'<b style="flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden">'+fmt(d)+'</b>')+badge(c,d)+'</div>'}).join('')||'<div class="empty">अभी कोई History नहीं।</div>';
+    document.getElementById('sendOverlayContent').innerHTML='<div style="display:flex;flex-direction:column;max-height:calc(100vh - 60px)">'
+      +'<div style="display:flex;align-items:center;gap:8px;flex:none"><h2 style="margin:0;flex:1">📜 History'+(m?' Edit':'')+'</h2><button type="button" data-h="back" style="'+B+';flex:0 0 84px">⬅ Back</button></div>'
+      +'<p class="small" style="margin:4px 0 6px;flex:none">केस: '+vsName(c)+' ('+esc(c.caseNo)+') · कुल '+h.length+'</p>'
+      +'<div id="histScroll" style="flex:0 1 auto;min-height:0;max-height:min(462px,calc(100vh - 230px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1px solid #d5dce8;border-radius:10px;padding:0 8px">'+rows+'</div>'
+      +(m?'<div style="display:flex;gap:6px;margin-top:8px;flex:none"><button type="button" data-h="all" style="'+B+'">☑ सब चुनें</button><button type="button" data-h="del" style="'+R+'">🗑 चुनी (0)</button><button type="button" data-h="wipe" style="'+R+'">सब हटाएँ</button></div>':'')
+      +'<div style="display:flex;gap:6px;margin-top:6px;flex:none">'+(m?'<button type="button" data-h="save" style="'+B+';background:#e7f4ee;color:#25684b;border-color:#c5e3d4">💾 Save</button>':'')+'<button type="button" data-h="back" style="'+B+'">⬅ Back</button></div></div>';
+    var box=document.getElementById('sendOverlayContent').firstChild;
+    function count(){var b=box.querySelector('[data-h=del]');if(b)b.textContent='🗑 चुनी ('+q('.hchk').filter(function(k){return k.checked}).length+')'}
+    function remove(idx){var a=histCollect(),names=idx.map(function(i){return a[i]?esc(fmt(a[i])):'खाली'}).join(', ');
+      askCaptcha({title:'⚠️ '+idx.length+' तारीखें हटाएं?',warn:'<b>चेतावनी:</b> ये तारीखें स्थायी रूप से मिट जाएँगी: <b>'+names+'</b>',okLabel:'तारीखें हटाएं (Confirm)',onOk:function(){if(!master())return;var left=a.filter(function(d,i){return idx.indexOf(i)<0});histApply(id,left);show(id)}})}
+    box.addEventListener('change',count);
+    box.addEventListener('click',function(e){var k=e.target.getAttribute('data-h');if(!k)return;
+      if(k==='back')return closeSendOptions();
+      if(!master())return;
+      var ks=q('.hchk');
+      if(k==='all'){var on=!ks.every(function(x){return x.checked});ks.forEach(function(x){x.checked=on});count()}
+      if(k==='del'){var idx=[];ks.forEach(function(x,i){if(x.checked)idx.push(i)});if(!idx.length)return alert('पहले टिक लगाकर तारीखें चुनें।');remove(idx)}
+      if(k==='wipe'&&ks.length)remove(ks.map(function(x,i){return i}));
+      if(k==='save'){var v=histCollect();if(v.filter(Boolean).length<histUnionDates(c).length)return alert('तारीख हटाने के लिए टिक लगाकर "चुनी" दबाएँ।');histApply(id,v);closeSendOptions()}
+    });
+    document.getElementById('sendOverlay').classList.remove('hidden');document.body.style.overflow='hidden';
+  }
+  window.histEdit=show;window.showHistory=function(id){show(id)};
+})();
+</script>
+<script id="adv-btn-panel-v1">
+(function(){
+  var KEY='advFabCfg',POS='advNavPairPos';
+  function $(i){return document.getElementById(i)}
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return {}}}
+  function save(c){try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}}
+  var st=document.createElement('style');
+  st.textContent='html body #advUdFab,html #advFabSingle,html #advFabUp,html #advFabDown,html body #navUpBtn,html body #navDownBtn,html body #globalPartScrollFloatBtn{display:none!important}'
+   +'html.advh-cloud body #cc-fab{display:none!important}'
+   +'.advArrow{position:fixed;z-index:2147482000;zoom:1!important;opacity:.92;width:46px;height:46px;border:0;border-radius:50%;background:#142b4a;color:#fff;font:900 26px/1 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);padding:0;touch-action:none}'
+   +'html.advh-nav .advArrow{display:none}'
+   +'#alDash #advFabSettings,#alDash #fabVisOptions{display:none!important}'
+   +'#alDash #navArrowOptions>h3,#alDash #navArrowOptions>p,#alDash #navArrowOptions>.small,#alDash #navArrowOptions>button,#alDash #navArrowOptions>br{display:none!important}';
+  document.head.appendChild(st);
+  function go(up){
+    var t=null;try{t=window._navScrollTarget&&window._navScrollTarget()}catch(e){}
+    if(t&&t.scrollTo)t.scrollTo({top:up?0:t.scrollHeight,behavior:'smooth'});
+    else window.scrollTo({top:up?0:document.documentElement.scrollHeight,behavior:'smooth'});
+  }
+  var arrows=[];
+  function mkArrow(up){
+    var el=document.createElement('button');el.type='button';el.className='advArrow';el.id=up?'advArrowUp':'advArrowDown';el.textContent=up?'\u2191':'\u2193';el.setAttribute('aria-label',up?'सबसे ऊपर':'सबसे नीचे');document.body.appendChild(el);
+    var key=POS+(up?'Up':'Down'),d=null;
+    function place(x,y){el.style.left=Math.max(0,Math.min(innerWidth-46,x))+'px';el.style.top=Math.max(0,Math.min(innerHeight-46,y))+'px'}
+    function restore(){var p=null;try{p=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}place(p?p.x:innerWidth-58,p?p.y:innerHeight-(up?200:142))}
+    restore();window.addEventListener('resize',restore);
+    el.addEventListener('pointerdown',function(e){d={sx:e.clientX,sy:e.clientY,ox:el.offsetLeft,oy:el.offsetTop,m:false};try{el.setPointerCapture(e.pointerId)}catch(x){}});
+    el.addEventListener('pointermove',function(e){if(!d)return;var dx=e.clientX-d.sx,dy=e.clientY-d.sy;if(!d.m&&Math.abs(dx)+Math.abs(dy)<8)return;d.m=true;place(d.ox+dx,d.oy+dy);e.preventDefault()});
+    el.addEventListener('pointerup',function(){if(!d)return;var m=d.m;d=null;if(m){try{localStorage.setItem(key,JSON.stringify({x:el.offsetLeft,y:el.offsetTop}))}catch(e){}}else go(up)});
+    el.addEventListener('pointercancel',function(){d=null});
+    arrows.push({key:key,restore:restore});
+  }
+  mkArrow(true);mkArrow(false);
+  function restore(){arrows.forEach(function(a){try{localStorage.removeItem(a.key)}catch(e){}a.restore()})}
+  var ROWS=[['hideNav','⬆⬇ ऊपर / नीचे के बटन'],['hideCloud','☁ क्लाउड बटन'],['hideRef','🔄 रिफ्रेश बटन (पेज पर चिपकने वाला)'],['hideSrv','🔗 लिंक / सर्वर बटन (पेज पर चिपकने वाला)'],['hideMd','☑ केस चुनें बटन (पेज पर चिपकने वाला)'],['ai','🎤🤖 Mic और Robot बटन'],['lite','💡 Light / रंग बटन']];
+  function shown(k){var c=load();try{if(k==='ai')return settings.hideFloatAi===false;if(k==='lite')return settings.showLiteBtn===true}catch(e){return false}return c[k]!==true}
+  function set(k,on){
+    if(k==='ai'||k==='lite'){try{if(k==='ai')settings.hideFloatAi=!on;else settings.showLiteBtn=on;persist();var h=document.documentElement.classList;h.toggle('adv-ai-on',settings.hideFloatAi===false);h.toggle('adv-lite-on',settings.showLiteBtn===true);['aivTog','aivMic'].forEach(function(i){var e=$(i);if(e&&k==='ai')e.style.setProperty('display',on?'':'none',on?'':'important')})}catch(e){}}
+    else{var c=load();c[k]=!on;save(c)}
+    apply();
+  }
+  function panel(){
+    var host=$('alDash');if(!host)return;var s=$('advBtnPanel');
+    if(!s){
+      s=document.createElement('div');s.className='set-sec';s.id='advBtnPanel';s.style.cssText='border:2px solid #142b4a;border-radius:12px;padding:10px;margin:0 0 10px';
+      s.innerHTML='<h3 style="margin-top:0">🔘 स्क्रीन के बटन — दिखाएँ / छिपाएँ</h3><p class="small">टिक = बटन दिखेगा। ⬆ और ⬇ अलग-अलग खिसकते हैं; दिखाने/छिपाने का टिक एक है। 🔄 🔗 ☑ को हाथ से खींचकर जहाँ छोड़ेंगे, पेज की उसी जगह चिपके रहेंगे।</p>'
+       +ROWS.map(function(r){return '<label class="opt" style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="checkbox" data-btnk="'+r[0]+'"> '+r[1]+'</label>'}).join('')
+       +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm gray" data-act="reset">↺ सभी बटनों की जगह Default करें</button><button type="button" class="btn sm" data-act="cloud">☁ Cloud Control खोलें</button></div>';
+      s.addEventListener('change',function(e){var k=e.target.getAttribute('data-btnk');if(k)set(k,e.target.checked)});
+      s.addEventListener('click',function(e){var a=e.target.getAttribute('data-act');if(a==='reset'){restore();if(window.advResetFabPos)window.advResetFabPos()}if(a==='cloud'){try{advCloud.open()}catch(x){}}});
+    }
+    if(host.firstElementChild!==s)host.insertBefore(s,host.firstChild);
+    s.querySelectorAll('input[data-btnk]').forEach(function(i){var v=shown(i.getAttribute('data-btnk'));if(i.checked!==v)i.checked=v});
+  }
+  function apply(){var c=load(),h=document.documentElement.classList;h.toggle('advh-nav',c.hideNav===true);h.toggle('advh-cloud',c.hideCloud===true);panel()}
+  apply();setInterval(apply,800);
+})();
+</script>
+
+<style id="adv-fix-20261205">
+html body #cc-root .cc-tabs{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;position:relative;scrollbar-width:none;grid-template-columns:none!important;flex:0 0 auto!important}
+html body #cc-root .cc-tabs::-webkit-scrollbar{display:none}
+html body #cc-root .cc-tabs button{flex:0 0 auto!important;white-space:nowrap!important;padding:6px 14px!important;min-height:36px}
+.accx{padding:0!important;overflow:hidden}
+.accx-h{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer}
+.accx-h .acc-nm{flex:1;min-width:0}
+.accx-h .acc-nm small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.accx-ar{flex:0 0 34px;height:34px;border-radius:8px;background:#e8eef8;color:#2b4670;display:flex;align-items:center;justify-content:center;font-weight:900}
+.accx-b{padding:4px 12px 12px;border-top:1px solid #e3e8f0}
+.accx-k{margin:8px 0 0 6px;border-left:3px solid #ccd8ec;padding-left:8px}
+.accx-gh{margin:14px 2px 4px;font-weight:800;color:#2b4670;font-size:13px;display:flex;justify-content:space-between}
+</style>
+<script id="adv-fix-20261205-js">
+(function(){
+  var sx=0,busy=0,hooked=null;
+  function bar(){return document.querySelector('#cc-root .cc-tabs')}
+  document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('cc-tabs'))sx=t.scrollLeft},true);
+  function fix(center){var b=bar();if(!b)return;if(!center)b.scrollLeft=sx;var a=b.querySelector('button.on');if(!a)return;var l=a.offsetLeft,r=l+a.offsetWidth;
+    if(center||l<b.scrollLeft||r>b.scrollLeft+b.clientWidth){var to=Math.max(0,l-(b.clientWidth-a.offsetWidth)/2);try{b.scrollTo({left:to,behavior:center?'smooth':'auto'})}catch(e){b.scrollLeft=to}sx=to}}
+  setInterval(function(){var r=document.getElementById('cc-root');if(!r||hooked===r)return;hooked=r;
+    new MutationObserver(function(){if(busy)return;busy=1;setTimeout(function(){busy=0;fix(false)},0)}).observe(r,{childList:true,subtree:true})},700);
+  document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('#cc-root .cc-tabs button');if(b)setTimeout(function(){fix(true)},90)},true);
+  /* पेज स्वाइप: दाएँ/बाएँ स्वाइप से अगला/पिछला टैब */
+  var x0=0,y0=0,t0=0,ok=false;
+  function hscroll(el,stop){while(el&&el!==stop&&el.nodeType===1){var cs=getComputedStyle(el);if((cs.overflowX==='auto'||cs.overflowX==='scroll')&&el.scrollWidth>el.clientWidth+4)return true;el=el.parentNode}return false}
+  document.addEventListener('touchstart',function(e){ok=false;var r=document.getElementById('cc-root');if(!r||!r.classList.contains('on')||e.touches.length!==1)return;var t=e.target;if(!t||!r.contains(t))return;
+    if(t.closest&&t.closest('input,select,textarea,.cc-tabs,.cc-top,table,.cc-tbl'))return;if(hscroll(t,r)||document.querySelector('.cc-modal'))return;
+    x0=e.touches[0].clientX;y0=e.touches[0].clientY;t0=Date.now();ok=true},{passive:true});
+  document.addEventListener('touchend',function(e){if(!ok)return;ok=false;var c=e.changedTouches&&e.changedTouches[0];if(!c)return;var dx=c.clientX-x0,dy=c.clientY-y0;
+    if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6||Date.now()-t0>800)return;
+    var b=[].slice.call(document.querySelectorAll('#cc-root .cc-tabs button'));if(!b.length)return;var i=-1;b.forEach(function(x,k){if(x.classList.contains('on'))i=k});if(i<0)i=0;
+    var n=dx<0?i+1:i-1;if(n<0||n>=b.length)return;b[n].click()},{passive:true});
+})();
+</script>
 </script>
 <script id="adv-live-loader">
 /* adv-live-loader: APK एक बार install करने के बाद GitHub पर इसी नाम की नई फाइल डालने से पूरा UI बदल जाता है।
    नई फाइल phone में सेव रहती है, इसलिए offline में भी वही UI खुलता है। Data (localStorage) को छूता नहीं। */
 (function(){
-  var STAMP='20261204-035109';
+  var STAMP='20261204-074311';
   try{window.ADV_LIVE_BUILD=STAMP}catch(e){}
   var BASE='https://advocategovindpandey-prog.github.io/advocate-diary/';
   var LS=null;try{LS=window.localStorage}catch(e){}
@@ -18573,6 +19039,22 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
       boot(rec.html,true,rec.stamp);
     }).catch(function(){lr('advLiveHas');lr('advLiveTry');boot(embedded(),false)});
   }else setTimeout(function(){boot(embedded(),false)},0); /* async: parser खत्म होने के बाद लिखो, ताकि पुराना shell पूरी तरह हट जाए */
+})();
+</script>
+<script id="adv-autoupdate">
+(function(){var V='2026-12-05.7',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
+function banner(t){try{var b=document.getElementById('advUpdBar');if(!b){b=document.createElement('div');b.id='advUpdBar';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:2147483000;background:#17365d;color:#fff;border-radius:12px;padding:12px 14px;font:700 14px system-ui,sans-serif;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3)';(document.body||document.documentElement).appendChild(b)}b.textContent=t}catch(e){}}
+function J(u){return fetch(u+(u.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
+function clearAll(){var jobs=[];try{if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}
+ try{if(window.caches)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!=='adv-live'}).map(function(k){return caches.delete(k)}))}))}catch(e){}return Promise.all(jobs).catch(function(){})}
+function viaSupabase(){return J(SB+'version.json').then(function(j){var n=j&&(j[KEY]||j.version);if(!n||n<=V)return;
+ if(sessionStorage.getItem('advSbTry')===n)return;sessionStorage.setItem('advSbTry',n);
+ banner('🔄 नया वर्ज़न '+n+' उपलब्ध है — ऐप का नया लिंक/APK खोलें');setTimeout(function(){var b=document.getElementById('advUpdBar');if(b)b.remove()},9000)})}
+function viaHost(){return J('version.json').then(function(j){var n=j&&(j[KEY]||j.version);if(!n||n===V)return 'ok';
+ var tried=sessionStorage.getItem('advUpdTry');if(tried===n)return 'ok';sessionStorage.setItem('advUpdTry',n);
+ banner('🔄 नया वर्ज़न '+n+' मिला — अपडेट हो रहा है…');return clearAll().then(function(){setTimeout(function(){location.reload()},900)}).then(function(){return 'ok'})})}
+function chk(){try{if(!navigator.onLine)return;viaHost().catch(function(){return viaSupabase()}).catch(function(){})}catch(e){}}
+setTimeout(chk,3000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,30*60*1000);
 })();
 </script>
 </body></html>
