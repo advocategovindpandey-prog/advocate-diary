@@ -16729,15 +16729,27 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
         }, function () { });
       } catch (e) { }
     }
-    function gnTick() {
+    function gnDedupe(list) {
+  var seen = {}; try { seen = JSON.parse(lsGet('advGrpSeenV1', '{}')) || {}; } catch (e) { seen = {}; }
+  var out = list.filter(function (n) {
+    var key = n.k + '|' + n.t + '|' + (n.at || '');
+    if (seen[key]) return false;
+    seen[key] = Date.now(); return true;
+  });
+  var keys = Object.keys(seen);
+  if (keys.length > 600) { keys.sort(function (a, b) { return seen[a] - seen[b]; }).slice(0, keys.length - 600).forEach(function (k) { delete seen[k]; }); }
+  lsSet('advGrpSeenV1', JSON.stringify(seen));
+  return out;
+}
+     function gnTick() {
       try {
         gnWatch(); if (!S.prof || !TS.id) return;
         var map = {}, sig = []; Object.keys(TS.docs || {}).forEach(function (k) { var x = TS.docs[k]; if (!x || !x.cid) return; map[k] = x; sig.push(k + ':' + (x.h || '') + (x.del === true ? 'd' : '')); });
         sig = sig.sort().join('|'); (OV.own || []).forEach(function (c) { sig += '|' + c.id + ':' + (c.nextDate || ''); });
-        if (GN.sig === null) { GN.sig = sig; GN.prev = map; gnSchedule(); return; }
+        if (GN.sig === null) { if (!GN.warmAt) GN.warmAt = Date.now(); if (Date.now() - GN.warmAt < 8000) return; GN.sig = sig; GN.prev = map; gnSchedule(); return; }
         if (sig === GN.sig) return;
         var ch = [], me = S.prof.id; Object.keys(map).forEach(function (k) { var x = map[k], o = GN.prev[k]; if (o && o.h === x.h && o.del === x.del) return; if (x.byUid === me && x.del !== true) return; var c = {}, oc = {}; try { c = JSON.parse(x.c || '{}'); } catch (e) { } try { if (o) oc = JSON.parse(o.c || '{}'); } catch (e) { } var lh = (c.hist || []).slice(-1)[0] || {}; ch.push({ k: k + (x.h || ''), t: x.del === true ? 'del' : (o ? 'upd' : 'new'), c: c, by: lh.by || x.by || x.ownerName || '', byEmail: lh.byEmail || x.byEmail || '', at: lh.at || Date.now(), changes: o ? diffC(oc, c) : [] }); });
-        GN.sig = sig; GN.prev = map; gnSchedule(); gnAnnounce(ch); if (ch.length && !(S.prof.perms && S.prof.perms.notif === false)) { try { ovApply(); } catch (e) { } } if (GN.mail && (role() === 'master' || role() === 'admin') && !(S.prof.perms && S.prof.perms.nMail === false)) ch.filter(function (n) { return n.t !== 'del' && ((GN.mailOpts || {})[n.t === 'new' ? 'newc' : 'upd'] !== false); }).slice(0, 1).forEach(mailAsk);
+        GN.sig = sig; GN.prev = map; ch = gnDedupe(ch); gnSchedule(); gnAnnounce(ch); if (ch.length && !(S.prof.perms && S.prof.perms.notif === false)) { try { ovApply(); } catch (e) { } } if (GN.mail && (role() === 'master' || role() === 'admin') && !(S.prof.perms && S.prof.perms.nMail === false)) ch.filter(function (n) { return n.t !== 'del' && ((GN.mailOpts || {})[n.t === 'new' ? 'newc' : 'upd'] !== false); }).slice(0, 1).forEach(mailAsk);
       } catch (e) { }
     }
     document.addEventListener('click', function f() { try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { } document.removeEventListener('click', f, true); }, true);
@@ -19036,7 +19048,53 @@ html:has(#sendOverlay:not(.hidden) #histScroll) :is(.advArrow,#cc-fab,#advFabRef
   function q(s){return [].slice.call(document.querySelectorAll('#sendOverlayContent '+s))}
   var BOX='flex:0 0 104px;width:104px;box-sizing:border-box;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:8px;padding:6px 4px;font:800 12px system-ui,sans-serif';
   function ucol(n){try{if(window.__advColorOn&&!window.__advColorOn())return '#334155';if(window.__advUcolor)return window.__advUcolor(n)}catch(e){}return pal(n)[1]}
-  function badge(c,d){var n=who(c,d);if(!n)return '<span style="'+BOX+';background:#f1f3f6;color:#8a94a6">—</span>';var k=ucol(n),bg=/^#[0-9a-f]{6}$/i.test(k)?k+'1f':'#f1f3f6',bd=/^#[0-9a-f]{6}$/i.test(k)?k+'55':'#d5dce8';return '<span title="अपडेट किया: '+esc(n)+'" style="'+BOX+';background:'+bg+';color:'+k+';border:1px solid '+bd+'">'+esc(n)+'</span>'}
+  /* ===== अपडेट करने वाले की जानकारी (chip टैप करने पर) — यूज़र के लिए मास्क ===== */
+function advMaskMob(m){
+  var d=String(m||'').replace(/\D/g,''); if(d.length>10) d=d.slice(-10);
+  if(d.length<7) return 'X'.repeat(d.length);
+  return d.slice(0,4)+'XXX'+d.slice(-3);
+}
+function advMaskEm(e){
+  e=String(e||''); var at=e.lastIndexOf('@'); if(at<1) return '';
+  var u=e.slice(0,at), dom=e.slice(at);
+  return u.charAt(0)+'X'+(u.length>2?u.charAt(2):'')+'X'+dom;
+}
+function advWhoFind(name,c){
+  var out={name:name,id:'',role:'',email:'',mobile:''};
+  try{
+    var hs=(c&&c.hist||[]).filter(function(x){return x&&String(x.by||'')===name});
+    var h=hs[hs.length-1]||{};
+    out.id=h.byUid||''; out.role=h.byRole||h.r||''; out.email=h.byEmail||'';
+    var pool=[S.prof||{}].concat(S.list||[]);
+    var u=pool.filter(function(x){return x&&x.name===name})[0];
+    if(u){ out.id=u.userId||u.id||out.id; out.role=u.role||out.role; out.email=u.email||out.email; out.mobile=u.mobile||''; }
+  }catch(e){}
+  return out;
+}
+window.advWhoTap=function(el){
+  try{
+    var name=el.getAttribute('data-who')||'';
+    var cid=el.getAttribute('data-cid')||'';
+    var c=((typeof cases!=='undefined')?cases:[]).filter(function(x){return x&&String(x.id)===cid})[0];
+    var w=advWhoFind(name,c);
+    var mask=(typeof role==='function' && role()==='user');
+    var mob=mask?advMaskMob(w.mobile):(String(w.mobile||'').replace(/\D/g,'').slice(-10)||'—');
+    var em=mask?advMaskEm(w.email):(w.email||'—');
+    var box=document.getElementById('advWhoBox'); if(box) box.remove();
+    box=document.createElement('div'); box.id='advWhoBox';
+    box.style.cssText='margin:8px 0;padding:10px 12px;border:1px solid #cbd4e1;border-radius:10px;background:#f8fafc;font:13px system-ui,sans-serif;color:#172033;line-height:1.7';
+    box.innerHTML='<b>👤 '+esc(w.name||name)+'</b><br>'+
+      'ID: <b>'+esc(w.id||'—')+'</b><br>'+
+      'रोल: <b>'+esc(w.role||'—')+'</b><br>'+
+      'ईमेल: <b>'+esc(em)+'</b><br>'+
+      'मोबाइल: <b>'+esc(mob)+'</b>'+
+      '<div style="margin-top:6px"><button class="btn sm gray" onclick="document.getElementById(\'advWhoBox\').remove()">बंद करें</button></div>';
+    var anchor=document.querySelector('#sendOverlayContent p.small');
+    if(anchor&&anchor.parentNode) anchor.parentNode.insertBefore(box,anchor.nextSibling);
+    else document.getElementById('sendOverlayContent').prepend(box);
+  }catch(e){}
+};
+function badge(c,d){var n=who(c,d);if(!n)return '<span style="'+BOX+';background:#f1f3f6;color:#8a94a6">—</span>';var k=ucol(n),bg=/^#[0-9a-f]{6}$/i.test(k)?k+'1f':'#f1f3f6',bd=/^#[0-9a-f]{6}$/i.test(k)?k+'55':'#d5dce8';return '<span onclick="advWhoTap(this)" data-who="'+esc(n)+'" data-cid="'+esc(c.id||'')+'" data-d="'+esc(d)+'" title="अपडेट किया: '+esc(n)+' (टैप करें)" style="cursor:pointer;'+BOX+';background:'+bg+';color:'+k+';border:1px solid '+bd+'">'+esc(n)+'</span>'}
   var B='border:1px solid #ccd8ec;border-radius:8px;padding:0 4px;height:38px;font:800 12px system-ui,sans-serif;background:#e8eef8;color:#2b4670;flex:1 1 0;min-width:0';
   var R=B+';background:#fbeaea;color:#98383b;border-color:#f0cccc';
   function show(id,arr){
@@ -19254,7 +19312,7 @@ html body #cc-root .cc-tabs button{flex:0 0 auto!important;white-space:nowrap!im
 })();
 </script>
 <script id="adv-autoupdate">
-(function(){var V='2026-12-06.1',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
+(function(){var V='2026-12-06.3',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
 function esc2(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function J(u){return fetch(u+(u.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
 function clearAll(){var jobs=[];try{if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}
