@@ -13062,7 +13062,7 @@ function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)
   async function mobCheck(m, uid) { if (!m) return; var d = await S.fb.getDoc(ref('ids/m' + m)); if (d.exists() && d.data().uid !== uid) throw new Error('यह मोबाइल नंबर किसी दूसरे खाते में पहले से है'); }
   async function mobMap(a) { try { var m = mobD(a.mobile); if (m.length !== 10) return; var d = await S.fb.getDoc(ref('ids/m' + m)); if (d.exists() && d.data().uid !== a.id) return; await S.fb.setDoc(ref('ids/m' + m), { email: String(a.email || '').toLowerCase(), uid: a.id }); if (a.mobKey !== m) await S.fb.updateDoc(ref('users/' + a.id), { mobKey: m }); a.mobKey = m; } catch (e) { } }
   function daysLeft(t) { return Math.ceil((ms(t) - Date.now()) / 86400000); }
-  function stateOf(p) { if (!p) return 'none'; if (p.status !== 'active') return 'blocked'; if (ms(p.expiresAt) < Date.now()) return 'expired'; return 'ok'; }
+  function stateOf(p) { if (!p) return 'none'; if (p.status === 'blocked') return 'blocked'; if (p.expiresAt && ms(p.expiresAt) < Date.now()) return 'expired'; return 'ok'; }
   function toast(m) { var t = document.createElement('div'); t.className = 'cc-toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4200); }
   function errText(e) {
     var c = (e && e.code) || '';
@@ -13800,7 +13800,7 @@ async function initFb() {
   async function gunz(u8) { var ds = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')); return await new Response(ds).text(); }
   function b64(u8) { var s = '', n = 0x8000; for (var i = 0; i < u8.length; i += n) s += String.fromCharCode.apply(null, u8.subarray(i, i + n)); return btoa(s); }
   function unb64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
-  async function syncNow(force) {
+  async function syncNow(force) { if (S.prof && S.prof.perms && S.prof.perms.noSrv === true && role() === 'user') { S.syncErr = ''; return; }
     if (S.prof) S.lastChk = Date.now();
     if (!S.prof || S.screen !== 'panel' || !navigator.onLine || S.syncing || (force !== true && force !== 'auto' && force !== 'fast')) return;
     var raw = localStorage.getItem('advDiaryCases') || '[]', h = fnv(raw);
@@ -17717,7 +17717,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     };
     setInterval(async function () {
       try {
-        if (role() !== 'user' || !S.fb || !TS.id || TS.first || !(S.prof.perms && S.prof.perms.noSrv === true)) return;
+        return; /* सर्वर से हटाने का काम अब सिर्फ़ Master ऐप करता है */
         var me = S.prof.id, ks = Object.keys(TS.docs || {}).filter(function (k) { var x = TS.docs[k]; return x && x.cid && x.owner === me; });
         for (var i = 0; i < ks.length && i < 40; i++) { await S.fb.deleteDoc(ref('teams/' + TS.id + '/cases/' + ks[i])); delete TS.docs[ks[i]]; }
       } catch (e) { }
@@ -19312,7 +19312,7 @@ html body #cc-root .cc-tabs button{flex:0 0 auto!important;white-space:nowrap!im
 })();
 </script>
 <script id="adv-autoupdate">
-(function(){var V='2026-12-06.3',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
+(function(){var V='2026-12-06.9',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
 function esc2(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function J(u){return fetch(u+(u.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
 function clearAll(){var jobs=[];try{if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}
@@ -19368,6 +19368,81 @@ try{var sty=document.createElement('style');sty.textContent='#cc-fab[data-upd="1
 setTimeout(function(){check(false)},3000);
 document.addEventListener('visibilitychange',function(){if(document.hidden)return;if(ST.pending)bar3();check(false)});
 setInterval(function(){check(false)},30*60*1000);
+})();
+</script>
+<script id="adv-my-rights-readonly">
+(function(){
+  var unsub=null, tries=0;
+  function esc2(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function rows(){
+    var pr=(S&&S.prof)||{}, p=pr.perms||{};
+    var L=[
+      ['📅 तारीख़, समय और नोट बदल सकते हैं', p.date===true],
+      ['✏ बाकी फ़ील्ड बदल सकते हैं (नाम, कोर्ट, मोबाइल)', p.edit===true],
+      ['➕ नया केस बना सकते हैं', p.create===true],
+      ['🗑 केस हटा सकते हैं', p.del===true],
+      ['👥 ग्रुप के सभी केस/यूज़र का डेटा अपडेट (Master की मंज़ूरी से)', (p.grpEdit===true || pr.canEditMaster===true)],
+      ['☁ नए केस सर्वर (क्लाउड) पर सेव होते हैं', p.noSrv!==true],
+      ['🔔 ग्रुप के अपडेट का नोटिफिकेशन', p.notif!==false],
+      ['🆕 नया केस जुड़ने का नोटिफिकेशन', p.nNew!==false],
+      ['✏ केस अपडेट होने का नोटिफिकेशन', p.nUpd!==false],
+      ['🗑 केस हटने का नोटिफिकेशन', p.nDel!==false],
+      ['✉ डेटा अपडेट होने पर ईमेल', p.nMail!==false]
+    ];
+    return L.map(function(x){var on=!!x[1];
+      return '<div style="display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px;border:1px solid #e2e8f0;border-radius:10px">'+
+        '<span style="flex:0 0 118px;text-align:center;border-radius:8px;padding:7px 6px;font:800 12px system-ui;color:#fff;background:'+(on?'#137547':'#64748b')+'">'+(on?'✅ मिला है':'⛔ नहीं है')+'</span>'+
+        '<span style="font-weight:700;font-size:13px;line-height:1.4">'+x[0]+'</span></div>';}).join('')+
+      '<div style="font-size:12px;color:#64748b;margin-top:8px;line-height:1.5">'+(pr.needsApproval===true?'आपके बदलाव Master/Admin की मंज़ूरी के बाद लागू होते हैं।':'आपके बदलाव सीधे लागू होते हैं।')+' अधिकार सिर्फ़ Master/Admin बदल सकते हैं। यह सूची अपने-आप अपडेट होती है।</div>';
+  }
+  function render(){
+    var box=document.getElementById('advMyRights'); if(!box) return;
+    var body=box.querySelector('.amr-body'); if(body) body.innerHTML=rows();
+    var t=box.querySelector('.amr-time'); if(t) t.textContent='अपडेट: '+new Date().toLocaleTimeString('hi-IN');
+  }
+  function open(){
+    var box=document.getElementById('advMyRights');
+    if(!box){
+      box=document.createElement('div'); box.id='advMyRights';
+      box.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99999;display:flex;align-items:flex-end;justify-content:center';
+      box.innerHTML='<div style="background:#fff;width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px 22px;font:14px system-ui,sans-serif;color:#172033">'+
+        '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:16px">🔑 मेरे अधिकार (सिर्फ़ देखने के लिए)</b>'+
+        '<button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'advMyRights\').style.display=\'none\'">✕</button></div>'+
+        '<div class="amr-time" style="font-size:11px;color:#64748b;margin:4px 0"></div><div class="amr-body"></div></div>';
+      box.addEventListener('click',function(e){ if(e.target===box) box.style.display='none'; });
+      document.body.appendChild(box);
+    }
+    box.style.display='flex'; render();
+  }
+  function sub(){
+    if(unsub) return true;
+    try{
+      if(!S||!S.fb||!S.prof||!S.prof.id||typeof ref!=='function') return false;
+      unsub=S.fb.onSnapshot(ref('users/'+S.prof.id),function(snap){
+        if(!snap||!snap.exists()) return;
+        var d=snap.data()||{};
+        S.prof.perms=d.perms||S.prof.perms; S.prof.needsApproval=d.needsApproval===true; S.prof.canEditMaster=d.canEditMaster===true;
+        var box=document.getElementById('advMyRights'); if(box && box.style.display!=='none') render();
+      },function(){});
+      return true;
+    }catch(e){ return false; }
+  }
+  function addBtn(){
+    if(document.getElementById('advMyRightsBtn')) return;
+    var b=document.createElement('button'); b.id='advMyRightsBtn'; b.type='button'; b.textContent='🔑 मेरे अधिकार';
+    b.style.cssText='position:fixed;left:10px;bottom:150px;z-index:9998;border:0;border-radius:999px;padding:10px 14px;font:800 13px system-ui;background:#137547;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+    b.onclick=open; document.body.appendChild(b);
+  }
+  var iv=setInterval(function(){
+    tries++;
+    try{
+      if(S&&S.prof){
+        if(S.prof.role==='user'){ addBtn(); sub(); }
+        else { var b=document.getElementById('advMyRightsBtn'); if(b) b.remove(); }
+      }
+    }catch(e){}
+    if(tries>900) clearInterval(iv);
+  },1000);
 })();
 </script>
 </body></html>
