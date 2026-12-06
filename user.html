@@ -13063,7 +13063,7 @@ function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)
   async function mobMap(a) { try { var m = mobD(a.mobile); if (m.length !== 10) return; var d = await S.fb.getDoc(ref('ids/m' + m)); if (d.exists() && d.data().uid !== a.id) return; await S.fb.setDoc(ref('ids/m' + m), { email: String(a.email || '').toLowerCase(), uid: a.id }); if (a.mobKey !== m) await S.fb.updateDoc(ref('users/' + a.id), { mobKey: m }); a.mobKey = m; } catch (e) { } }
   function daysLeft(t) { return Math.ceil((ms(t) - Date.now()) / 86400000); }
   function stateOf(p) { if (!p) return 'none'; if (p.status === 'blocked') return 'blocked'; if (p.expiresAt && ms(p.expiresAt) < Date.now()) return 'expired'; return 'ok'; }
-  function toast(m) { var t = document.createElement('div'); t.className = 'cc-toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4200); }
+  function toast(m) { var n = document.querySelectorAll('.cc-toast').length; var t = document.createElement('div'); t.className = 'cc-toast'; t.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:' + (12 + n * 58) + 'px;bottom:auto;z-index:100000;max-width:92vw;'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4200); }
   function errText(e) {
     var c = (e && e.code) || '';
     var map = {
@@ -14637,7 +14637,8 @@ async function initFb() {
 function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm : (l.by || nm)) : (l.by || nm); }
   function actorMe() { if (!S.prof) return null; return { name: S.prof.name || S.prof.email || '', role: role(), uid: S.prof.id || '', email: S.prof.email || '' }; }
   async function teamPush() {
-    if (!S.prof || !S.fb || !TS.id || TS.busy || TS.first || window.__advViewOnly) return; TS.busy = true;
+    if (TS.busy) { TS.again = true; return; }
+    if (!S.prof || !S.fb || !TS.id || TS.first || window.__advViewOnly) return; TS.busy = true;
     try {
       try { await tsQFlush(); } catch (eq) { }
       var raw = []; try { raw = JSON.parse(localStorage.getItem('advDiaryCases') || '[]'); } catch (e) { }
@@ -14690,8 +14691,10 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
       }
       if (ops.length) { tsSavePushed(); TS.lastPushAt = Date.now(); }
       S.tsErr = '';
-    } catch (e) { S.tsErr = (e && (e.code || e.message)) || 'error'; }
-    finally { TS.busy = false; }
+    } catch (e) { S.tsErr = (e && (e.code || e.message)) || 'error'; var pd = !!(e && e.code === 'permission-denied');
+      try { toast(pd ? '⚠ सर्वर पर नहीं गया: इस खाते को बदलने की अनुमति नहीं है' : '📡 सर्वर पर नहीं गया — कनेक्शन आने पर अपने-आप भेजा जाएगा'); } catch (x) { }
+      if (!pd) window.addEventListener('online', function once() { window.removeEventListener('online', once); teamPush(); }); }
+    finally { TS.busy = false; if (TS.again) { TS.again = false; setTimeout(function () { teamPush(); }, 400); } }
   }
 
   async function tsEditDoc(owner, rawId, chg) {
@@ -19341,7 +19344,7 @@ html body #cc-root .cc-tabs button{flex:0 0 auto!important;white-space:nowrap!im
 })();
 </script>
 <script id="adv-autoupdate">
-(function(){var V='2026-12-06.15',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
+(function(){var V='2026-12-06.16',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
 function esc2(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function J(u){return fetch(u+(u.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
 function clearAll(){var jobs=[];try{if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}
