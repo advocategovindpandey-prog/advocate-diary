@@ -14141,6 +14141,7 @@ async function initFb() {
     o.innerHTML = '<div style="background:#fff;color:#142b4a;border-radius:18px 18px 0 0;max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:14px;font:14px/1.45 system-ui,sans-serif">' + html + '</div>';
     o.addEventListener('click', function (e) { if (e.target === o) o.remove(); }); document.body.appendChild(o); return o;
   }
+  function viewMob(m, uid) { if (!m) return ''; try { if (role() === 'user' && !(S.prof && uid && S.prof.id === uid)) return maskMob(m, 'mask'); } catch (e) { } return m; }
   function rlab(r) { r = String(r || '').toLowerCase(); return r === 'master' ? 'Master' : r === 'admin' ? 'Admin' : r === 'user' ? 'User' : String(r || ''); }
   function actAcct(e) {
     try {
@@ -14152,7 +14153,7 @@ async function initFb() {
   }
   function actIdMob(e) {
     var a = actAcct(e) || {}, rl = String(e.byRole || e.r || a.role || '').toLowerCase();
-    return { id: a.userId || e.byUserId || (rl === 'master' ? 'AD000' : ''), mob: a.mobile || e.byMobile || '' };
+    return { id: a.userId || e.byUserId || (rl === 'master' ? 'AD000' : ''), mob: viewMob(a.mobile || e.byMobile || '', a.id || e.byUid) };
   }
   function actLine(e) { var m = actIdMob(e), p = []; if (m.id) p.push('🆔 ' + esc(m.id)); if (m.mob) p.push('📱 ' + esc(m.mob)); return p.length ? '<div style="font-size:11px;color:#64748b">' + p.join(' · ') + '</div>' : ''; }
   function actTag(e) { var m = actIdMob(e), p = []; if (m.id) p.push(esc(m.id)); if (m.mob) p.push(esc(m.mob)); return p.length ? ' <span style="color:#64748b;font-size:11px">[' + p.join(' · ') + ']</span>' : ''; }
@@ -14190,7 +14191,7 @@ async function initFb() {
       } catch (err) { console.warn('History actor profile fetch failed', err); }
     }
     email = email || 'सर्वर पर Email ID उपलब्ध नहीं';
-    var rlk = String(rl || '').toLowerCase(), idv = prof.userId || e.byUserId || (rlk === 'master' ? 'AD000' : ''), mob = prof.mobile || e.byMobile || '';
+    var rlk = String(rl || '').toLowerCase(), idv = prof.userId || e.byUserId || (rlk === 'master' ? 'AD000' : ''), mob = viewMob(prof.mobile || e.byMobile || '', uid);
     modalBox('ccActor', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">👤 अपडेट करने वाले की जानकारी</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(&quot;ccActor&quot;).remove()">✕</button></div>' +
       '<div style="padding:10px 0;line-height:1.9"><div style="font-size:16px"><b>' + esc(nm) + '</b>' + (rlk === 'master' || rlk === 'admin' || rlk === 'user' ? ' (' + esc(rlab(rlk)) + ')' : '') + '</div>' + (idv ? '<div><b>ID:</b> ' + esc(idv) + '</div>' : '') + '<div><b>मोबाइल नंबर:</b> ' + esc(mob || 'जानकारी उपलब्ध नहीं') + '</div><div><b>Email ID:</b> <span style="overflow-wrap:anywhere">' + esc(email) + '</span></div></div>');
   }
@@ -16229,7 +16230,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     h += '</div>';
     if (curBuild() !== 'master' && role() !== 'master') h += '<div class="cc-box"><b>☁ Data Sync</b><div class="cc-muted">Last sync: ' + (S.lastSync ? fmtT(S.lastSync) : '—') + '</div><button class="cc-b sm" style="margin-top:6px" onclick="advCloud.sync()">Sync now</button></div>';
     if (role() === 'master') h += '<div class="cc-box"><button class="cc-b gray wide" onclick="advCloud.contact()">📞 Set the contact number shown to applicants</button></div>' + regToggleBox() + logoBox() + brandBox() + pageBox() + apkBox() + editsBox();
-    h += '<div class="cc-box"><button class="cc-b gray wide" onclick="advCloud.myMob()">📱 मेरा मोबाइल नंबर (login के लिए)' + (S.prof.mobile ? ' · ' + esc(S.prof.mobile) : ' — जोड़ें') + '</button></div>';
+    h += (window.advUpd ? window.advUpd.box() : '') + '<div class="cc-box"><button class="cc-b gray wide" onclick="advCloud.myMob()">📱 मेरा मोबाइल नंबर (login के लिए)' + (S.prof.mobile ? ' · ' + esc(S.prof.mobile) : ' — जोड़ें') + '</button></div>';
     h += '<div class="cc-box"><button class="cc-b gray wide" onclick="advCloud.fixAdv()">🧹 सभी-Advocate वाले केस सुधारें</button></div><div class="cc-box"><button class="cc-b gray wide" onclick="advCloud.reset(\'me\')">📧 Send me a password reset link</button><button class="cc-b red wide" onclick="advCloud.logout()">Logout</button></div>';
 
     return h;
@@ -19253,19 +19254,62 @@ html body #cc-root .cc-tabs button{flex:0 0 auto!important;white-space:nowrap!im
 })();
 </script>
 <script id="adv-autoupdate">
-(function(){var V='2026-12-05.9',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
-function banner(t){try{var b=document.getElementById('advUpdBar');if(!b){b=document.createElement('div');b.id='advUpdBar';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:2147483000;background:#17365d;color:#fff;border-radius:12px;padding:12px 14px;font:700 14px system-ui,sans-serif;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3)';(document.body||document.documentElement).appendChild(b)}b.textContent=t}catch(e){}}
+(function(){var V='2026-12-06.1',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
+function esc2(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function J(u){return fetch(u+(u.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
 function clearAll(){var jobs=[];try{if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}
  try{if(window.caches)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!=='adv-live'}).map(function(k){return caches.delete(k)}))}))}catch(e){}return Promise.all(jobs).catch(function(){})}
-function viaSupabase(){return J(SB+'version.json').then(function(j){var n=j&&(j[KEY]||j.version);if(!n||n<=V)return;
- if(sessionStorage.getItem('advSbTry')===n)return;sessionStorage.setItem('advSbTry',n);
- banner('🔄 नया वर्ज़न '+n+' उपलब्ध है — ऐप का नया लिंक/APK खोलें');setTimeout(function(){var b=document.getElementById('advUpdBar');if(b)b.remove()},9000)})}
-function viaHost(){return J('version.json').then(function(j){var n=j&&(j[KEY]||j.version);if(!n||n===V)return 'ok';
- var tried=sessionStorage.getItem('advUpdTry');if(tried===n)return 'ok';sessionStorage.setItem('advUpdTry',n);
- banner('🔄 नया वर्ज़न '+n+' मिला — अपडेट हो रहा है…');return clearAll().then(function(){setTimeout(function(){location.reload()},900)}).then(function(){return 'ok'})})}
-function chk(){try{if(!navigator.onLine)return;viaHost().catch(function(){return viaSupabase()}).catch(function(){})}catch(e){}}
-setTimeout(chk,3000);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk()});setInterval(chk,30*60*1000);
+/* ===== अपडेट सिस्टम: popup + स्क्रीन-ऑन पर 3 सेकंड की याद + Account में बटन ===== */
+var ST={host:null,sb:null,at:0,pending:null,shown:'',busy:false,barAt:0};
+function pickV(j){return (j&&(j[KEY]||j.version))||''}
+function notesOf(j){var n=j&&(j[KEY+'_notes']||j.notes||j.whatsnew);if(!n)return [];if(!Array.isArray(n))n=String(n).split(/\n|;/);return n.map(function(x){return String(x).trim()}).filter(Boolean).slice(0,6)}
+function rd(u){return J(u).then(function(j){return {ok:1,j:j,n:pickV(j)}},function(){return {ok:0,n:''}})}
+function banner(t){try{var b=document.getElementById('advUpdBar');if(!b){b=document.createElement('div');b.id='advUpdBar';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:2147483000;background:#17365d;color:#fff;border-radius:12px;padding:12px 14px;font:700 14px system-ui,sans-serif;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3)';(document.body||document.documentElement).appendChild(b)}b.textContent=t}catch(e){}}
+function closePop(){var o=document.getElementById('advUpdPop');if(o)o.remove()}
+function apply(){closePop();var b=document.getElementById('advUpdBar');if(b)b.remove();banner('⏳ अपडेट हो रहा है…');return clearAll().then(function(){setTimeout(function(){location.reload()},700)})}
+function popup(){var p=ST.pending;if(!p)return;closePop();var o=document.createElement('div');o.id='advUpdPop';
+ o.style.cssText='position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center';
+ var nl=p.notes&&p.notes.length?'<div style="margin-top:8px;font-weight:800">✨ क्या नया है</div><ul style="margin:4px 0 0 18px;padding:0">'+p.notes.map(function(x){return '<li>'+esc2(x)+'</li>'}).join('')+'</ul>':'';
+ var sbOnly=p.src==='sb'?'<div style="margin-top:8px;color:#b45309;font-weight:700">⚠ GitHub वाला लिंक अभी पढ़ा नहीं जा सका; नया लिंक/APK भी खोल सकते हैं।</div>':'';
+ o.innerHTML='<div style="background:#fff;color:#0f172a;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px 20px;font:15px/1.5 system-ui,sans-serif;box-shadow:0 -10px 40px rgba(0,0,0,.35)">'
+ +'<div style="font-size:18px;font-weight:800">🔄 नया अपडेट उपलब्ध है</div>'
+ +'<div style="margin-top:8px">आपके पास: <b>'+esc2(V)+'</b><br>नया वर्ज़न: <b>'+esc2(p.n)+'</b></div>'+nl+sbOnly
+ +'<div style="margin-top:10px;font-size:13px;color:#475569">अपडेट से आपका डेटा नहीं मिटता — सिर्फ़ ऐप का नया कोड आता है। ऐप पहले की तरह अपने-आप भी अपडेट हो जाता है। अभी करना हो तो नीचे दबाइए। कभी भी ☁ → My Account → "ऐप अपडेट" से जाँच/अपडेट कर सकते हैं।</div>'
+ +'<button id="advUpdGo" style="width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:#16a34a;color:#fff;font:800 16px system-ui">⬇ अभी अपडेट करें</button>'
+ +'<button id="advUpdLater" style="width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px;background:#e2e8f0;color:#0f172a;font:700 15px system-ui">बाद में</button></div>';
+ (document.body||document.documentElement).appendChild(o);o.querySelector('#advUpdGo').onclick=apply;o.querySelector('#advUpdLater').onclick=closePop}
+function bar3(){var p=ST.pending;if(!p||document.getElementById('advUpdPop'))return;if(Date.now()-ST.barAt<2500)return;ST.barAt=Date.now();
+ try{var b=document.getElementById('advUpdBar');if(b)b.remove();b=document.createElement('div');b.id='advUpdBar';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:2147483000;background:#17365d;color:#fff;border-radius:12px;padding:10px 12px;font:700 14px system-ui,sans-serif;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.3)';
+ b.innerHTML='<span style="flex:1">🔄 नया अपडेट '+esc2(p.n)+' उपलब्ध</span><button style="border:0;border-radius:8px;background:#16a34a;color:#fff;font:800 13px system-ui;padding:8px 12px">अपडेट करें</button>';
+ b.querySelector('button').onclick=apply;(document.body||document.documentElement).appendChild(b);setTimeout(function(){var x=document.getElementById('advUpdBar');if(x===b)b.remove()},3000)}catch(e){}}
+function ring(){try{var f=document.getElementById('cc-fab');if(f){if(ST.pending)f.setAttribute('data-upd','1');else f.removeAttribute('data-upd')}}catch(e){}}
+function st(o){return o?(o.ok?(o.n?esc2(o.n):'नंबर नहीं लिखा'):'पढ़ा नहीं जा सका'):'—'}
+function boxHtml(){var p=ST.pending,h='<div class="cc-box" id="advUpdBox"><b>📦 ऐप अपडेट</b>'
+ +'<div class="cc-muted" style="margin-top:6px">आपके पास (इस फ़ोन में): <b>'+esc2(V)+'</b></div>'
+ +(ST.at?'<div class="cc-muted">सर्वर पर GitHub: <b>'+st(ST.host)+'</b></div><div class="cc-muted">सर्वर पर Supabase: <b>'+st(ST.sb)+'</b></div>'
+   +(p?'<div style="margin-top:6px;padding:8px;border-radius:8px;background:#fff7ed;color:#9a3412;font-weight:800">⬆ नया वर्ज़न '+esc2(p.n)+' उपलब्ध है</div>':'<div style="margin-top:6px;padding:8px;border-radius:8px;background:#ecfdf5;color:#166534;font-weight:800">✅ आपका ऐप अप-टू-डेट है</div>')
+   +'<div class="cc-muted">आख़िरी जाँच: '+esc2(new Date(ST.at).toLocaleTimeString())+'</div>':'<div class="cc-muted">अभी जाँच नहीं हुई — नीचे "अपडेट जाँचें" दबाइए।</div>')
+ +'<div style="display:flex;gap:8px;margin-top:8px"><button class="cc-b wide" onclick="advUpd.check(true)">'+(ST.busy?'⏳ जाँच रहा है…':'🔍 अपडेट जाँचें')+'</button>'+(p?'<button class="cc-b grn wide" onclick="advUpd.apply()">⬇ अभी अपडेट करें</button>':'')+'</div></div>';return h}
+function render(){ring();try{var e=document.getElementById('advUpdBox');if(e){var t=document.createElement('div');t.innerHTML=boxHtml();e.replaceWith(t.firstChild)}}catch(x){}}
+function announce(manual){var p=ST.pending;if(!p)return;
+ if(manual){ST.shown=p.n;popup();return}
+ if(p.src==='host'){var tried=null;try{tried=sessionStorage.getItem('advUpdTry')}catch(e){}
+  if(tried!==p.n){try{sessionStorage.setItem('advUpdTry',p.n)}catch(e){}banner('🔄 नया वर्ज़न '+p.n+' मिला — अपडेट हो रहा है…');clearAll().then(function(){setTimeout(function(){location.reload()},900)});return}
+  bar3();return}
+ try{if(sessionStorage.getItem('advSbTry')!==p.n){sessionStorage.setItem('advSbTry',p.n);banner('🔄 नया वर्ज़न '+p.n+' उपलब्ध है — ऐप का नया लिंक/APK खोलें');setTimeout(function(){var b=document.getElementById('advUpdBar');if(b)b.remove()},9000)}}catch(e){}}
+function check(manual){
+ if(!navigator.onLine){if(manual)banner('📴 इंटरनेट नहीं है — अपडेट जाँच नहीं हो सकी');setTimeout(function(){var b=document.getElementById('advUpdBar');if(b)b.remove()},2500);return Promise.resolve(ST)}
+ ST.busy=true;render();
+ return Promise.all([rd('version.json'),rd(SB+'version.json')]).then(function(r){
+  ST.host=r[0];ST.sb=r[1];ST.at=Date.now();ST.busy=false;var hn=r[0].n,sn=r[1].n,p=null;
+  if(hn&&hn!==V)p={n:hn,src:'host',notes:notesOf(r[0].j)};else if(!hn&&sn&&sn>V)p={n:sn,src:'sb',notes:notesOf(r[1].j)};
+  ST.pending=p;render();if(p)announce(!!manual);else if(manual){banner('✅ आपका ऐप अप-टू-डेट है ('+V+')');setTimeout(function(){var b=document.getElementById('advUpdBar');if(b)b.remove()},2500)}
+  return ST}).catch(function(){ST.busy=false;render();return ST})}
+window.advUpd={V:V,check:check,apply:apply,box:boxHtml,render:render,state:ST};
+try{var sty=document.createElement('style');sty.textContent='#cc-fab[data-upd="1"]{box-shadow:0 0 0 3px #f59e0b,0 2px 10px #0008!important}';(document.head||document.documentElement).appendChild(sty)}catch(e){}
+setTimeout(function(){check(false)},3000);
+document.addEventListener('visibilitychange',function(){if(document.hidden)return;if(ST.pending)bar3();check(false)});
+setInterval(function(){check(false)},30*60*1000);
 })();
 </script>
 </body></html>
