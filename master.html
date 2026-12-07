@@ -14109,6 +14109,7 @@ async function initFb() {
   function pushWatch() { try {
     if (!S.prof || !S.fb || typeof TS === 'undefined' || !TS.id || TS.first || TS.busy || window.__advViewOnly || navigator.onLine === false) return;
     if (S.tsErr && /permission/i.test(String(S.tsErr))) return;
+    if (TS.lastErrAt && Date.now() - TS.lastErrAt < 120000) return;
     var pend = false; try { if (tsQGet().length) pend = true; } catch (e0) { }
     if (!pend) { var raw = JSON.parse(localStorage.getItem('advDiaryCases') || '[]'); for (var i = 0; i < raw.length; i++) { var c = raw[i]; if (!c || c._ov || String(c.id).indexOf('ov_') === 0 || isBlankCase(c)) continue; if (TS.pushed[c.id] !== fnv(tsJs(c))) { pend = true; break; } } }
     if (pend) teamPush();
@@ -15022,8 +15023,10 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
       if (ops.length) { tsSavePushed(); TS.lastPushAt = Date.now(); } TS.rn = 0;
       S.tsErr = '';
     } catch (e) { S.tsErr = (e && (e.code || e.message)) || 'error'; var pd = !!(e && e.code === 'permission-denied');
-      try { toast(pd ? '⚠ सर्वर पर नहीं गया: इस खाते को बदलने की अनुमति नहीं है' : '📡 सर्वर पर नहीं गया — कनेक्शन आने पर अपने-आप भेजा जाएगा'); } catch (x) { }
-      if (!pd) { window.addEventListener('online', function once() { window.removeEventListener('online', once); teamPush(); }); TS.rn = (TS.rn || 0) + 1; clearTimeout(TS.rt); TS.rt = setTimeout(function () { try { teamPush(); } catch (er) { } }, Math.min(60000, 4000 * TS.rn)); } }
+      var ec = String((e && (e.code || e.message)) || 'error'), transient = navigator.onLine === false || /unavailable|offline|network|deadline|timeout|aborted|cancel|failed to fetch/i.test(ec), nowE = Date.now();
+      if (!(TS.lastErrSig === ec && nowE - (TS.lastErrAt || 0) < 300000)) { TS.lastErrSig = ec; try { toast(pd ? '⚠ सर्वर पर नहीं गया: इस खाते को बदलने की अनुमति नहीं है' : (transient ? '📡 सर्वर पर नहीं गया — कनेक्शन आने पर अपने-आप भेजा जाएगा' : '⚠ सर्वर पर नहीं गया (' + ec.slice(0, 70) + ') — दोबारा कोशिश जारी है')); } catch (x) { } }
+      TS.lastErrAt = nowE;
+      if (!pd) { window.addEventListener('online', function once() { window.removeEventListener('online', once); teamPush(); }); TS.rn = (TS.rn || 0) + 1; clearTimeout(TS.rt); TS.rt = setTimeout(function () { try { teamPush(); } catch (er) { } }, (transient ? Math.min(60000, 4000 * TS.rn) : Math.min(300000, 30000 * TS.rn))); } }
     finally { TS.busy = false; if (TS.again) { TS.again = false; setTimeout(function () { teamPush(); }, 400); } }
   }
 
