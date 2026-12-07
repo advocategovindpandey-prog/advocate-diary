@@ -19344,14 +19344,14 @@ html body #cc-root .cc-tabs button{flex:0 0 auto!important;white-space:nowrap!im
 })();
 </script>
 <script id="adv-autoupdate">
-(function(){var V='2026-12-06.16',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
+(function(){var V='2026-12-06.21',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
 function esc2(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function J(u){return fetch(u+(u.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
 function clearAll(){var jobs=[];try{if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}
  try{if(window.caches)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!=='adv-live'}).map(function(k){return caches.delete(k)}))}))}catch(e){}return Promise.all(jobs).catch(function(){})}
 /* ===== अपडेट सिस्टम: popup + स्क्रीन-ऑन पर 3 सेकंड की याद + Account में बटन ===== */
 var ST={host:null,sb:null,at:0,pending:null,shown:'',busy:false,barAt:0};
-function pickV(j){return (j&&(j[KEY]||j.version))||''}
+function pickV(j){return (j&&(j['user']||j.version))||''}
 function notesOf(j){var n=j&&(j[KEY+'_notes']||j.notes||j.whatsnew);if(!n)return [];if(!Array.isArray(n))n=String(n).split(/\n|;/);return n.map(function(x){return String(x).trim()}).filter(Boolean).slice(0,6)}
 function rd(u){return J(u).then(function(j){return {ok:1,j:j,n:pickV(j)}},function(){return {ok:0,n:''}})}
 function banner(t){try{var b=document.getElementById('advUpdBar');if(!b){b=document.createElement('div');b.id='advUpdBar';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:2147483000;background:#17365d;color:#fff;border-radius:12px;padding:12px 14px;font:700 14px system-ui,sans-serif;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3)';(document.body||document.documentElement).appendChild(b)}b.textContent=t}catch(e){}}
@@ -19496,7 +19496,8 @@ setInterval(function(){check(false)},30*60*1000);
     var h=rightsHtml(); if(c.getAttribute('data-h')===h) return;
     c.setAttribute('data-h',h); c.innerHTML=h;
   }
-  try { new MutationObserver(function(){ try{ rightsCard(); }catch(e){} }).observe(document.body,{childList:true,subtree:true}); } catch(e){}
+  var rcPending=false;
+  try { new MutationObserver(function(){ if(rcPending) return; rcPending=true; setTimeout(function(){ rcPending=false; try{ rightsCard(); }catch(e){} },400); }).observe(document.body,{childList:true,subtree:false}); } catch(e){}
   var iv=setInterval(function(){
     tries++;
     try{
@@ -19507,6 +19508,48 @@ setInterval(function(){check(false)},30*60*1000);
     }catch(e){}
     if(tries>900) clearInterval(iv);
   },1000);
+})();
+</script>
+<script id="adv-keep-scroll">
+(function(){
+  var DUR = 2500, timer = null, saved = null, userMoved = false;
+  function scrollers(){
+    var out = [], all = document.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.scrollHeight > el.clientHeight + 20) {
+        var o = getComputedStyle(el).overflowY;
+        if (o === 'auto' || o === 'scroll') out.push(el);
+      }
+    }
+    return out;
+  }
+  function snap(){
+    var l = scrollers();
+    return { w: window.scrollY || 0, els: l.map(function (e) { return e.scrollTop; }) };
+  }
+  function restore(){
+    var l = scrollers();
+    for (var i = 0; i < l.length && i < saved.els.length; i++) {
+      if (Math.abs(l[i].scrollTop - saved.els[i]) > 2) l[i].scrollTop = saved.els[i];
+    }
+    if (Math.abs((window.scrollY || 0) - saved.w) > 2) window.scrollTo(0, saved.w);
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest || !t.closest('button,[onclick],a')) return;
+    try { saved = snap(); } catch (x) { return; }
+    userMoved = false;
+    if (timer) clearInterval(timer);
+    var t0 = Date.now();
+    timer = setInterval(function () {
+      if (userMoved || Date.now() - t0 > DUR) { clearInterval(timer); timer = null; return; }
+      try { restore(); } catch (x) { }
+    }, 60);
+  }, true);
+  ['touchstart', 'wheel'].forEach(function (ev) {
+    document.addEventListener(ev, function () { userMoved = true; }, { passive: true, capture: true });
+  });
 })();
 </script>
 </body></html>
