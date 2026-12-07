@@ -14488,11 +14488,12 @@ async function initFb() {
     }
     tsQSet(left); if (nK) toast('✔ ऑफ़लाइन वाले ' + nK + ' बदलाव सर्वर पर पहुँचे'); tsVerToast(nC, nO); try { ovApply(); } catch (e2) { }
   }
-  async function tsSplit(chunk, me, nm) {
+  function tsPayload(o) { var d = Object.assign({}, o.data); if (S.prof && TS.docs[S.prof.id + '__' + o.id]) delete d.sh; return d; }
+    async function tsSplit(chunk, me, nm) {
     var F = S.fb;
     for (var k = 0; k < chunk.length; k++) {
       var o = chunk[k];
-      try { await F.setDoc(ref(tsPath(me, o.id)), o.data, { merge: true }); }
+      try { await F.setDoc(ref(tsPath(me, o.id)), tsPayload(o), { merge: true }); }
       catch (e) {
         if (!(e && e.code === 'permission-denied')) throw e;
         S.denyN = (S.denyN || 0) + 1; S.denyAt = Date.now();
@@ -14685,7 +14686,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
       }
       if (full.length) { tsSavePushed(); TS.lastPushAt = Date.now(); tsVerToast(nC, nO); }
       for (var i = 0; i < ops.length; i += 400) {
-        var chunk = ops.slice(i, i + 400), bt = F.writeBatch(S.db); chunk.forEach(function (o) { bt.set(ref(tsPath(me, o.id)), o.data, { merge: true }); });
+        var chunk = ops.slice(i, i + 400), bt = F.writeBatch(S.db); chunk.forEach(function (o) { bt.set(ref(tsPath(me, o.id)), tsPayload(o), { merge: true }); });
         try { await bt.commit(); } catch (e1) { if (!e1 || e1.code !== 'permission-denied') throw e1; await tsSplit(chunk, me, nm); }
         chunk.forEach(function (o) { if (o.del) delete TS.pushed[o.id]; else { TS.pushed[o.id] = o.h; if (o.data.ver) TS.pv[o.id] = o.data.ver; } });
       }
@@ -19344,7 +19345,7 @@ html body #cc-root .cc-tabs button{flex:0 0 auto!important;white-space:nowrap!im
 })();
 </script>
 <script id="adv-autoupdate">
-(function(){var V='2026-12-06.21',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
+(function(){var V='2026-12-06.23',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
 function esc2(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function J(u){return fetch(u+(u.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
 function clearAll(){var jobs=[];try{if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}
