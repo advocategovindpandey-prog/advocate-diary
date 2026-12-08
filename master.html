@@ -3778,7 +3778,7 @@ function advPrintWin(){
     let btn=e.target.closest&&e.target.closest('button');
     if(!btn||!isSave(btn))return;
     errorHit=false;
-    setTimeout(()=>{ if(!errorHit) toast('✅ Saved / सेव हो गया'); },400);
+    setTimeout(()=>{ if(errorHit) return; if(window.__advCloudOn&&window.__advCloudOn()){ toast('💾 मोबाइल में सेव — सर्वर पर भेजा जा रहा है…'); try{window.__advAfterSave()}catch(e){} } else toast('✅ Saved / सेव हो गया'); },400);
   },true);
 })();
 function checkReminders(){
@@ -16451,7 +16451,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
   }
   async function teamExport(parentId, includeTeam, mode, MK) {
     if (mode === 'print') { printChooser(parentId, includeTeam); return; }
-    if (!MK && (mode === 'pdf' || mode === 'print_go')) { askMask(function (o) { teamExport(parentId, includeTeam, mode, o); }); return; }
+    if (!MK && (mode === 'pdf' || mode === 'print_go' || mode === 'preview')) { askMask(function (o) { teamExport(parentId, includeTeam, mode, o); }); return; }
     MK = MK || { mob: 'full', em: 'full' };
     var pop = null;
     if (mode === 'print_go' && !isNativeApp()) { try { pop = window.open('', '_blank'); } catch (e) { pop = null; } }
@@ -16477,6 +16477,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
       var html = '<!doctype html><html><head><meta charset="utf-8"><title>'+esc(fname)+'</title><style>body{font:13px Arial,sans-serif;color:#172033;padding:18px}h1{font-size:20px}h2{font-size:16px;background:#e9eef5;padding:8px}table{border-collapse:collapse;width:100%;margin:8px 0 20px}th,td{border:1px solid #aaa;padding:5px;text-align:left;vertical-align:top}th{background:#f0f3f8}.meta{color:#555;font-size:12px}@media print{button{display:none}}</style></head><body><h1>Advocate Diary — '+esc(payload.teamName)+'</h1><div class="meta">Export: '+esc(new Date().toLocaleString())+' · कुल खाते: '+groups.length+'</div>';
       groups.forEach(function(g, gi){ html += '<h2>'+(gi+1)+'. '+esc(g.ownerName)+' ('+esc(g.role)+') — '+g.caseCount+' केस</h2><div class="meta">'+(g.userId?'🆔 '+esc(g.userId)+' · ':'')+esc(maskEm(g.email, MK.em))+(g.mobile?' · 📱 '+esc(maskMob(g.mobile, MK.mob)):'')+'</div>'; if(!g.cases.length){html+='<p>इस खाते का सर्वर डेटा उपलब्ध नहीं है या अभी Sync नहीं हुआ है।</p>';return;} var cols=['#','caseNo','type','court','vadiName','prativadiName','nextDate','time','notes']; html+='<table><tr>'+cols.map(function(k){return '<th>'+(k==='#'?'क्र.':esc(k))+'</th>'}).join('')+'</tr>'+g.cases.map(function(c,ci){return '<tr>'+cols.map(function(k){return '<td>'+esc(k==='#'?ci+1:(c[k] == null ? '' : c[k]))+'</td>'}).join('')+'</tr>'}).join('')+'</table>'; });
       html += '</body></html>';
+      if (mode === 'preview') { window.__advShowPreview(html); return; }
       if (pop) { pop.document.open(); pop.document.write(html); pop.document.close(); pop.focus(); setTimeout(function(){try{pop.print()}catch(e){}},500); return; }
       if (window.AndroidPrint && typeof AndroidPrint.printHtml === 'function') { AndroidPrint.printHtml(String(html)); return; }
       if (!isNativeApp()) { frameHtmlPrint(html); return; }
@@ -16751,7 +16752,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     if (!G.done && !G.busy) setTimeout(function () { gLoad(); }, 0);
     var gr = gGroups(), allOpen = gr.length && gr.every(function (g) { return G.open[g.head.id]; });
     var h = '<div class="gp-bar"><button class="cc-b sm' + (allOpen ? ' on' : '') + '" onclick="advCloud.gAll(true)">⊞ सब खोलें</button><button class="cc-b sm" onclick="advCloud.gAll(false)">⊟ सब बंद करें</button><button class="cc-b sm" onclick="advCloud.gReload()">🔄 केस गिनती</button></div>' +
-      '<details class="gp-opt"><summary>🖨 रिपोर्ट / Print विकल्प</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">' + gSel('show', 'क्या देखें / छापें', [['both', 'संख्या + केस नंबर'], ['count', 'सिर्फ़ केस की संख्या'], ['nums', 'सिर्फ़ केस नंबर']]) + gSel('page', 'प्रिंट के पेज', [['cont', 'सब ग्रुप लगातार'], ['sep', 'हर ग्रुप अलग पेज'], ['pick', 'चुने हुए ग्रुप (टिक करके)']]) + gSel('ori', 'A4 पेज', [['portrait', 'Portrait'], ['landscape', 'Landscape']]) + '</div><button class="cc-b grn wide" style="margin-top:8px" onclick="advCloud.gPrint()">🖨 PDF / Print</button></details>';
+      '<details class="gp-opt"><summary>🖨 रिपोर्ट / Print विकल्प</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">' + gSel('show', 'क्या देखें / छापें', [['both', 'संख्या + केस नंबर'], ['count', 'सिर्फ़ केस की संख्या'], ['nums', 'सिर्फ़ केस नंबर']]) + gSel('page', 'प्रिंट के पेज', [['cont', 'सब ग्रुप लगातार'], ['sep', 'हर ग्रुप अलग पेज'], ['pick', 'चुने हुए ग्रुप (टिक करके)']]) + gSel('ori', 'A4 पेज', [['portrait', 'Portrait'], ['landscape', 'Landscape']]) + '</div><div style="display:flex;gap:8px;margin-top:8px"><button class="cc-b grn wide" style="margin-top:0" onclick="advCloud.gPrint()">🖨 PDF / Print</button><button class="cc-b wide" style="margin-top:0" onclick="advCloud.gPreview()">👁 Print Preview</button></div></details>';
     var cn = function (a) { var n = gNum(a); return n == null ? (G.done ? '—' : '…') : n; };
     return h + gr.map(function (g) {
       var isM = g.head === S.prof, users = g.mem.slice(1), okN = users.filter(function (x) { return stateOf(x) === 'ok'; }).length, T = gTot(g), open = !!G.open[g.head.id];
@@ -18191,6 +18192,232 @@ function gnDedupe(list) {
       }
       draw2();
     };
+
+    /* ===== final-20261208: Print Preview, केस टेबल (edit / delete / hard delete), scroll guard, save-to-server status ===== */
+    var __lastMove = 0;
+    ['touchmove', 'wheel'].forEach(function (ev) { try { window.addEventListener(ev, function () { __lastMove = Date.now(); }, { passive: true, capture: true }); } catch (e) { } });
+    function userScrolling() { return Date.now() - __lastMove < 1200; }
+    try {
+      var stCT = document.createElement('style');
+      stCT.textContent = '.ccT{border-collapse:collapse;font-size:12px;min-width:700px;width:100%}.ccT th,.ccT td{border:1px solid #cbd5e1;padding:5px;text-align:left;vertical-align:top}.ccT th{background:#e9eef5;white-space:nowrap}.ccT tr.sel td{background:#fff7e0}.ccT input,.ccT textarea{width:100%;box-sizing:border-box;padding:6px;border:1.5px solid #cbd5e1;border-radius:7px;font:13px system-ui}.ccT .ctb{border:0;border-radius:7px;padding:5px 7px;font:800 11px system-ui;margin:1px;color:#fff}';
+      document.head.appendChild(stCT);
+    } catch (e) { }
+
+    /* ---- Print / Preview ---- */
+    function printHtmlNow(html) {
+      if (window.AndroidPrint && typeof AndroidPrint.printHtml === 'function') return AndroidPrint.printHtml(html);
+      var w = null; if (!isNativeApp()) try { w = window.open('', '_blank'); } catch (e) { }
+      if (w) { w.document.open(); w.document.write(html); w.document.close(); w.focus(); setTimeout(function () { try { w.print(); } catch (e) { } }, 500); }
+      else frameHtmlPrint(html);
+    }
+    function showPreview(html) {
+      var x = overlayBox('ccPrevBox'); x.b.style.maxWidth = '98vw'; x.b.style.width = '98vw';
+      x.b.innerHTML = '<b style="font-size:16px">👁 Print Preview</b><div style="font-size:12px;color:#64748b;margin-top:2px">नीचे वही रिपोर्ट दिख रही है जो छपेगी (स्क्रॉल करके पूरी देखें)।</div>';
+      var fr = document.createElement('iframe'); fr.setAttribute('sandbox', ''); fr.style.cssText = 'width:100%;height:58vh;border:1px solid #cbd5e1;border-radius:8px;background:#fff;margin-top:8px';
+      fr.srcdoc = String(html).replace(/<script[\s\S]*?<\/script>/gi, ''); x.b.appendChild(fr);
+      x.b.appendChild(overlayBtn('🖨 Print / PDF', '#16a34a', '#fff', function () { printHtmlNow(html); }));
+      x.b.appendChild(overlayBtn('✕ बंद', '#e2e8f0', '#0f172a', function () { x.o.remove(); }));
+    }
+    window.__advShowPreview = showPreview;
+    function withG(fn) {
+      var G = gs(); if (G.done) return fn();
+      toast('⏳ ग्रुप का डेटा लोड हो रहा है…');
+      Promise.resolve(gLoad()).then(function () { if (gs().done) fn(); else toast('डेटा अभी लोड हो रहा है — थोड़ी देर बाद फिर दबाएँ'); });
+    }
+    var _gPrint0 = api.gPrint;
+    api.gPrint = function () { var a = arguments, t = this; withG(function () { _gPrint0.apply(t, a); }); };
+    api.gPreview = function () {
+      withG(function () {
+        var go = function () { askMask(function (mk) { gs().mk = mk; showPreview(gHtml()); }); };
+        if (gs().page === 'pick') return gPick(go); go();
+      });
+    };
+    function prBox() {
+      return '<details class="gp-opt" open><summary>🖨 रिपोर्ट / Print विकल्प</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'
+        + gSel('show', 'क्या देखें / छापें', [['both', 'संख्या + केस नंबर'], ['count', 'सिर्फ़ केस की संख्या'], ['nums', 'सिर्फ़ केस नंबर']])
+        + gSel('page', 'प्रिंट के पेज', [['cont', 'सब ग्रुप लगातार'], ['sep', 'हर ग्रुप अलग पेज'], ['pick', 'चुने हुए ग्रुप (टिक करके)']])
+        + gSel('ori', 'A4 पेज', [['portrait', 'Portrait'], ['landscape', 'Landscape']])
+        + '</div><div style="display:flex;gap:8px;margin-top:8px"><button class="cc-b grn wide" style="margin-top:0" onclick="advCloud.gPrint()">🖨 PDF / Print</button><button class="cc-b wide" style="margin-top:0" onclick="advCloud.gPreview()">👁 Print Preview</button></div></details>';
+    }
+
+    /* ---- केस टेबल (उसी पेज पर) ---- */
+    var CT = null, CT_FIELDS = [['caseNo', 'केस नंबर', 'text'], ['type', 'केस का प्रकार', 'text'], ['court', 'कोर्ट', 'text'], ['vadiName', 'वादी', 'text'], ['prativadiName', 'प्रतिवादी', 'text'], ['caseDate', 'केस की तारीख', 'date'], ['nextDate', 'अगली तारीख', 'date'], ['time', 'समय / कोर्ट रूम', 'text'], ['vadiMobile', 'वादी मोबाइल', 'tel'], ['notes', 'नोट', 'area']];
+    function ctRow(i) { return CT && CT.rows ? CT.rows.filter(function (r) { return r.i === i; })[0] : null; }
+    function ctSelRows() { return CT && CT.rows ? CT.rows.filter(function (r) { return CT.sel[r.i]; }) : []; }
+    function ctVisible() { var q = String(CT.q || '').toLowerCase(); return CT.rows.filter(function (r) { return !q || [r.c.caseNo, r.c.vadiName, r.c.prativadiName, r.c.court, r.name, r.c.nextDate].join(' ').toLowerCase().indexOf(q) > -1; }); }
+    async function ctLoad() {
+      var c = CT; if (!c) return; var a = acctById(c.id); if (!a) { c.rows = []; c.busy = false; return ctPaint(); }
+      var accts = [a]; if (c.team && (a.role === 'master' || a.role === 'admin')) accts = accts.concat((S.list || []).filter(function (u) { return u.role === 'user' && u.parentId === a.id; }));
+      var names = {}; accts.forEach(function (x) { names[x.id] = x.name || x.email || x.id; });
+      var tid = a.role === 'user' ? a.parentId : a.id, rows = [], n = 0;
+      try {
+        var sn = await S.fb.getDocs(col('teams/' + tid + '/cases'));
+        sn.docs.forEach(function (d) { var x = d.data(); if (!x || !x.cid || x.del === true || x.merged === true || !names[x.owner]) return; var cc = {}; try { cc = JSON.parse(x.c || '{}'); } catch (e) { } rows.push({ i: ++n, key: d.id, tid: tid, owner: x.owner, cid: String(x.cid), name: names[x.owner], ver: x.ver || 0, c: cc }); });
+        rows.sort(function (p, q) { return String(p.name).localeCompare(String(q.name)) || String(p.c.caseNo || '').localeCompare(String(q.c.caseNo || ''), undefined, { numeric: true }); });
+        c.err = '';
+      } catch (e) { c.err = errText(e); }
+      if (CT !== c) return; c.rows = rows; c.busy = false; ctPaint();
+    }
+    function ctPaint() {
+      var box = document.getElementById('ccCT'); if (!box || !CT) return; var c = CT, a = acctById(c.id) || {};
+      var old = box.querySelector('.ctw'), sl = old ? old.scrollLeft : 0;
+      var h = '<div class="cc-box" style="margin:8px 0;padding:8px"><div style="display:flex;align-items:center;gap:6px"><b style="flex:1;overflow-wrap:anywhere">📋 केस टेबल — ' + esc(a.name || a.email || '') + (c.team ? ' (पूरी टीम)' : '') + (c.rows ? ' · ' + c.rows.length + ' केस' : '') + '</b><button class="cc-b sm gray" onclick="advCloud.ctClose()">✕ बंद</button></div>';
+      if (c.busy || !c.rows) { box.innerHTML = h + '<div class="cc-muted" style="padding:10px">⏳ सर्वर से केस लोड हो रहे हैं…</div></div>'; return; }
+      if (c.err) h += '<div class="cc-err">' + esc(c.err) + '</div>';
+      var vis = ctVisible(), nSel = ctSelRows().length;
+      h += '<input id="ccCTq" class="cc-in" placeholder="🔍 केस नंबर / पक्षकार / कोर्ट खोजें (लिखकर Enter)" value="' + esc(c.q || '') + '" onchange="advCloud.ctQ(this.value)" style="margin:8px 0">';
+      h += '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px"><button class="cc-b sm" onclick="advCloud.ctAll(true)">☑ सब चुनें (' + vis.length + ')</button><button class="cc-b sm gray" onclick="advCloud.ctAll(false)">☐ सब हटाएँ</button>'
+        + '<button class="cc-b sm red" onclick="advCloud.ctDel(false)">🗑 Delete (' + nSel + ')</button><button class="cc-b sm red" style="background:#7f1d1d" onclick="advCloud.ctDel(true)">☠ Hard Delete (' + nSel + ')</button></div>';
+      h += '<div class="ctw" style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table class="ccT"><thead><tr><th></th><th>क्र.</th><th>केस नं.</th><th>वादी</th><th>प्रतिवादी</th><th>कोर्ट</th><th>अगली तारीख</th>' + (c.team ? '<th>यूज़र</th>' : '') + '<th>क्रिया</th></tr></thead><tbody>';
+      vis.slice(0, 400).forEach(function (r, ix) {
+        if (c.edit === r.i) {
+          h += '<tr><td colspan="' + (c.team ? 9 : 8) + '" style="background:#f0f9ff"><b>✏ बदलाव — ' + esc(r.c.caseNo || '') + '</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">';
+          CT_FIELDS.forEach(function (f) { var v = r.c[f[0]] == null ? '' : r.c[f[0]]; h += '<label style="font-size:11px;font-weight:800' + (f[2] === 'area' ? ';grid-column:1/3' : '') + '">' + f[1] + (f[2] === 'area' ? '<textarea id="ctf_' + f[0] + '" rows="2">' + esc(v) + '</textarea>' : '<input id="ctf_' + f[0] + '" type="' + f[2] + '" value="' + esc(v) + '">') + '</label>'; });
+          h += '</div><div style="margin-top:6px"><button class="ctb" style="background:#16a34a" onclick="advCloud.ctSave(' + r.i + ')">💾 Save</button><button class="ctb" style="background:#64748b" onclick="advCloud.ctEdit(0)">✕ रद्द</button></div></td></tr>';
+          return;
+        }
+        h += '<tr class="' + (c.sel[r.i] ? 'sel' : '') + '"><td><input type="checkbox" style="width:18px;height:18px"' + (c.sel[r.i] ? ' checked' : '') + ' onchange="advCloud.ctSel(' + r.i + ',this.checked)"></td><td>' + (ix + 1) + '</td><td><b>' + esc(r.c.caseNo || '—') + '</b></td><td>' + esc(r.c.vadiName || '—') + '</td><td>' + esc(r.c.prativadiName || '—') + '</td><td>' + esc(r.c.court || '') + '</td><td>' + esc(r.c.nextDate || '') + '</td>' + (c.team ? '<td>' + esc(r.name) + '</td>' : '')
+          + '<td style="white-space:nowrap"><button class="ctb" style="background:#0369a1" onclick="advCloud.ctEdit(' + r.i + ')">✏ Edit</button><button class="ctb" style="background:#b91c1c" onclick="advCloud.ctDelOne(' + r.i + ',false)">🗑</button><button class="ctb" style="background:#7f1d1d" onclick="advCloud.ctDelOne(' + r.i + ',true)">☠ Hard</button></td></tr>';
+      });
+      if (!vis.length) h += '<tr><td colspan="' + (c.team ? 9 : 8) + '" class="cc-muted">कोई केस नहीं मिला</td></tr>';
+      box.innerHTML = h + '</tbody></table></div><div class="cc-muted" style="font-size:11px;margin-top:5px">🗑 = Dustbin में (वापस आ सकता है) · ☠ Hard = सर्वर से हमेशा के लिए मिट जाता है।</div></div>';
+      var nw = box.querySelector('.ctw'); if (nw && sl) nw.scrollLeft = sl;
+    }
+    api.caseTable = function (id, team) {
+      if (!acctById(id)) return toast('खाता नहीं मिला');
+      CT = { id: id, team: !!team, rows: null, busy: true, sel: {}, edit: 0, q: '', err: '' };
+      try { draw(); } catch (e) { }
+      setTimeout(function () { var b = document.getElementById('ccCT'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'start' }); }, 60);
+      ctLoad();
+    };
+    api.ctClose = function () { CT = null; try { draw(); } catch (e) { } };
+    api.ctQ = function (v) { if (CT) { CT.q = v; ctPaint(); } };
+    api.ctSel = function (i, on) { if (!CT) return; if (on) CT.sel[i] = 1; else delete CT.sel[i]; ctPaint(); };
+    api.ctAll = function (on) { if (!CT || !CT.rows) return; CT.sel = {}; if (on) ctVisible().forEach(function (r) { CT.sel[r.i] = 1; }); ctPaint(); };
+    api.ctEdit = function (i) { if (!CT) return; CT.edit = i || 0; ctPaint(); };
+    api.ctSave = async function (i) {
+      var c = CT, r = ctRow(i); if (!c || !r) return;
+      var nm = S.prof.name || S.prof.email, hh = (r.c.hist || []).slice(), rc = Object.assign({}, r.c), changed = false;
+      CT_FIELDS.forEach(function (f) {
+        var k = f[0], el = document.getElementById('ctf_' + k); if (!el) return; var nv = String(el.value || '').trim(), ov = String(rc[k] == null ? '' : rc[k]); if (nv === ov) return; changed = true;
+        hh.push({ at: Date.now() + (window.__advSkew || 0), by: nm, byUid: S.prof.id, byEmail: S.prof.email || '', byRole: role(), r: role(), f: k, o: ov.slice(0, 80), n: nv.slice(0, 80) });
+        if (k === 'nextDate') { var h2 = Array.isArray(rc.history) ? rc.history : []; if (rc.nextDate) h2.unshift({ date: rc.nextDate }); rc.history = h2.slice(0, 10); }
+        rc[k] = nv;
+      });
+      if (!changed) { c.edit = 0; return ctPaint(); }
+      rc.hist = hh.slice(-10); var js = JSON.stringify(rc);
+      try {
+        if (r.owner === S.prof.id) {
+          edOwn(function () { var k2 = cases.findIndex(function (x) { return !x._ov && String(x.id) === r.cid; }); if (k2 > -1) cases[k2] = Object.assign({}, cases[k2], rc); });
+          try { teamPush(); } catch (e) { }
+        } else {
+          var res = await tsCommit(r.tid, r.key, r.ver, tsEdData(js, nm), true);
+          if (res.r === 'conf') { try { await tsFile(r.tid, r.key, r.cid, r.ver, res.ver, (res.cur && res.cur.c) || js, (res.cur && res.cur.by) || nm); } catch (e) { } }
+          if (res.ver) r.ver = res.ver;
+          try { var dm = (r.tid === TS.id ? TS.docs : ((typeof TX !== 'undefined' && TX.docs && TX.docs[r.tid]) || {})); if (dm && dm[r.key]) { dm[r.key].c = js; dm[r.key].h = fnv(js); if (res.ver) dm[r.key].ver = res.ver; } } catch (e) { }
+        }
+        r.c = rc; c.edit = 0; toast('✔ केस सेव हो गया'); ctPaint();
+      } catch (e) {
+        if (tsOffline(e)) { tsQAdd({ tid: r.tid, key: r.key, cid: r.cid, bv: r.ver, js: js, nm: nm }); r.c = rc; c.edit = 0; toast('📴 ऑफ़लाइन — सेव है, नेट आते ही सर्वर पर भेजा जाएगा'); ctPaint(); }
+        else toast(errText(e));
+      }
+    };
+    async function ctRemove(list, hard) {
+      var F = S.fb, mine = [], ops = [], n = 0;
+      try {
+        if (hard) {
+          for (var i = 0; i < list.length; i++) {
+            var r = list[i];
+            if (r.owner === S.prof.id) { mine.push(r.cid); delete TS.pushed[r.cid]; }
+            await F.deleteDoc(ref('teams/' + r.tid + '/cases/' + r.key)); n++;
+            try { var dm = (r.tid === TS.id ? TS.docs : ((typeof TX !== 'undefined' && TX.docs && TX.docs[r.tid]) || {})); if (dm) delete dm[r.key]; } catch (e) { }
+          }
+          if (mine.length) { cases = cases.filter(function (c) { return c._ov || mine.indexOf(String(c.id)) < 0; }); OV.own = (OV.own || []).filter(function (c) { return mine.indexOf(String(c.id)) < 0; }); try { persist(); } catch (e) { } try { tsSavePushed(); } catch (e) { } }
+        } else {
+          list.forEach(function (r) { if (r.owner === S.prof.id) mine.push(r.cid); else ops.push(['teams/' + r.tid + '/cases/' + r.key, { del: true, delBy: S.prof.name || S.prof.email, delByUid: S.prof.id, delAt: F.serverTimestamp(), rest: false }]); });
+          for (var j = 0; j < ops.length; j += 400) { var bt = F.writeBatch(S.db); ops.slice(j, j + 400).forEach(function (o) { bt.set(ref(o[0]), o[1], { merge: true }); }); await bt.commit(); }
+          if (mine.length) { cases = cases.filter(function (c) { return c._ov || mine.indexOf(String(c.id)) < 0; }); OV.own = (OV.own || []).filter(function (c) { return mine.indexOf(String(c.id)) < 0; }); try { persist(); } catch (e) { } TS.allowMass = 1; try { await teamPush(); } finally { TS.allowMass = 0; } }
+          n = ops.length + mine.length;
+        }
+        try { ovApply(); } catch (e) { }
+        var gone = {}; list.forEach(function (r) { gone[r.i] = 1; });
+        if (CT && CT.rows) { CT.rows = CT.rows.filter(function (r) { return !gone[r.i]; }); Object.keys(gone).forEach(function (k) { delete CT.sel[k]; }); }
+        toast((hard ? '☠ ' : '🗑 ') + (hard ? n : list.length) + ' केस ' + (hard ? 'हमेशा के लिए मिटा दिए' : 'हटा दिए (Dustbin में)'));
+        S.listAt = 0; try { draw(); } catch (e) { }
+      } catch (e) { toast(errText(e)); }
+    }
+    function ctConfirm(list, hard) {
+      if (!list.length) { toast('पहले केस चुनें'); return false; }
+      if (!hard) return confirm(list.length + ' केस हटाएँ? (Dustbin से वापस ला सकते हैं)');
+      return confirm('☠ ' + list.length + ' केस सर्वर से हमेशा के लिए मिटेंगे — वापस नहीं आएँगे।\n(यूज़र के फ़ोन में उसकी कॉपी बची रह सकती है)\n\nपक्का मिटाएँ?') && confirm('दोबारा पुष्टि: ' + list.length + ' केस हमेशा के लिए Hard Delete?');
+    }
+    api.ctDel = function (hard) { var l = ctSelRows(); if (ctConfirm(l, hard)) ctRemove(l, hard); };
+    api.ctDelOne = function (i, hard) { var r = ctRow(i); if (!r) return; var l = [r]; if (ctConfirm(l, hard)) ctRemove(l, hard); };
+
+    /* ---- Data टैब: Print box + Preview + केस टेबल बटन ---- */
+    var _vData3 = vData; vData = function () {
+      var h = _vData3.apply(this, arguments);
+      try {
+        if (role() !== 'user') {
+          h = h.replace(/(<button class="cc-b sm red" onclick="advCloud\.delCases\('([^']*)',(true|false)\)">🗑 Delete<\/button>)/g, function (m, all, id, team) {
+            return all + '</div><div class="ccAct" style="display:flex;gap:4px;margin-top:5px"><button class="cc-b sm gray" onclick="advCloud.teamExport(\'' + id + '\',' + team + ',\'preview\')">👁 Preview</button><button class="cc-b sm" onclick="advCloud.caseTable(\'' + id + '\',' + team + ')">📋 केस टेबल</button>';
+          });
+          var extra = ''; if (role() === 'master') extra += prBox(); if (CT) extra += '<div id="ccCT"></div>';
+          if (extra) { var re = /(📊[^<]*<b>[^<]*<\/b><\/div>)/; h = re.test(h) ? h.replace(re, function (m) { return m + extra; }) : extra + h; }
+          if (CT) setTimeout(ctPaint, 0);
+        }
+      } catch (e) { }
+      return h;
+    };
+
+    /* ---- स्क्रॉल glitch: यूज़र स्क्रॉल कर रहा हो तब स्क्रीन दोबारा नहीं बनेगी, और जगह वही रहेगी ---- */
+    var _draw0 = draw, drawPend = 0;
+    draw = function () {
+      if (userScrolling() && S.screen !== 'locked' && S.screen !== 'loading') {
+        if (!drawPend) { drawPend = 1; var w2 = function () { if (userScrolling()) return setTimeout(w2, 300); drawPend = 0; try { _draw0(); } catch (e) { } }; setTimeout(w2, 400); }
+        return;
+      }
+      return _draw0.apply(this, arguments);
+    };
+    (function installRenderGuard() {
+      function inst() {
+        var o = window.renderAll; if (typeof o !== 'function' || o.__sg) return; var pend = 0;
+        var w = function () {
+          var self = this, args = arguments;
+          if (userScrolling()) { if (!pend) { pend = 1; var wt = function () { if (userScrolling()) return setTimeout(wt, 300); pend = 0; try { w.apply(self, args); } catch (e) { } }; setTimeout(wt, 400); } return; }
+          var y = window.pageYOffset || document.documentElement.scrollTop || 0, t0 = Date.now(), r;
+          try { r = o.apply(self, args); } finally {
+            var fix = function () { if (__lastMove > t0) return; var y2 = window.pageYOffset || document.documentElement.scrollTop || 0; if (Math.abs(y2 - y) > 2) window.scrollTo(0, y); };
+            fix(); try { requestAnimationFrame(fix); } catch (e) { } setTimeout(fix, 80); setTimeout(fix, 250);
+          }
+          return r;
+        };
+        w.__sg = 1; window.renderAll = w;
+      }
+      inst(); setTimeout(inst, 2500); setTimeout(inst, 7000);
+    })();
+
+    /* ---- तारीख़/डेटा सेव: "OK" तभी पक्का जब सर्वर पर पहुँचे ---- */
+    window.__advCloudOn = function () { return !!(S.prof && S.fb && TS && TS.id); };
+    function pendingNow() {
+      try {
+        if (TS.busy) return true; if (tsQGet().length) return true;
+        var pj = TS.pendJs || {}; for (var k in pj) { if (pj[k] && Date.now() - pj[k].t < 180000) return true; }
+        var raw = JSON.parse(localStorage.getItem('advDiaryCases') || '[]');
+        for (var i = 0; i < raw.length; i++) { var c = raw[i]; if (!c || c._ov || String(c.id).indexOf('ov_') === 0 || isBlankCase(c)) continue; if (TS.pushed[c.id] !== fnv(tsJs(c))) return true; }
+      } catch (e) { }
+      return false;
+    }
+    window.__advAfterSave = function () {
+      if (!window.__advCloudOn()) return; var t0 = Date.now(), tries = 0;
+      (function chk() {
+        tries++; if (!pendingNow()) { if (tries > 1) toast('☁ सर्वर पर पहुँच गया ✔'); else toast('☁ सर्वर पर पहुँच गया ✔'); return; }
+        if (Date.now() - t0 > 20000) { toast('⏳ अभी सर्वर पर नहीं पहुँचा — अपने-आप भेजा जाएगा, ऐप खुला रखें'); return; }
+        if (tries === 2) { try { teamPush(); } catch (e) { } }
+        setTimeout(chk, 1500);
+      })();
+    };
+
 
     /* --- D. Notifications: more event ticks, language, content ticks, per-user recipients, weekday --- */
     var WD_HI = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'], WD_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
