@@ -13908,7 +13908,9 @@ async function initFb() {
         if (!c._ov || !c._disp) return;
         var chg = {}, any = false; ED_KEYS.forEach(function (k) { if (String(c[k] || '') !== String(c._disp[k] || '')) { chg[k] = c[k]; any = true; } });
         ST_KEYS.forEach(function (k) { if (stN(c[k]) !== stN(c._disp[k])) { chg[k] = c[k]; any = true; } });
-        if (!any) return;
+var o9 = ((OV.srcs[c._srcUid] || {}).cases || []).filter(function (x) { return String(x.id) === String(c._rawId); })[0], hd = !!(o9 && advFT.hsig(o9) !== advFT.hsig(c)), H = null;
+if (hd) { var tmp = { history: c.history, facedHistory: c.facedHistory }; advFT.markHist(o9, tmp, advFT.now()); H = { history: (c.history || []).slice(), facedHistory: (c.facedHistory || []).slice(), hk: tmp.hk || {} }; any = true; }
+if (!any) return;
         ED_KEYS.forEach(function (k) { c._disp[k] = c[k]; }); ST_KEYS.forEach(function (k) { c._disp[k] = c[k]; });
         if (c._merged) {
           var own = (OV.hidden || []).filter(function (h) { return h.id === c._ownId; })[0];
@@ -13917,6 +13919,8 @@ async function initFb() {
         if (c._srcUid && canEditSrc(c._srcUid)) {
           var ch = {}; Object.keys(chg).forEach(function (k) { if (ST_KEYS.indexOf(k) > -1) ch[k] = (k === 'inactive' || k === 'disposed') ? !!chg[k] : (chg[k] == null ? '' : String(chg[k]).slice(0, 300)); else if (chg[k]) ch[k] = String(chg[k]).slice(0, 300); });
           var stOnly = Object.keys(ch).some(function (k) { return ST_KEYS.indexOf(k) > -1; }); ch = permFilter(ch);
+if (H) { ch._h = H; stOnly = true; if (o9) { o9.history = H.history; o9.facedHistory = H.facedHistory; } }
+
           if (Object.keys(ch).filter(function (k) { return k !== 'caseNo'; }).length || stOnly) {
             ch.caseNo = c.caseNo || ''; sendChange(c._srcUid, c._rawId, ch);
             var src = OV.srcs[c._srcUid], o = src && (src.cases || []).filter(function (x) { return String(x.id) === String(c._rawId); })[0]; if (o) { ED_KEYS.forEach(function (k) { o[k] = c[k]; }); ST_KEYS.forEach(function (k) { o[k] = c[k]; }); }
@@ -14472,6 +14476,8 @@ async function initFb() {
       if (!cur) { if (mustExist) throw new Error('केस सर्वर पर नहीं मिला'); tx.set(r, Object.assign({}, data, { ver: 1 }), { merge: true }); return { r: 'ok', ver: 1 }; }
       var sv = cur.ver || 0, gap = sv - (baseVer || 0);
       if (cur.del === true && !mustExist) gap = 0;
+if (cur.del !== true && cur.c && data && data.c) { var mg = advFT.merge(data.c, cur.c), nd = Object.assign({}, data, { c: mg.js, h: fnv(mg.js), ver: sv + 1 }); tx.set(r, nd, { merge: true }); return { r: (gap > 0 && mg.hit) ? 'conf' : 'ok', ver: sv + 1, srvVer: sv, cur: cur, merged: mg.js }; }
+
       if (gap <= 0) { tx.set(r, Object.assign({}, data, { ver: sv + 1 }), { merge: true }); return { r: 'ok', ver: sv + 1 }; }
       if (gap === 1 && cur.del !== true && data && data.c && cur.c && relSig(data.c) === relSig(cur.c)) { /* सिर्फ़ हिस्ट्री/बाकी फ़ील्ड अलग — टकराव नहीं: चुपचाप जोड़कर आगे बढ़ाओ */
         var mj = relMergeHist(data.c, cur.c); tx.set(r, Object.assign({}, data, { c: mj, h: fnv(mj), ver: sv + 1 }), { merge: true }); return { r: 'ok', ver: sv + 1 };
@@ -14481,9 +14487,9 @@ async function initFb() {
       tx.set(r, Object.assign({}, data, { ver: sv + 1 }), { merge: true }); return { r: 'conf', ver: sv + 1, srvVer: sv, cur: cur };
     });
   }
-  async function tsFile(tid, key, cid, baseVer, srvVer, js, nm) {
+  async function tsFile(tid, key, cid, baseVer, srvVer, js, nm, nc) {
     var F = S.fb;
-    await F.addDoc(col('teams/' + tid + '/conflicts'), { kind: 'v2', caseKey: key, cid: String(cid), baseVer: baseVer || 0, srvVer: srvVer, c: js, h: fnv(js), byUid: S.prof.id, byName: nm || S.prof.name || S.prof.email || '', byEmail: S.prof.email || '', at: F.serverTimestamp(), atMs: Date.now() + (window.__advSkew || 0), status: 'open' });
+    var rec = { kind: 'v2', caseKey: key, cid: String(cid), baseVer: baseVer || 0, srvVer: srvVer, c: js, h: fnv(js), byUid: S.prof.id, byName: nm || S.prof.name || S.prof.email || '', byEmail: S.prof.email || '', at: F.serverTimestamp(), atMs: Date.now() + (window.__advSkew || 0), status: 'open' }; try { await F.addDoc(col('teams/' + tid + '/conflicts'), Object.assign({ nc: nc || '' }, rec)); } catch (e) { await F.addDoc(col('teams/' + tid + '/conflicts'), rec); }
   }
   function tsTakeServer(cid, cur) {
     try {
@@ -14506,7 +14512,7 @@ async function initFb() {
     var q = tsQGet(); if (!q.length || navigator.onLine === false) return; var left = [], nC = 0, nO = 0, nK = 0;
     for (var i = 0; i < q.length; i++) {
       var e = q[i];
-      try { var r = await tsCommit(e.tid, e.key, e.bv, tsEdData(e.js, e.nm), true); try { delete TS.pendJs[e.key]; } catch (ep) { } if (r.r === 'conf') { try { await tsFile(e.tid, e.key, e.cid, e.bv, r.ver, (r.cur && r.cur.c) || e.js, (r.cur && r.cur.by) || e.nm); } catch (yf) { } nC++; } else if (r.r === 'old') nO++; else nK++; }
+      try { var r = await tsCommit(e.tid, e.key, e.bv, tsEdData(e.js, e.nm), true); try { delete TS.pendJs[e.key]; } catch (ep) { } if (r.r === 'conf') { try { await tsFile(e.tid, e.key, e.cid, e.bv, r.ver, (r.cur && r.cur.c) || e.js, (r.cur && r.cur.by) || e.nm, r.merged || e.js); } catch (yf) { } nC++; } else if (r.r === 'old') nO++; else nK++; }
       catch (x) { if (tsOffline(x)) left.push(e); else if (x && x.code === 'permission-denied') { try { await tsConflict(e.tid, e.key, e.cid, e.bv, e.js, e.nm); } catch (y) { } } }
     }
     tsQSet(left); if (nK) toast('✔ ऑफ़लाइन वाले ' + nK + ' बदलाव सर्वर पर पहुँचे'); tsVerToast(nC, nO); try { ovApply(); } catch (e2) { }
@@ -14580,8 +14586,14 @@ async function initFb() {
         try { mine = JSON.parse(d.c || '{}'); } catch (e) { }
         try { srv = JSON.parse((sx && sx.c) || '{}'); } catch (e) { }
         var when = ''; try { when = d.at && d.at.toDate ? d.at.toDate().toLocaleString() : ''; } catch (e) { }
-        var line = function (c, lab) { return '<div style="font-size:12px;color:#334155;margin-top:4px"><b>' + lab + '</b> · अगली तारीख: ' + esc(c.nextDate || '—') + ' · ' + esc(String(c.notes || '').slice(0, 60)) + '</div>'; };
-        rows += '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:8px 0"><div style="font-weight:800">' + esc(mine.caseNo || d.cid || '') + ' · ' + esc((mine.vadiName || '—') + ' बनाम ' + (mine.prativadiName || '—')) + '</div><div style="font-size:12px;color:#64748b">' + esc(d.byName || '') + ' · आधार v' + esc(String(d.baseVer || 0)) + (sx && sx.ver ? ' → सर्वर पर v' + esc(String(sx.ver)) : '') + ' · ' + esc(when) + '</div>' + line(srv, 'सर्वर वाली') + line(mine, 'टकराने वाली') + '<div style="display:flex;gap:8px;margin-top:8px"><button style="flex:1;border:0;border-radius:8px;padding:10px;font:800 13px system-ui;background:#137547;color:#fff" onclick="advCloud.cfPick(\'' + t + '\',\'' + id + '\',\'mine\')">इस कॉपी को रखें</button><button style="flex:1;border:0;border-radius:8px;padding:10px;font:800 13px system-ui;background:#e2e8f0;color:#0f2a4a" onclick="advCloud.cfPick(\'' + t + '\',\'' + id + '\',\'server\')">सर्वर वाली रखें</button></div></div>';
+        var line = function () {
+          var old = d.kind === 'v2', nw = old ? srv : mine, ov = old ? mine : srv; if (old && d.nc) { try { nw = JSON.parse(d.nc); } catch (e) { } }
+          var L = { nextDate: 'अगली तारीख', vadiName: 'वादी', prativadiName: 'प्रतिवादी', court: 'कोर्ट', caseNo: 'केस नंबर', notes: 'नोट', time: 'समय', type: 'प्रकार', caseDate: 'केस तारीख', vadiMobile: 'मोबाइल', mukhtarAam: 'मुख्तार आम', advNames: 'एडवोकेट' };
+          var sh = function (v) { return esc(String(Array.isArray(v) ? v.join(', ') : (v || '—')).slice(0, 120)); };
+          var out = Object.keys(L).filter(function (k) { return sh(nw[k]) !== sh(ov[k]); }).map(function (k) { return '<div style="font-size:12px;margin-top:6px;color:#334155"><b>' + L[k] + '</b><br>पुराना: ' + sh(ov[k]) + '<br>नया: <b>' + sh(nw[k]) + '</b></div>'; }).join('');
+          return out || '<div style="font-size:12px;margin-top:6px">ऊपर के खानों में कोई अंतर नहीं (History या अन्य विवरण अलग हो सकता है)</div>';
+        };
+        rows += '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:8px 0"><div style="font-weight:800">' + esc(mine.caseNo || d.cid || '') + ' · ' + esc((mine.vadiName || '—') + ' बनाम ' + (mine.prativadiName || '—')) + '</div><div style="font-size:12px;color:#64748b">' + esc(d.byName || '') + ' · आधार v' + esc(String(d.baseVer || 0)) + (sx && sx.ver ? ' → सर्वर पर v' + esc(String(sx.ver)) : '') + ' · ' + esc(when) + '</div>' + line() + '<div style="display:flex;gap:8px;margin-top:8px"><button style="flex:1;border:0;border-radius:8px;padding:10px;font:800 13px system-ui;background:#137547;color:#fff" onclick="advCloud.cfPick(\'' + t + '\',\'' + id + '\',\'mine\')">' + (d.kind === 'v2' ? 'पुराना रखें' : 'इस कॉपी को रखें') + '</button><button style="flex:1;border:0;border-radius:8px;padding:10px;font:800 13px system-ui;background:#e2e8f0;color:#0f2a4a" onclick="advCloud.cfPick(\'' + t + '\',\'' + id + '\',\'server\')">' + (d.kind === 'v2' ? 'नया रखें' : 'सर्वर वाली रखें') + '</button></div></div>';
       });
     });
     modalBox('ccCf', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">⚠ वर्जन टकराव</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccCf\').remove()">✕</button></div>' + (rows || '<div style="color:#64748b;margin:10px 0">कोई टकराव नहीं है।</div>'));
@@ -14592,7 +14604,8 @@ async function initFb() {
       if (choice === 'mine') {
         var cr = ref('teams/' + tid + '/cases/' + d.caseKey), sn = await F.getDoc(cr);
         if (!sn.exists()) throw new Error('केस अब सर्वर पर नहीं है');
-        await F.setDoc(cr, { c: d.c, h: fnv(d.c), ver: (sn.data().ver || 0) + 1, by: d.byName || '', byUid: S.prof.id, role: role(), at: F.serverTimestamp(), del: false, rest: false }, { merge: true });
+        var put = d.c; if (d.kind === 'v2') { try { var o = JSON.parse(d.c), cur = JSON.parse(sn.data().c || '{}'), t = advFT.now(); o.ft = Object.assign({}, cur.ft, o.ft); Object.keys(o).forEach(function (k) { if (['ft', 'hk', 'hist', 'id'].indexOf(k) < 0 && JSON.stringify(o[k]) !== JSON.stringify(cur[k])) o.ft[k] = t; }); o.hk = Object.assign({}, cur.hk); advFT.dates(o); Object.keys(advFT.dates(o)).forEach(function (x) { o.hk[x] = { t: t, x: 0 }; }); Object.keys(advFT.dates(cur)).forEach(function (x) { if (!advFT.dates(o)[x]) o.hk[x] = { t: t, x: 1 }; }); put = JSON.stringify(o); } catch (e) { } }
+        await F.setDoc(cr, { c: put, h: fnv(put), ver: (sn.data().ver || 0) + 1, by: d.byName || '', byUid: S.prof.id, role: role(), at: F.serverTimestamp(), del: false, rest: false }, { merge: true });
       }
       await F.updateDoc(ref('teams/' + tid + '/conflicts/' + id), { status: 'resolved', choice: choice, resolvedBy: S.prof.id, resolvedAt: F.serverTimestamp() });
       toast(choice === 'mine' ? '✔ टकराने वाली कॉपी रख ली गई' : '✔ सर्वर वाली कॉपी रखी गई');
@@ -14702,8 +14715,9 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
         var o3 = full[j], sx3 = TS.docs[me + '__' + o3.id], bv = TS.pv[o3.id] !== undefined ? TS.pv[o3.id] : ((sx3 && sx3.ver) || 0), d3 = Object.assign({}, o3.data), r3; delete d3.ver;
         try { r3 = await tsCommit(TS.id, me + '__' + o3.id, bv, d3, false); }
         catch (e3) { if (e3 && e3.code === 'permission-denied') { try { await tsConflict(TS.id, me + '__' + o3.id, o3.id, bv, o3.data.c, nm); } catch (y) { } TS.pushed[o3.id] = o3.h; continue; } throw e3; }
-        if (r3.r === 'ok') { TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r3.ver; }
-        else if (r3.r === 'conf') { try { await tsFile(TS.id, me + '__' + o3.id, o3.id, bv, r3.ver, (r3.cur && r3.cur.c) || o3.data.c, (r3.cur && r3.cur.by) || nm); } catch (yf) { } TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r3.ver; nC++; }
+        if (r3.merged && r3.merged !== o3.data.c) { if (r3.r === 'conf') { try { await tsFile(TS.id, me + '__' + o3.id, o3.id, bv, r3.ver, r3.cur.c, r3.cur.by || nm, r3.merged); } catch (yf) { } nC++; } tsTakeServer(o3.id, { c: r3.merged, h: fnv(r3.merged), ver: r3.ver, by: r3.cur.by, byUid: r3.cur.byUid }); }
+else if (r3.r === 'ok') { TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r3.ver; }
+        else if (r3.r === 'conf') { try { await tsFile(TS.id, me + '__' + o3.id, o3.id, bv, r3.ver, (r3.cur && r3.cur.c) || o3.data.c, (r3.cur && r3.cur.by) || nm, r3.merged || o3.data.c); } catch (yf) { } TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r3.ver; nC++; }
         else { tsTakeServer(o3.id, r3.cur); nO++; }
       }
       if (full.length) { tsSavePushed(); TS.lastPushAt = Date.now(); tsVerToast(nC, nO); }
@@ -14724,14 +14738,15 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
 
   async function tsEditDoc(owner, rawId, chg) {
     var tidx = srcTid(owner), key = owner + '__' + rawId, x = (tidx === TS.id ? TS.docs : (TX.docs[tidx] || {}))[key]; if (!x || !x.c) throw new Error('केस नहीं मिला');
-    var rc = JSON.parse(x.c), nm = S.prof.name || S.prof.email, hh = (rc.hist || []).slice();
+    var rc = JSON.parse(x.c), nm = S.prof.name || S.prof.email, hh = (rc.hist || []).slice(), before = JSON.parse(x.c), H = chg._h; chg = Object.assign({}, chg); delete chg._h;
+
     Object.keys(chg).forEach(function (k) {
       if (k === 'caseNo') return; if ((window.__advSTK || []).indexOf(k) > -1) { rc[k] = chg[k]; return; } var o = String(rc[k] || ''), n = String(chg[k] || ''); if (o === n) return;
       hh.push({ at: Date.now() + (window.__advSkew || 0), by: nm, byUid: S.prof.id, byEmail: S.prof.email || '', byRole: role(), r: role(), f: k, o: o.slice(0, 80), n: n.slice(0, 80) });
       if (k === 'nextDate') { var h2 = Array.isArray(rc.history) ? rc.history : []; if (rc.nextDate) h2.unshift({ date: rc.nextDate }); rc.history = h2.slice(0, 10); }
       rc[k] = chg[k];
     });
-    rc.hist = hh.slice(-10); var js = JSON.stringify(rc), h = fnv(js), bv = x.ver || 0, res;
+    rc.hist = hh.slice(-10); if (H) { rc.history = H.history; rc.facedHistory = H.facedHistory; rc.hk = Object.assign({}, rc.hk, H.hk); } advFT.stamp(before, rc, advFT.now()); var js = JSON.stringify(rc), h = fnv(js), bv = x.ver || 0, res;
     var q = { tid: tidx, key: key, cid: rawId, bv: bv, js: js, nm: nm };
     function local(v) { try { x.c = js; x.h = h; x.by = nm; x.byUid = S.prof.id; if (v) x.ver = v; } catch (e) { } try { var sc0 = OV.srcs[owner]; if (sc0 && Array.isArray(sc0.cases)) sc0.cases = sc0.cases.map(function (c0) { return String(c0.id) === String(rawId) ? Object.assign({}, c0, rc) : c0; }); } catch (e) { } }
     if (navigator.onLine === false) { tsQAdd(q); local(0); return { r: 'q' }; }
@@ -14743,7 +14758,8 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
       throw e;
     }
     try { delete TS.pendJs[key]; } catch (ep) { }
-    if (res.r === 'ok') local(res.ver); else if (res.r === 'conf') { local(res.ver); try { await tsFile(tidx, key, rawId, bv, res.ver, (res.cur && res.cur.c) || js, (res.cur && res.cur.by) || nm); } catch (yf) { } }
+    if (res.merged) { js = res.merged; h = fnv(js); rc = JSON.parse(js); }
+if (res.r === 'ok') local(res.ver); else if (res.r === 'conf') { local(res.ver); try { await tsFile(tidx, key, rawId, bv, res.ver, (res.cur && res.cur.c) || js, (res.cur && res.cur.by) || nm, res.merged || js); } catch (yf) { } }
     return res;
   }
   function sendChange(uid, rawId, ch) {
@@ -14862,9 +14878,9 @@ function tsApply(snap) {
             try {
               var rc2 = JSON.parse(x.c); window.__advActor = { name: x.by || 'User', role: x.role || '', uid: x.byUid || '', email: x.byEmail || '' };
               try { var chR = chgDiff(loc, rc2); if (chR.length) chgPush({ by: x.by || 'User', at: x.at, caseNo: rc2.caseNo, names: (rc2.vadiName || '—') + ' vs ' + (rc2.prativadiName || '—'), changes: chR }); } catch (e) { }
-              window.__advSys = 1; try { edOwn(function () { var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(x.cid); }); if (i > -1) { var keepH = cases[i].hist; cases[i] = Object.assign({}, cases[i], rc2); if (keepH) cases[i].hist = keepH; else delete cases[i].hist; } }); } finally { window.__advActor = actorMe(); window.__advSys = 0; }
+              window.__advSys = 1; try { edOwn(function () { var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(x.cid); }); if (i > -1) { var keepH = cases[i].hist; var mr = advFT.merge(JSON.stringify(rc2), JSON.stringify(cases[i])); cases[i] = Object.assign({}, cases[i], JSON.parse(mr.js)); if (keepH) cases[i].hist = keepH; else delete cases[i].hist; } }); } finally { window.__advActor = actorMe(); window.__advSys = 0; }
               toast('✏ ' + (x.by || 'Master') + ' ने केस ' + (rc2.caseNo || '') + ' अपडेट किया');
-              TS.ap = TS.ap || {}; TS.ap[x.cid] = x.h; var st3 = tsStored(x.cid); if (st3) TS.pushed[x.cid] = fnv(tsJs(st3)); TS.pv[x.cid] = x.ver || 0; tsSavePushed();
+              TS.ap = TS.ap || {}; TS.ap[x.cid] = x.h; var st3 = tsStored(x.cid); if (st3) { var j3 = tsJs(st3), q3 = JSON.parse(x.c), s3 = JSON.parse(j3); TS.pushed[x.cid] = (q3.nextDate === s3.nextDate && q3.notes === s3.notes && advFT.hsig(q3) === advFT.hsig(s3)) ? fnv(j3) : 'merge'; } TS.pv[x.cid] = x.ver || 0; tsSavePushed();
             } catch (e) { }
           }
         } else if (x.del === false && x.rest === true && !loc && x.c) {
@@ -17758,7 +17774,7 @@ function gnDedupe(list) {
           try { teamPush(); } catch (e) { }
         } else {
           var res = await tsCommit(r.tid, r.key, r.ver, tsEdData(js, nm), true);
-          if (res.r === 'conf') { try { await tsFile(r.tid, r.key, r.cid, r.ver, res.ver, (res.cur && res.cur.c) || js, (res.cur && res.cur.by) || nm); } catch (e) { } }
+          if (res.r === 'conf') { try { await tsFile(r.tid, r.key, r.cid, r.ver, res.ver, (res.cur && res.cur.c) || js, (res.cur && res.cur.by) || nm, res.merged || js); } catch (e) { } }
           if (res.ver) r.ver = res.ver;
           try { var dm = (r.tid === TS.id ? TS.docs : ((typeof TX !== 'undefined' && TX.docs && TX.docs[r.tid]) || {})); if (dm && dm[r.key]) { dm[r.key].c = js; dm[r.key].h = fnv(js); if (res.ver) dm[r.key].ver = res.ver; } } catch (e) { }
         }
@@ -19508,12 +19524,71 @@ html body #cc-root .cc-tabs button{flex:0 0 auto!important;white-space:nowrap!im
     var n=dx<0?i+1:i-1;if(n<0||n>=b.length)return;b[n].click()},{passive:true});
 })();
 </script>
+<script>(function(){
+var W=typeof window!=='undefined'?window:globalThis,KC='advDiaryCases';
+var SKIP={id:1,hist:1,ft:1,hk:1,history:1,facedHistory:1,historyCleared:1,updatedAt:1,editedAt:1,editedBy:1,advNames:1,customFieldsAt:1};
+function now(){return Date.now()+(W.__advSkew||0)}
+function J(v){return JSON.stringify(v===undefined||v===null||v===false?'':v)}
+function when(c,k){var t=(c.ft&&c.ft[k])||0;(c.hist||[]).forEach(function(q){if(q&&q.f===k&&q.at>t)t=q.at});return t}
+function dates(c){var s={};(c.history||[]).concat(c.facedHistory||[]).forEach(function(e){if(e&&e.date)s[e.date]=1});return s}
+function fkey(e){return e.date+'|'+(e.advocateId||e.advId||'')}
+function et(e){return Date.parse(e.updatedAt||e.at||0)||0}
+function hsig(c){return JSON.stringify([Object.keys(dates(c)).sort(),(c.facedHistory||[]).map(function(e){return fkey(e)+'|'+e.faced}).sort()])}
+/* a=आधार; b का खाना तभी जीतेगा जब उसका समय साफ़ तौर पर नया हो */
+function mergeObj(a,b){
+ var o=Object.assign({},a),ft=Object.assign({},a.ft),hit=false,keys={};
+ Object.keys(a).concat(Object.keys(b)).forEach(function(k){if(!SKIP[k]&&k.charAt(0)!=='_')keys[k]=1});
+ Object.keys(keys).forEach(function(k){
+  var ta=when(a,k),tb=when(b,k);
+  if(J(a[k])!==J(b[k])){if((ta&&tb)||(!ta&&!tb))hit=true;
+   if(tb>ta||(a[k]===undefined&&!ta))o[k]=b[k];}
+  if(Math.max(ta,tb))ft[k]=Math.max(ta,tb);
+ });
+ var hk=Object.assign({},a.hk);Object.keys(b.hk||{}).forEach(function(d){if(!hk[d]||b.hk[d].t>hk[d].t)hk[d]=b.hk[d]});
+ function dead(d){return hk[d]&&hk[d].x}
+ var hs={};(b.history||[]).concat(a.history||[]).forEach(function(e){if(e&&e.date&&!dead(e.date))hs[e.date]=e});
+ var fh={};(b.facedHistory||[]).concat(a.facedHistory||[]).forEach(function(e){if(!e||!e.date||dead(e.date))return;var k=fkey(e);if(!fh[k]||et(e)>=et(fh[k]))fh[k]=e});
+ o.history=Object.keys(hs).sort().reverse().slice(0,10).map(function(d){return hs[d]});
+ var f=Object.keys(fh).map(function(k){return fh[k]});if(f.length||a.facedHistory||b.facedHistory)o.facedHistory=f;
+ if(o.history.length)o.historyCleared=false;
+ var seen={},h=[];(b.hist||[]).concat(a.hist||[]).forEach(function(q){var s=q.at+'|'+q.f+'|'+q.n;if(!seen[s]){seen[s]=1;h.push(q)}});
+ if(h.length)o.hist=h.sort(function(p,q){return p.at-q.at}).slice(-10);
+ o.ft=ft;o.hk=hk;return {o:o,hit:hit};
+}
+function merge(a,b){try{var r=mergeObj(JSON.parse(a),JSON.parse(b));return {js:JSON.stringify(r.o),hit:r.hit}}catch(e){return {js:a,hit:false}}}
+function markHist(p,c,t){
+ var A=dates(p),B=dates(c),hk=Object.assign({},p.hk,c.hk),ch=false,low=(c.history||[]).length>=10?c.history[c.history.length-1].date:'';
+ Object.keys(A).forEach(function(d){if(!B[d]&&!(low&&d<low)){hk[d]={t:t,x:1};ch=true}});
+ Object.keys(B).forEach(function(d){if(!A[d]){hk[d]={t:t,x:0};ch=true}});
+ if(ch)c.hk=hk;return ch;
+}
+function stamp(p,c,t){
+ var ch=false,ft=Object.assign({},p.ft,c.ft);
+ Object.keys(c).forEach(function(k){if(SKIP[k]||k.charAt(0)==='_')return;
+  if(J(p[k])!==J(c[k])&&((c.ft||{})[k]||0)===((p.ft||{})[k]||0)){ft[k]=t;ch=true}});
+ if(markHist(p,c,t))ch=true;
+ if(ch||p.ft)c.ft=ft;if(p.hk&&!c.hk)c.hk=p.hk;return ch;
+}
+W.advFT={merge:merge,hsig:hsig,dates:dates,stamp:stamp,markHist:markHist,now:now};
+if(typeof Storage==='undefined')return;
+var prev=Storage.prototype.setItem;
+Storage.prototype.setItem=function(k,v){
+ if(k===KC&&this===W.localStorage&&!W.__advSys&&!W.__advRaw&&!W.__advViewOnly){try{
+  var old={},t=now(),list=JSON.parse(v);JSON.parse(this.getItem(KC)||'[]').forEach(function(c){old[c.id]=c});
+  list.forEach(function(c){var p=old[c.id];if(!p||c._ov)return;stamp(p,c,t);
+   try{var m=cases.filter(function(x){return !x._ov&&x.id===c.id})[0];if(m){if(c.ft)m.ft=c.ft;if(c.hk)m.hk=c.hk}}catch(e){}});
+  v=JSON.stringify(list);
+ }catch(e){}}
+ return prev.call(this,k,v);
+};
+})();
+</script>
 </script>
 <script id="adv-live-loader">
 /* adv-live-loader: APK एक बार install करने के बाद GitHub पर इसी नाम की नई फाइल डालने से पूरा UI बदल जाता है।
    नई फाइल phone में सेव रहती है, इसलिए offline में भी वही UI खुलता है। Data (localStorage) को छूता नहीं। */
 (function(){
-  var STAMP='20261205-200100';
+  var STAMP='20261211-190000';
   try{window.ADV_LIVE_BUILD=STAMP}catch(e){}
   var BASE='https://advocategovindpandey-prog.github.io/advocate-diary/';
   var LS=null;try{LS=window.localStorage}catch(e){}
