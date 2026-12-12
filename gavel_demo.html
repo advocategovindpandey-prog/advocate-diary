@@ -1,0 +1,100 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hammer Demo</title>
+<style>body{margin:0;min-height:100vh;background:#eef2f7;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:24px 16px;box-sizing:border-box;color:#142b4a}
+h3{margin:4px 0 14px;text-align:center}.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}button{border:0;border-radius:12px;padding:12px 18px;font:800 15px system-ui;background:#142b4a;color:#fff}button.g{background:#2e9e4f}button.x{background:#64748b}p{max-width:340px;text-align:center;font-size:14px;color:#475569}</style></head>
+<body><h3>⚖️ सर्वर अपडेट — हैमर डेमो</h3>
+<div class="row"><button onclick="auto()">▶ पूरा डेमो चलाओ</button><button class="x" onclick="advGavel.start()">⏳ सिर्फ़ प्रतीक्षा</button><button class="g" onclick="advGavel.ok()">✔ OK करो</button></div>
+<p id="m">"पूरा डेमो" दबाइए: ~4 सेकंड हैमर टक-टक करेगा (पीली घूमती रिंग), फिर हैमर ऊपर उठेगा, रिंग हरी होगी और OK दिखेगा।</p>
+<script id="adv-gavel">
+/* ⚖ Hammer animation: सर्वर पर अपडेट जाते समय "प्रतीक्षा" → फिर हरा घेरा + ✔ + "OK" */
+(function(){
+  if (window.advGavel) return;
+  var css = '#advGavel{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) scale(.9);width:176px;background:#fff;border-radius:22px;box-shadow:0 10px 34px rgba(0,0,0,.28);padding:8px 6px 4px;z-index:2147483640;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;font-family:system-ui,sans-serif}'
+  + '#advGavel.on{opacity:1;transform:translateX(-50%) scale(1)}'
+  + '#advGavel svg{display:block;width:100%;height:auto}'
+  + '#advGavel .tw,#advGavel .td{font-weight:800;font-size:13.5px;fill:#1a1a1a}#advGavel .ts{font-weight:600;font-size:11.5px;fill:#555}'
+  + '#advGavel .gr{opacity:0;transition:opacity .35s}#advGavel .wt{opacity:1;transition:opacity .2s}'
+  + '#advGavel .ok{opacity:0;transform-origin:190px 55px;transform:scale(.3);transition:opacity .3s,transform .45s cubic-bezier(.2,1.6,.4,1)}'
+  + '#advGavel .tD{opacity:0}#advGavel .tW{opacity:1}'
+  + '#advGavel.done .gr{opacity:1}#advGavel.done .wt{opacity:0}#advGavel.done .ok{opacity:1;transform:scale(1)}#advGavel.done .tD{opacity:1}#advGavel.done .tW{opacity:0}'
+  + '#advGavel .spin{transform-origin:120px 120px;animation:advGvSpin 1.1s linear infinite}#advGavel.done .spin{animation:none}'
+  + '#advGavel .hm{transform-origin:206px 116px;transform:rotate(15deg);animation:advGvHit .8s linear infinite}#advGavel.done .hm{animation:none;transform:rotate(15deg);transition:transform .6s ease-out}'
+  + '@keyframes advGvSpin{to{transform:rotate(360deg)}}@keyframes advGvHit{0%{transform:rotate(15deg);animation-timing-function:cubic-bezier(.6,0,1,.6)}34%{transform:rotate(-1deg)}44%{transform:rotate(-1deg);animation-timing-function:ease-out}80%,100%{transform:rotate(15deg)}}';
+  var svg = '<svg viewBox="0 0 249 290.47" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="सर्वर अपडेट">'
+  + '<defs><linearGradient id="wd2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b1a0a"/><stop offset=".35" stop-color="#b0682f"/><stop offset=".6" stop-color="#8a4519"/><stop offset="1" stop-color="#2e1307"/></linearGradient>'
+  + '<linearGradient id="hd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b56d32"/><stop offset=".5" stop-color="#7a3a14"/><stop offset="1" stop-color="#32150a"/></linearGradient></defs>'
+  + '<g class="wt"><circle cx="120" cy="120" r="112" fill="none" stroke="#c9972f" stroke-opacity=".25" stroke-width="5"/><g class="spin"><path d="M120 8A112 112 0 0 1 232 120" fill="none" stroke="#c9972f" stroke-width="5" stroke-linecap="round"/><circle cx="232" cy="120" r="7" fill="#c9972f"/></g></g>'
+  + '<circle class="gr" cx="120" cy="120" r="112" fill="none" stroke="#2e9e4f" stroke-width="7"/>'
+  + '<g transform="translate(0 15)"><path d="M32 150v14a48 14 0 0 0 96 0v-14z" fill="url(#wd2)"/><ellipse cx="80" cy="150" rx="48" ry="14" fill="#9a5526"/><ellipse cx="80" cy="149" rx="34" ry="9" fill="#7c3f18" stroke="#c07a40" stroke-width="1.5"/>'
+  + '<g class="hm"><path d="M96 112C125 108 150 114 172 109C184 106 205 106 206 116C205 126 184 126 172 123C150 118 125 124 96 120Z" fill="url(#hd2)"/><rect x="62" y="90" width="36" height="52" rx="5" fill="url(#wd2)"/><rect x="58" y="86" width="44" height="12" rx="5" fill="url(#wd2)"/><rect x="58" y="132" width="44" height="12" rx="5" fill="url(#wd2)"/><rect x="61" y="108" width="38" height="16" fill="#d9ac45"/></g></g>'
+  + '<g class="ok"><circle cx="190" cy="55" r="24" fill="#2e9e4f"/><path d="M179 55l8 8 15-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>'
+  + '<g text-anchor="middle" class="tW"><text class="tw" x="120" y="258">सर्वर पर केस अपडेट हो रहे हैं…</text><text class="ts" x="120" y="277">कृपया प्रतीक्षा करें</text></g>'
+  + '<g text-anchor="middle" class="tD"><text class="td" x="120" y="258">OK, केस अपडेट हो गए</text><text class="ts" x="120" y="277">सर्वर पर सेव हो चुके हैं</text></g></svg>';
+  var el, n = 0, tHide = 0, tSafe = 0, tOk = 0;
+  function mk(){ if (el && el.isConnected) return el; var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    el = document.createElement('div'); el.id = 'advGavel'; el.innerHTML = svg; document.body.appendChild(el); return el; }
+  function hide(){ n = 0; clearTimeout(tHide); clearTimeout(tSafe); clearTimeout(tOk); if (el) el.classList.remove('on'); }
+
+/* history / facedHistory से डुप्लीकेट हटाना (सर्वर की merge जैसा ही नियम) */
+window.advDedupe = function (c) {
+  if (!c) return false; var ch = false;
+  if (Array.isArray(c.history)) {
+    var s = {}, o = [];
+    c.history.forEach(function (e) { if (e && e.date && !s[e.date]) { s[e.date] = 1; o.push(e); } });
+    o.sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); }); o = o.slice(0, 10);
+    if (JSON.stringify(o) !== JSON.stringify(c.history)) { c.history = o; ch = true; }
+  }
+  if (Array.isArray(c.facedHistory)) {
+    var m = {}, ord = [];
+    c.facedHistory.forEach(function (e) { if (!e || !e.date) return; var k = e.date + '|' + (e.advocateId || e.advId || ''), t = Date.parse(e.updatedAt || e.at || 0) || 0; if (!m[k]) ord.push(k); if (!m[k] || t >= m[k].t) m[k] = { e: e, t: t }; });
+    var f = ord.map(function (k) { return m[k].e; });
+    if (f.length !== c.facedHistory.length) { c.facedHistory = f; ch = true; }
+  }
+  return ch;
+};
+  window.advGavel = {
+    start: function(){ var e = mk(); n++; clearTimeout(tHide); clearTimeout(tOk); e.classList.remove('done'); void e.offsetWidth; e.classList.add('on');
+      clearTimeout(tSafe); tSafe = setTimeout(hide, 25000); },
+    ok: function(){ if (!el) return; n = Math.max(0, n - 1); if (n > 0) return; clearTimeout(tOk); tOk = setTimeout(function(){ if (n > 0 || !el) return; clearTimeout(tSafe); el.classList.add('done'); clearTimeout(tHide); tHide = setTimeout(function(){ if (n === 0) el.classList.remove('on'); }, 1700); }, 350); },
+    hide: function(){ if (!el) return; n = Math.max(0, n - 1); if (n > 0) return; hide(); }
+  };
+})();
+
+/* 🎨 सर्वर/क्लाउड popup (toast) का नया लुक: हल्का रंगीन कार्ड, मैसेज के हिसाब से हरा/पीला/लाल/नीला */
+(function(){
+  if (window.advToastKind) return;
+  window.advToastKind = function (m) {
+    m = String(m == null ? '' : m);
+    if (/^\s*(⚠|📴|🔒)/.test(m) || /टकराव|ऑफ़लाइन —/.test(m)) return 'w';
+    if (/Incorrect|Invalid|Too many|No internet|error|failed|नहीं मिला|नहीं हो सकता|अनुमति नहीं|Rejected|खाली|permission/i.test(m)) return 'e';
+    if (/^\s*(✔|✅|↩|📤|🧹|🗑)|Saved|Deleted|updated|sent|Approved|approved|created|reactivated|हो गया|हो गई|हो गए|भेज दिया|पूरा|बदल गया|लागू|वापस कर दिया/.test(m)) return 's';
+    return 'i';
+  };
+  var css = '.cc-toast,#ccMiniToast{background:#eff6ff!important;color:#1e3a8a!important;border:1px solid #bfdbfe!important;border-left:6px solid #3b82f6!important;border-radius:16px!important;padding:12px 18px 12px 14px!important;font:700 14px/1.45 system-ui,sans-serif!important;text-align:left!important;box-shadow:0 10px 28px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.08)!important;max-width:min(88vw,380px)!important;animation:advTIn .28s cubic-bezier(.2,1.2,.4,1) both}'
+  + '.cc-toast[data-t=s],#ccMiniToast[data-t=s]{background:#ecfdf5!important;color:#14532d!important;border-color:#a7f3d0!important;border-left-color:#22c55e!important}'
+  + '.cc-toast[data-t=w],#ccMiniToast[data-t=w]{background:#fffbeb!important;color:#78350f!important;border-color:#fde68a!important;border-left-color:#f59e0b!important}'
+  + '.cc-toast[data-t=e],#ccMiniToast[data-t=e]{background:#fef2f2!important;color:#7f1d1d!important;border-color:#fecaca!important;border-left-color:#ef4444!important}'
+  + '@keyframes advTIn{from{opacity:0;margin-top:-10px}to{opacity:1;margin-top:0}}';
+  var st = document.createElement('style'); st.id = 'advToastCss'; st.textContent = css; (document.head || document.documentElement).appendChild(st);
+})();
+
+/* 🔨 सर्वर पर कोई भी लिखाई (set/update/delete/add/batch/transaction) जाते समय हैमर */
+window.advGavelWrap = function (F) {
+  if (!F || F.__gvWrapped) return; F.__gvWrapped = 1;
+  var skip = function (r) { var p = ''; try { p = String((r && r.path) || ''); } catch (e) { } return /\/seen\/|^users\//.test(p); };
+  function track(pr, sk) { if (!sk) { try { advGavel.start(); } catch (e) { } }
+    return Promise.resolve(pr).then(function (v) { if (!sk) { try { advGavel.ok(); } catch (e) { } } return v; }, function (e) { if (!sk) { try { advGavel.hide(); } catch (e2) { } } throw e; }); }
+  ['setDoc', 'updateDoc', 'deleteDoc', 'addDoc'].forEach(function (fn) {
+    var o = F[fn]; if (typeof o !== 'function') return;
+    F[fn] = function () { var sk = skip(arguments[0]), r; try { r = o.apply(this, arguments); } catch (e) { throw e; } return track(r, sk); };
+  });
+  if (typeof F.writeBatch === 'function') { var wb = F.writeBatch; F.writeBatch = function () { var b = wb.apply(this, arguments), c = b && b.commit; if (c) b.commit = function () { return track(c.apply(b, arguments), false); }; return b; }; }
+  if (typeof F.runTransaction === 'function') { var rt = F.runTransaction; F.runTransaction = function () { return track(rt.apply(this, arguments), false); }; }
+};
+(function(){
+  var css = '#savedToast,.hp-toast,#cc-mp{background:#ecfdf5!important;color:#14532d!important;border:1px solid #a7f3d0!important;border-left:6px solid #22c55e!important;border-radius:16px!important;box-shadow:0 10px 28px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.08)!important;font-family:system-ui,sans-serif!important}'
+  + '.hp-toast,#cc-mp{background:#eff6ff!important;color:#1e3a8a!important;border-color:#bfdbfe!important;border-left-color:#3b82f6!important}';
+  var st = document.createElement('style'); st.id = 'advToastCss2'; st.textContent = css; (document.head || document.documentElement).appendChild(st);
+})();
+</script>
+
+<script>var T;function auto(){clearTimeout(T);advGavel.hide();setTimeout(function(){advGavel.start();T=setTimeout(function(){advGavel.ok()},4200)},150)}setTimeout(auto,400)</script></body></html>

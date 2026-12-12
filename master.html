@@ -13282,7 +13282,7 @@ function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)
   async function mobMap(a) { try { var m = mobD(a.mobile); if (m.length !== 10) return; var d = await S.fb.getDoc(ref('ids/m' + m)); if (d.exists() && d.data().uid !== a.id) return; await S.fb.setDoc(ref('ids/m' + m), { email: String(a.email || '').toLowerCase(), uid: a.id }); if (a.mobKey !== m) await S.fb.updateDoc(ref('users/' + a.id), { mobKey: m }); a.mobKey = m; } catch (e) { } }
   function daysLeft(t) { return Math.ceil((ms(t) - Date.now()) / 86400000); }
   function stateOf(p) { if (!p) return 'none'; if (p.status === 'blocked') return 'blocked'; if (p.expiresAt && ms(p.expiresAt) < Date.now()) return 'expired'; return 'ok'; }
-  function toast(m) { var n = document.querySelectorAll('.cc-toast').length; var t = document.createElement('div'); t.className = 'cc-toast'; t.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:' + (12 + n * 58) + 'px;bottom:auto;z-index:100000;max-width:92vw;'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 4200); }
+  function toast(m) { var ex = document.querySelectorAll('.cc-toast'), dup = null; [].forEach.call(ex, function (x) { if (x.textContent === m) dup = x; }); if (dup) { clearTimeout(dup._t); dup._t = setTimeout(function () { dup.remove(); }, 4200); return; } while (ex.length >= 3) { ex[0].remove(); ex = document.querySelectorAll('.cc-toast'); } var n = 12; [].forEach.call(ex, function (x) { n += x.offsetHeight + 8; }); var t = document.createElement('div'); t.className = 'cc-toast'; t.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:' + n + 'px;bottom:auto;z-index:100000;max-width:92vw;'; t.textContent = m; try { t.setAttribute('data-t', advToastKind(m)); } catch (e0) { } document.body.appendChild(t); t._t = setTimeout(function () { t.remove(); }, 4200); }
   function errText(e) {
     var c = (e && e.code) || '';
     var map = {
@@ -13348,7 +13348,7 @@ async function initFb() {
     var cfg = cfgGet(); if (!cfg) return false;
     var base = 'https://www.gstatic.com/firebasejs/' + FB_VER + '/';
     var m = await tmo(Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]), 20, 'Firebase library failed to load (internet or blocked). Open the file from an https link in Chrome.');
-    S.fb = Object.assign({}, m[0], m[1], m[2]);
+    S.fb = Object.assign({}, m[0], m[1], m[2]); try { advGavelWrap(S.fb); } catch (e0) { }
     S.app = S.fb.initializeApp(cfg); S.auth = S.fb.getAuth(S.app); S.db = S.fb.initializeFirestore ? S.fb.initializeFirestore(S.app, { experimentalAutoDetectLongPolling: true }) : S.fb.getFirestore(S.app); S.cfg = cfg;
     try { S.auth.languageCode = 'hi'; } catch (e) { }
     return true;
@@ -14117,10 +14117,10 @@ async function initFb() {
   setInterval(pushWatch, 20000);
   try { document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(pushWatch, 800); }); window.addEventListener('online', function () { setTimeout(pushWatch, 800); }); } catch (e) { }
   function sendEdit(op, caseId, ch, owner) {
-    var F = S.fb;
+    var F = S.fb; try { advGavel.start(); } catch (e0) { }
     return F.addDoc(F.collection(S.db, 'edits'), { ownerUid: (owner || S.prof.parentId || (S.pub && S.pub.masterUid)), byUid: S.prof.id, byName: S.prof.name || S.prof.email, byEmail: S.prof.email || '', byRole: S.prof.role, op: op, caseId: caseId || '', case: ch, applied: false, at: F.serverTimestamp() })
-      .then(function () { toast('📤 बदलाव भेज दिया गया'); })
-      .catch(function (e) { toast(errText(e)); });
+      .then(function () { try { advGavel.ok(); } catch (e0) { } })
+      .catch(function (e) { try { advGavel.hide(); } catch (e0) { } toast(errText(e)); });
   }
   function canEditSrc(uid) {
     if (!S.prof) return false; var r = role();
@@ -14145,6 +14145,7 @@ async function initFb() {
       });
       cases.forEach(function (c) {
         if (!c._ov || !c._disp) return;
+        try { window.advDedupe && advDedupe(c); } catch (e0) { }
         var chg = {}, any = false; ED_KEYS.forEach(function (k) { if (String(c[k] || '') !== String(c._disp[k] || '')) { chg[k] = c[k]; any = true; } });
         ST_KEYS.forEach(function (k) { if (stN(c[k]) !== stN(c._disp[k])) { chg[k] = c[k]; any = true; } });
 var o9 = ((OV.srcs[c._srcUid] || {}).cases || []).filter(function (x) { return String(x.id) === String(c._rawId); })[0], hd = !!(o9 && advFT.hsig(o9) !== advFT.hsig(c)), H = null;
@@ -14161,7 +14162,7 @@ if (!any) return;
 if (H) { ch._h = H; stOnly = true; if (o9) { o9.history = H.history; o9.facedHistory = H.facedHistory; } }
 
           if (Object.keys(ch).filter(function (k) { return k !== 'caseNo'; }).length || stOnly) {
-            ch.caseNo = c.caseNo || ''; sendChange(c._srcUid, c._rawId, ch);
+            ch.caseNo = c.caseNo || ''; var __k = c._srcUid + '|' + c._rawId, __sg = JSON.stringify(ch), __ls = (window.__ovSent = window.__ovSent || {})[__k]; if (!(__ls && __ls.s === __sg && Date.now() - __ls.t < 60000)) { window.__ovSent[__k] = { s: __sg, t: Date.now() }; sendChange(c._srcUid, c._rawId, ch); }
             var src = OV.srcs[c._srcUid], o = src && (src.cases || []).filter(function (x) { return String(x.id) === String(c._rawId); })[0]; if (o) { ED_KEYS.forEach(function (k) { o[k] = c[k]; }); ST_KEYS.forEach(function (k) { o[k] = c[k]; }); }
           }
         }
@@ -15054,7 +15055,7 @@ else if (r3.r === 'ok' || r3.merged) { TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r
       if (k === 'nextDate') { var h2 = Array.isArray(rc.history) ? rc.history : []; if (rc.nextDate) h2.unshift({ date: rc.nextDate }); rc.history = h2.slice(0, 10); }
       rc[k] = chg[k];
     });
-    rc.hist = hh.slice(-10); if (H) { rc.history = H.history; rc.facedHistory = H.facedHistory; rc.hk = Object.assign({}, rc.hk, H.hk); } advFT.stamp(before, rc, advFT.now()); var js = JSON.stringify(rc), h = fnv(js), bv = x.ver || 0, res;
+    rc.hist = hh.slice(-10); if (H) { rc.history = H.history; rc.facedHistory = H.facedHistory; rc.hk = Object.assign({}, rc.hk, H.hk); } try { window.advDedupe && advDedupe(rc); } catch (e0) { } advFT.stamp(before, rc, advFT.now()); var js = JSON.stringify(rc), h = fnv(js), bv = x.ver || 0, res;
     var q = { tid: tidx, key: key, cid: rawId, bv: bv, js: js, nm: nm };
     function local(v) { try { x.c = js; x.h = h; x.by = nm; x.byUid = S.prof.id; if (v) x.ver = v; } catch (e) { } try { var sc0 = OV.srcs[owner]; if (sc0 && Array.isArray(sc0.cases)) sc0.cases = sc0.cases.map(function (c0) { return String(c0.id) === String(rawId) ? Object.assign({}, c0, rc) : c0; }); } catch (e) { } }
     if (navigator.onLine === false) { tsQAdd(q); local(0); return { r: 'q' }; }
@@ -15073,7 +15074,7 @@ if (res.r === 'ok') local(res.ver); else if (res.r === 'conf') { local(res.ver);
   function sendChange(uid, rawId, ch) {
     var src = OV.srcs[uid];
     if (false && src && src.team && role() === 'user' && String(uid) !== String(S.prof.id) && !(S.prof.canEditMaster === true || (S.prof.perms && S.prof.perms.grpEdit === true))) { toast('🔒 ग्रुप के दूसरे केस में बदलाव का अधिकार Master ने नहीं दिया'); try { ovApply(); } catch (e) { } return Promise.resolve(); }
-    if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return tsEditDoc(uid, rawId, ch).then(function (r) { r = r || {}; if (r.r === 'q') toast('📴 ऑफ़लाइन — बदलाव सेव है, नेट आते ही आधार वर्ज़न के साथ भेजा जाएगा'); else if (r.r === 'conf') tsVerToast(1, 0); else if (r.r === 'old') tsVerToast(0, 1); else toast('✔ अपडेट हो गया'); try { OV._rsig = ''; window.__advForceOv = 1; ovApply(); } catch (e) { } finally { window.__advForceOv = 0; } try { renderAll(); } catch (e) { } }).catch(function (e) { toast(errText(e)); });
+    if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return (function () { try { advGavel.start(); } catch (e0) { } return tsEditDoc(uid, rawId, ch); })().then(function (r) { r = r || {}; if (r.r === 'q') { try { advGavel.hide(); } catch (e0) { } } if (r.r === 'q') toast('📴 ऑफ़लाइन — बदलाव सेव है, नेट आते ही आधार वर्ज़न के साथ भेजा जाएगा'); else if (r.r === 'conf') { try { advGavel.hide(); } catch (e0) { } tsVerToast(1, 0); } else if (r.r === 'old') { try { advGavel.hide(); } catch (e0) { } tsVerToast(0, 1); } else { try { advGavel.ok(); } catch (e0) { } } try { OV._rsig = ''; window.__advForceOv = 1; ovApply(); } catch (e) { } finally { window.__advForceOv = 0; } try { renderAll(); } catch (e) { } }).catch(function (e) { try { advGavel.hide(); } catch (e0) { } toast(errText(e)); });
     return sendEdit('update', rawId, ch, uid);
   }
   function tsStored(cid) { try { return JSON.parse(localStorage.getItem('advDiaryCases') || '[]').filter(function (c) { return String(c.id) === String(cid); })[0]; } catch (e) { return null; } }
@@ -18897,7 +18898,7 @@ setTimeout(function(){var d=Math.abs(first.getBoundingClientRect().top-off);if(d
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function toast(t) {
     var d = $('ccMiniToast'); if (!d) { d = document.createElement('div'); d.id = 'ccMiniToast'; d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:22px;font:700 14px system-ui;z-index:2147483600;max-width:86vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)'; document.body.appendChild(d); }
-    d.textContent = t; d.style.display = 'block'; clearTimeout(d._t); d._t = setTimeout(function () { d.style.display = 'none'; }, 2200);
+    d.textContent = t; try { d.setAttribute('data-t', advToastKind(t)); } catch (e0) { } d.style.display = 'block'; clearTimeout(d._t); d._t = setTimeout(function () { d.style.display = 'none'; }, 2200);
   }
   function contrast(hex) { var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#fff'; var n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#111827' : '#ffffff'; }
 
@@ -20135,7 +20136,8 @@ function when(c,k){var t=(c.ft&&c.ft[k])||0;(c.hist||[]).forEach(function(q){if(
 function dates(c){var s={};(c.history||[]).concat(c.facedHistory||[]).forEach(function(e){if(e&&e.date)s[e.date]=1});return s}
 function fkey(e){return e.date+'|'+(e.advocateId||e.advId||'')}
 function et(e){return Date.parse(e.updatedAt||e.at||0)||0}
-function hsig(c){return JSON.stringify([Object.keys(dates(c)).sort(),(c.facedHistory||[]).filter(function(e){return !e.auto}).map(function(e){return fkey(e)+'|'+e.faced}).sort()])}
+function hsig(c){return JSON.stringify([Object.keys(dates(c)).sort(),(c.facedHistory||[]).filter(function(e){return !e.auto}).map(function(e){return fkey(e)+'|'+e.faced}).sort().filter(function(v,i,a){return i===0||a[i-1]!==v})])}
+function newer(a,b,k,ta,tb){if(ta||tb)return tb>=ta;var ua=Date.parse(a.updatedAt||0)||0,ub=Date.parse(b.updatedAt||0)||0;return ub>0&&ub>=ua}
 /* a=आधार; b का खाना तभी जीतेगा जब उसका समय साफ़ तौर पर नया हो */
 function mergeObj(a,b,preferB){var lost=false;
  var o=Object.assign({},a),ft=Object.assign({},a.ft),hit=false,keys={};
@@ -20144,7 +20146,7 @@ function mergeObj(a,b,preferB){var lost=false;
   var ta=when(a,k),tb=when(b,k);
   if(J(a[k])!==J(b[k])){if((ta&&tb)||(!ta&&!tb))hit=true;
    if(preferB&&!a.ft&&!ta&&!tb&&J(b[k])!==J('')){o[k]=b[k];if(J(a[k])!==J(''))lost=true;}
-   else if(tb>ta||(a[k]===undefined&&!ta))o[k]=b[k];}
+   else if(tb>ta||(a[k]===undefined&&!ta)||((k==='nextDate'||k==='time')&&newer(a,b,k,ta,tb)))o[k]=b[k];}
   if(Math.max(ta,tb))ft[k]=Math.max(ta,tb);
  });
  var hk=Object.assign({},a.hk);Object.keys(b.hk||{}).forEach(function(d){if(!hk[d]||b.hk[d].t>hk[d].t)hk[d]=b.hk[d]});
@@ -20190,6 +20192,99 @@ Storage.prototype.setItem=function(k,v){
 var ci=W.confirmImport;if(typeof ci==='function')W.confirmImport=function(){W.__advImport=1;try{return ci.apply(this,arguments)}finally{W.__advImport=0}};
 })();
 </script>
+<script id="adv-gavel">
+/* ⚖ Hammer animation: सर्वर पर अपडेट जाते समय "प्रतीक्षा" → फिर हरा घेरा + ✔ + "OK" */
+(function(){
+  if (window.advGavel) return;
+  var css = '#advGavel{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) scale(.9);width:176px;background:#fff;border-radius:22px;box-shadow:0 10px 34px rgba(0,0,0,.28);padding:8px 6px 4px;z-index:2147483640;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;font-family:system-ui,sans-serif}'
+  + '#advGavel.on{opacity:1;transform:translateX(-50%) scale(1)}'
+  + '#advGavel svg{display:block;width:100%;height:auto}'
+  + '#advGavel .tw,#advGavel .td{font-weight:800;font-size:13.5px;fill:#1a1a1a}#advGavel .ts{font-weight:600;font-size:11.5px;fill:#555}'
+  + '#advGavel .gr{opacity:0;transition:opacity .35s}#advGavel .wt{opacity:1;transition:opacity .2s}'
+  + '#advGavel .ok{opacity:0;transform-origin:190px 55px;transform:scale(.3);transition:opacity .3s,transform .45s cubic-bezier(.2,1.6,.4,1)}'
+  + '#advGavel .tD{opacity:0}#advGavel .tW{opacity:1}'
+  + '#advGavel.done .gr{opacity:1}#advGavel.done .wt{opacity:0}#advGavel.done .ok{opacity:1;transform:scale(1)}#advGavel.done .tD{opacity:1}#advGavel.done .tW{opacity:0}'
+  + '#advGavel .spin{transform-origin:120px 120px;animation:advGvSpin 1.1s linear infinite}#advGavel.done .spin{animation:none}'
+  + '#advGavel .hm{transform-origin:206px 116px;transform:rotate(15deg);animation:advGvHit .8s linear infinite}#advGavel.done .hm{animation:none;transform:rotate(15deg);transition:transform .6s ease-out}'
+  + '@keyframes advGvSpin{to{transform:rotate(360deg)}}@keyframes advGvHit{0%{transform:rotate(15deg);animation-timing-function:cubic-bezier(.6,0,1,.6)}34%{transform:rotate(-1deg)}44%{transform:rotate(-1deg);animation-timing-function:ease-out}80%,100%{transform:rotate(15deg)}}';
+  var svg = '<svg viewBox="0 0 249 290.47" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="सर्वर अपडेट">'
+  + '<defs><linearGradient id="wd2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b1a0a"/><stop offset=".35" stop-color="#b0682f"/><stop offset=".6" stop-color="#8a4519"/><stop offset="1" stop-color="#2e1307"/></linearGradient>'
+  + '<linearGradient id="hd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b56d32"/><stop offset=".5" stop-color="#7a3a14"/><stop offset="1" stop-color="#32150a"/></linearGradient></defs>'
+  + '<g class="wt"><circle cx="120" cy="120" r="112" fill="none" stroke="#c9972f" stroke-opacity=".25" stroke-width="5"/><g class="spin"><path d="M120 8A112 112 0 0 1 232 120" fill="none" stroke="#c9972f" stroke-width="5" stroke-linecap="round"/><circle cx="232" cy="120" r="7" fill="#c9972f"/></g></g>'
+  + '<circle class="gr" cx="120" cy="120" r="112" fill="none" stroke="#2e9e4f" stroke-width="7"/>'
+  + '<g transform="translate(0 15)"><path d="M32 150v14a48 14 0 0 0 96 0v-14z" fill="url(#wd2)"/><ellipse cx="80" cy="150" rx="48" ry="14" fill="#9a5526"/><ellipse cx="80" cy="149" rx="34" ry="9" fill="#7c3f18" stroke="#c07a40" stroke-width="1.5"/>'
+  + '<g class="hm"><path d="M96 112C125 108 150 114 172 109C184 106 205 106 206 116C205 126 184 126 172 123C150 118 125 124 96 120Z" fill="url(#hd2)"/><rect x="62" y="90" width="36" height="52" rx="5" fill="url(#wd2)"/><rect x="58" y="86" width="44" height="12" rx="5" fill="url(#wd2)"/><rect x="58" y="132" width="44" height="12" rx="5" fill="url(#wd2)"/><rect x="61" y="108" width="38" height="16" fill="#d9ac45"/></g></g>'
+  + '<g class="ok"><circle cx="190" cy="55" r="24" fill="#2e9e4f"/><path d="M179 55l8 8 15-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>'
+  + '<g text-anchor="middle" class="tW"><text class="tw" x="120" y="258">सर्वर पर केस अपडेट हो रहे हैं…</text><text class="ts" x="120" y="277">कृपया प्रतीक्षा करें</text></g>'
+  + '<g text-anchor="middle" class="tD"><text class="td" x="120" y="258">OK, केस अपडेट हो गए</text><text class="ts" x="120" y="277">सर्वर पर सेव हो चुके हैं</text></g></svg>';
+  var el, n = 0, tHide = 0, tSafe = 0, tOk = 0;
+  function mk(){ if (el && el.isConnected) return el; var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    el = document.createElement('div'); el.id = 'advGavel'; el.innerHTML = svg; document.body.appendChild(el); return el; }
+  function hide(){ n = 0; clearTimeout(tHide); clearTimeout(tSafe); clearTimeout(tOk); if (el) el.classList.remove('on'); }
+
+/* history / facedHistory से डुप्लीकेट हटाना (सर्वर की merge जैसा ही नियम) */
+window.advDedupe = function (c) {
+  if (!c) return false; var ch = false;
+  if (Array.isArray(c.history)) {
+    var s = {}, o = [];
+    c.history.forEach(function (e) { if (e && e.date && !s[e.date]) { s[e.date] = 1; o.push(e); } });
+    o.sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); }); o = o.slice(0, 10);
+    if (JSON.stringify(o) !== JSON.stringify(c.history)) { c.history = o; ch = true; }
+  }
+  if (Array.isArray(c.facedHistory)) {
+    var m = {}, ord = [];
+    c.facedHistory.forEach(function (e) { if (!e || !e.date) return; var k = e.date + '|' + (e.advocateId || e.advId || ''), t = Date.parse(e.updatedAt || e.at || 0) || 0; if (!m[k]) ord.push(k); if (!m[k] || t >= m[k].t) m[k] = { e: e, t: t }; });
+    var f = ord.map(function (k) { return m[k].e; });
+    if (f.length !== c.facedHistory.length) { c.facedHistory = f; ch = true; }
+  }
+  return ch;
+};
+  window.advGavel = {
+    start: function(){ var e = mk(); n++; clearTimeout(tHide); clearTimeout(tOk); e.classList.remove('done'); void e.offsetWidth; e.classList.add('on');
+      clearTimeout(tSafe); tSafe = setTimeout(hide, 25000); },
+    ok: function(){ if (!el) return; n = Math.max(0, n - 1); if (n > 0) return; clearTimeout(tOk); tOk = setTimeout(function(){ if (n > 0 || !el) return; clearTimeout(tSafe); el.classList.add('done'); clearTimeout(tHide); tHide = setTimeout(function(){ if (n === 0) el.classList.remove('on'); }, 1700); }, 350); },
+    hide: function(){ if (!el) return; n = Math.max(0, n - 1); if (n > 0) return; hide(); }
+  };
+})();
+
+/* 🎨 सर्वर/क्लाउड popup (toast) का नया लुक: हल्का रंगीन कार्ड, मैसेज के हिसाब से हरा/पीला/लाल/नीला */
+(function(){
+  if (window.advToastKind) return;
+  window.advToastKind = function (m) {
+    m = String(m == null ? '' : m);
+    if (/^\s*(⚠|📴|🔒)/.test(m) || /टकराव|ऑफ़लाइन —/.test(m)) return 'w';
+    if (/Incorrect|Invalid|Too many|No internet|error|failed|नहीं मिला|नहीं हो सकता|अनुमति नहीं|Rejected|खाली|permission/i.test(m)) return 'e';
+    if (/^\s*(✔|✅|↩|📤|🧹|🗑)|Saved|Deleted|updated|sent|Approved|approved|created|reactivated|हो गया|हो गई|हो गए|भेज दिया|पूरा|बदल गया|लागू|वापस कर दिया/.test(m)) return 's';
+    return 'i';
+  };
+  var css = '.cc-toast,#ccMiniToast{background:#eff6ff!important;color:#1e3a8a!important;border:1px solid #bfdbfe!important;border-left:6px solid #3b82f6!important;border-radius:16px!important;padding:12px 18px 12px 14px!important;font:700 14px/1.45 system-ui,sans-serif!important;text-align:left!important;box-shadow:0 10px 28px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.08)!important;max-width:min(88vw,380px)!important;animation:advTIn .28s cubic-bezier(.2,1.2,.4,1) both}'
+  + '.cc-toast[data-t=s],#ccMiniToast[data-t=s]{background:#ecfdf5!important;color:#14532d!important;border-color:#a7f3d0!important;border-left-color:#22c55e!important}'
+  + '.cc-toast[data-t=w],#ccMiniToast[data-t=w]{background:#fffbeb!important;color:#78350f!important;border-color:#fde68a!important;border-left-color:#f59e0b!important}'
+  + '.cc-toast[data-t=e],#ccMiniToast[data-t=e]{background:#fef2f2!important;color:#7f1d1d!important;border-color:#fecaca!important;border-left-color:#ef4444!important}'
+  + '@keyframes advTIn{from{opacity:0;margin-top:-10px}to{opacity:1;margin-top:0}}';
+  var st = document.createElement('style'); st.id = 'advToastCss'; st.textContent = css; (document.head || document.documentElement).appendChild(st);
+})();
+
+/* 🔨 सर्वर पर कोई भी लिखाई (set/update/delete/add/batch/transaction) जाते समय हैमर */
+window.advGavelWrap = function (F) {
+  if (!F || F.__gvWrapped) return; F.__gvWrapped = 1;
+  var skip = function (r) { var p = ''; try { p = String((r && r.path) || ''); } catch (e) { } return /\/seen\/|^users\//.test(p); };
+  function track(pr, sk) { if (!sk) { try { advGavel.start(); } catch (e) { } }
+    return Promise.resolve(pr).then(function (v) { if (!sk) { try { advGavel.ok(); } catch (e) { } } return v; }, function (e) { if (!sk) { try { advGavel.hide(); } catch (e2) { } } throw e; }); }
+  ['setDoc', 'updateDoc', 'deleteDoc', 'addDoc'].forEach(function (fn) {
+    var o = F[fn]; if (typeof o !== 'function') return;
+    F[fn] = function () { var sk = skip(arguments[0]), r; try { r = o.apply(this, arguments); } catch (e) { throw e; } return track(r, sk); };
+  });
+  if (typeof F.writeBatch === 'function') { var wb = F.writeBatch; F.writeBatch = function () { var b = wb.apply(this, arguments), c = b && b.commit; if (c) b.commit = function () { return track(c.apply(b, arguments), false); }; return b; }; }
+  if (typeof F.runTransaction === 'function') { var rt = F.runTransaction; F.runTransaction = function () { return track(rt.apply(this, arguments), false); }; }
+};
+(function(){
+  var css = '#savedToast,.hp-toast,#cc-mp{background:#ecfdf5!important;color:#14532d!important;border:1px solid #a7f3d0!important;border-left:6px solid #22c55e!important;border-radius:16px!important;box-shadow:0 10px 28px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.08)!important;font-family:system-ui,sans-serif!important}'
+  + '.hp-toast,#cc-mp{background:#eff6ff!important;color:#1e3a8a!important;border-color:#bfdbfe!important;border-left-color:#3b82f6!important}';
+  var st = document.createElement('style'); st.id = 'advToastCss2'; st.textContent = css; (document.head || document.documentElement).appendChild(st);
+})();
+</script>
+
 </script>
 <script id="adv-live-loader">
 /* adv-live-loader: APK एक बार install करने के बाद GitHub पर इसी नाम की नई फाइल डालने से पूरा UI बदल जाता है।
