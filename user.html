@@ -2,125 +2,34 @@
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Advocate Diary</title><style>html,body{margin:0;background:#142b4a;color:#fff;font:600 16px sans-serif}</style></head><body><div style="padding:40vh 20px 0;text-align:center">⚖️ Advocate Diary…</div>
 <script type="text/plain" id="advApp"><!doctype html>
 <html lang="hi">
-<head><style>html:not(.adv-boot-done) *:not(#pendingBar .nb-track){animation:none!important}</style>
-<script id="adv-gavel">
-/* ⚖ एक ही हैमर-पॉपअप: चलते समय पीली घूमती रिंग + टक-टक, पूरा होते ही उसी पॉपअप में हरा OK / या पीला-लाल-नीला संदेश */
-(function(){
-  if (window.advGavel) return;
-  var C = { s: '#2e9e4f', w: '#f59e0b', e: '#ef4444', i: '#3b82f6' };
-  var css = '#advGavel{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%) scale(.9);min-width:136px;max-width:224px;width:max-content;background:#fff;border-radius:20px;box-shadow:0 12px 34px rgba(15,23,42,.30),0 2px 8px rgba(15,23,42,.12);padding:10px 14px 12px;z-index:2147483640;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;font-family:system-ui,-apple-system,sans-serif;text-align:center;box-sizing:border-box;--rc:#2e9e4f}'
-  + '#advGavel.on{opacity:1;transform:translate(-50%,-50%) scale(1)}'
-  + '#advGavel svg{display:block;width:84px;height:84px;margin:0 auto 6px}'
-  + '#advGavel .ttl{font-weight:800;font-size:13.5px;line-height:1.35;color:#1a1a1a;word-break:break-word}'
-  + '#advGavel .act{display:none;margin-top:8px;border:0;border-radius:10px;padding:7px 16px;font:800 12px system-ui,sans-serif;background:#2e9e4f;color:#fff}#advGavel.hasact{pointer-events:auto}#advGavel.hasact .act{display:inline-block}'
-  + '#advGavel .sub{font-weight:600;font-size:11px;line-height:1.3;color:#64748b;margin-top:2px}'
-  + '#advGavel.k-s{--rc:#2e9e4f}#advGavel.k-w{--rc:#f59e0b}#advGavel.k-e{--rc:#ef4444}#advGavel.k-i{--rc:#3b82f6}'
-  + '#advGavel .gr{stroke:var(--rc)}#advGavel .bg{fill:var(--rc)}'
-  + '#advGavel .wt,#advGavel .gr,#advGavel .ok{transition:opacity .3s}'
-  + '#advGavel .gr,#advGavel .ok{opacity:0}#advGavel .wt{opacity:1}'
-  + '#advGavel .ok{transform-origin:190px 55px;transform:scale(.3);transition:opacity .3s,transform .45s cubic-bezier(.2,1.6,.4,1)}'
-  + '#advGavel .bk,#advGavel .bx,#advGavel .bw{display:none}#advGavel.k-s .bk,#advGavel.k-i .bk{display:inline}#advGavel.k-e .bx{display:inline}#advGavel.k-w .bw{display:inline}'
-  + '#advGavel.fin .gr{opacity:1}#advGavel.fin .wt{opacity:0}#advGavel.fin .ok{opacity:1;transform:scale(1)}'
-  + '#advGavel .spin{transform-origin:120px 120px;animation:advGvSpin 1.1s linear infinite}#advGavel.fin .spin{animation:none}'
-  + '#advGavel .hm{transform-origin:206px 116px;transform:rotate(15deg);animation:advGvHit .8s linear infinite}#advGavel.fin .hm{animation:none;transform:rotate(15deg);transition:transform .6s ease-out}'
-  + '@keyframes advGvSpin{to{transform:rotate(360deg)}}@keyframes advGvHit{0%{transform:rotate(15deg);animation-timing-function:cubic-bezier(.6,0,1,.6)}34%{transform:rotate(-1deg)}44%{transform:rotate(-1deg);animation-timing-function:ease-out}80%,100%{transform:rotate(15deg)}}';
-  var svg = '<svg viewBox="0 0 249 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="सर्वर">'
-  + '<defs><linearGradient id="wd2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3b1a0a"/><stop offset=".35" stop-color="#b0682f"/><stop offset=".6" stop-color="#8a4519"/><stop offset="1" stop-color="#2e1307"/></linearGradient>'
-  + '<linearGradient id="hd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b56d32"/><stop offset=".5" stop-color="#7a3a14"/><stop offset="1" stop-color="#32150a"/></linearGradient></defs>'
-  + '<g class="wt"><circle cx="120" cy="120" r="112" fill="none" stroke="#c9972f" stroke-opacity=".25" stroke-width="7"/><g class="spin"><path d="M120 8A112 112 0 0 1 232 120" fill="none" stroke="#c9972f" stroke-width="8" stroke-linecap="round"/><circle cx="232" cy="120" r="9" fill="#c9972f"/></g></g>'
-  + '<circle class="gr" cx="120" cy="120" r="112" fill="none" stroke-width="9"/>'
-  + '<g transform="translate(0 15)"><path d="M32 150v14a48 14 0 0 0 96 0v-14z" fill="url(#wd2)"/><ellipse cx="80" cy="150" rx="48" ry="14" fill="#9a5526"/><ellipse cx="80" cy="149" rx="34" ry="9" fill="#7c3f18" stroke="#c07a40" stroke-width="1.5"/>'
-  + '<g class="hm"><path d="M96 112C125 108 150 114 172 109C184 106 205 106 206 116C205 126 184 126 172 123C150 118 125 124 96 120Z" fill="url(#hd2)"/><rect x="62" y="90" width="36" height="52" rx="5" fill="url(#wd2)"/><rect x="58" y="86" width="44" height="12" rx="5" fill="url(#wd2)"/><rect x="58" y="132" width="44" height="12" rx="5" fill="url(#wd2)"/><rect x="61" y="108" width="38" height="16" fill="#d9ac45"/></g></g>'
-  + '<g class="ok"><circle class="bg" cx="190" cy="55" r="26"/>'
-  + '<path class="bk" d="M179 55l8 8 15-16" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
-  + '<path class="bx" d="M181 46l18 18M199 46l-18 18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'
-  + '<path class="bw" d="M190 41v14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle class="bw" cx="190" cy="66" r="3.4" fill="#fff"/></g></svg>';
-  var el, T, S, A, n = 0, pm = false, tHide = 0, tSafe = 0, tOk = 0, lastDone = 0, pendT = '';
-  function mk(){ if (el && el.isConnected) return el;
-    if (!document.getElementById('advGavelCss')) { var st = document.createElement('style'); st.id = 'advGavelCss'; st.textContent = css; (document.head || document.documentElement).appendChild(st); }
-    el = document.createElement('div'); el.id = 'advGavel'; el.innerHTML = svg + '<div class="ttl"></div><div class="sub"></div><button type="button" class="act"></button>'; (document.body || document.documentElement).appendChild(el);
-    T = el.querySelector('.ttl'); S = el.querySelector('.sub'); A = el.querySelector('.act'); return el; }
-  function txt(t, s){ T.textContent = t || ''; S.textContent = s || ''; S.style.display = s ? '' : 'none'; }
-  function show(cls){ el.className = 'on ' + cls; }
-  function clr(){ clearTimeout(tHide); clearTimeout(tSafe); clearTimeout(tOk); }
-  function hard(){ n = 0; pm = false; pendT = ''; clr(); if (el) { el.classList.remove('on'); el.classList.remove('hasact'); } }
-  function fin(t, s, k, ms, opt){ pm = false; pendT = ''; clr(); mk(); txt(t, s); show('fin k-' + (k || 's')); if ((k || 's') === 's') lastDone = Date.now();
-    if (opt && opt.btn) { A.textContent = opt.btn; A.onclick = function(){ hard(); try { opt.fn && opt.fn(); } catch (e) { } }; el.classList.add('hasact'); }
-    tHide = setTimeout(function(){ if (n === 0 && !pm && el) el.classList.remove('on'); }, ms || 1900); }
-  function clean(m){ return String(m == null ? '' : m).replace(/<[^>]*>/g, ' ').replace(/^\s*(✔️?|✅|✖️?|❌|⚠️?)\s*/, '').replace(/\s+/g, ' ').trim(); }
-  var PROG = /…\s*$|हो रहा है|हो रहे हैं|चल रहा है|जुड़ रहे हैं/;
-  window.advGavel = {
-    start: function(t, s){ mk(); n++; clearTimeout(tHide); clearTimeout(tOk); if (pm) return; txt(t || 'सर्वर पर अपडेट हो रहा है…', s || 'कृपया प्रतीक्षा करें'); void el.offsetWidth; show('wait'); clearTimeout(tSafe); tSafe = setTimeout(hard, 25000); },
-    ok: function(t, s){ if (!el) return; n = Math.max(0, n - 1); if (n > 0) return; clearTimeout(tOk); tOk = setTimeout(function(){ if (n > 0 || !el || pm) return; if (Date.now() - lastDone < 2500 && !el.classList.contains('wait')) return; fin(pendT || t || 'OK, अपडेट हो गया', pendT ? '' : (s || 'सर्वर पर सेव हो चुका है'), 's'); }, 350); },
-    hide: function(){ if (!el) return; n = Math.max(0, n - 1); if (n > 0 || pm) return; hard(); },
-    /* कोई भी सामान्य popup/toast भी इसी हैमर-कार्ड में आता है */
-    msg: function(m, k, opt){ var ls = String(m == null ? '' : m).split(/\n+/), t = clean(ls[0]), sb = clean(ls.slice(1).join(' · ')); if (sb.length > 150) sb = sb.slice(0, 147) + '…'; if (!t) return; k = k || 'i'; mk();
-      var extra = Math.min(4500, (t.length + sb.length) * 25);
-      if (PROG.test(t) && k !== 'e' && k !== 'w') { pm = true; clearTimeout(tHide); clearTimeout(tOk); txt(t, sb || 'कृपया प्रतीक्षा करें'); show('wait'); clearTimeout(tSafe); tSafe = setTimeout(hard, 20000); return; }
-      if (k === 's') { if (/हो गया|हो गई|हो गए/.test(t) && !/^OK/i.test(t)) t = 'OK, ' + t;
-        if (pm) { fin(t, sb, 's', 2200 + extra, opt); return; }
-        if (n > 0) { pendT = t; return; }
-        if (Date.now() - lastDone < 2000 && !sb && !opt) return;
-        fin(t, sb, 's', 2200 + extra, opt); return; }
-      n = 0; fin(t, sb, k, (opt && opt.btn ? 12000 : 3200 + extra), opt); }
-  };
-})();
-/* history / facedHistory से डुप्लीकेट हटाना (सर्वर की merge जैसा ही नियम) */
-window.advDedupe = function (c) {
-  if (!c) return false; var ch = false;
-  if (Array.isArray(c.history)) {
-    var s = {}, o = [];
-    c.history.forEach(function (e) { if (e && e.date && !s[e.date]) { s[e.date] = 1; o.push(e); } });
-    o.sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); }); o = o.slice(0, 10);
-    if (JSON.stringify(o) !== JSON.stringify(c.history)) { c.history = o; ch = true; }
-  }
-  if (Array.isArray(c.facedHistory)) {
-    var m = {}, ord = [];
-    c.facedHistory.forEach(function (e) { if (!e || !e.date) return; var k = e.date + '|' + (e.advocateId || e.advId || ''), t = Date.parse(e.updatedAt || e.at || 0) || 0; if (!m[k]) ord.push(k); if (!m[k] || t >= m[k].t) m[k] = { e: e, t: t }; });
-    var f = ord.map(function (k) { return m[k].e; });
-    if (f.length !== c.facedHistory.length) { c.facedHistory = f; ch = true; }
-  }
-  return ch;
+<head><script id="adv-perf">(function(){
+/* स्पीड: तेज़ (<2.4 सेकंड) UI-fixer timers स्क्रॉल के दौरान और ऐप बैकग्राउंड में होने पर रुके रहेंगे — स्क्रॉल smooth, बैटरी कम */
+var last=0,si=window.setInterval;
+['touchmove','wheel','scroll'].forEach(function(e){try{window.addEventListener(e,function(){last=Date.now()},{passive:true,capture:true})}catch(x){}});
+window.__advScrolling=function(){return Date.now()-last<700};
+window.setInterval=function(fn,ms){
+  var a=Array.prototype.slice.call(arguments,2);
+  if(typeof fn!=='function'||!(ms<2400)||ms<400&&false)return si.apply(window,arguments);
+  var w=function(){if(document.hidden||Date.now()-last<700)return;return fn.apply(this,a)};
+  return si.call(window,w,ms);
 };
-/* popup का रंग-प्रकार: s=हरा w=पीला e=लाल i=नीला */
-window.advToastKind = function (m) {
-  m = String(m == null ? '' : m);
-  if (/^\s*(⚠|📴|🔒)/.test(m) || /टकराव|ऑफ़लाइन —/.test(m)) return 'w';
-  if (/Incorrect|Invalid|Too many|No internet|error|failed|नहीं मिला|नहीं हो सकता|अनुमति नहीं|Rejected|खाली|permission|दिक्कत/i.test(m)) return 'e';
-  if (/नहीं|पहले .*लिखें|कृपया|समस्या|चुनें|मौजूद है|गलत|दिक्कत|required|Select|select/.test(m) && !/हो गया|हो गई|हो गए/.test(m)) return 'w';
-  if (/^\s*(✔|✅|↩|📤|🧹|🗑)|Saved|Deleted|updated|sent|Approved|approved|created|reactivated|हो गया|हो गई|हो गए|भेज दिया|पूरा|बदल गया|लागू|वापस कर दिया/.test(m)) return 's';
-  return 'i';
-};
-/* 🔨 सर्वर पर कोई भी लिखाई (set/update/delete/add/batch/transaction) जाते समय हैमर */
-window.advGavelWrap = function (F) {
-  if (!F || F.__gvWrapped) return; F.__gvWrapped = 1;
-  var skip = function (r) { var p = ''; try { p = String((r && r.path) || ''); } catch (e) { } return /\/seen\/|^users\//.test(p); };
-  function track(pr, sk) { if (!sk) { try { advGavel.start(); } catch (e) { } }
-    return Promise.resolve(pr).then(function (v) { if (!sk) { try { advGavel.ok(); } catch (e) { } } return v; }, function (e) { if (!sk) { try { advGavel.hide(); } catch (e2) { } } throw e; }); }
-  ['setDoc', 'updateDoc', 'deleteDoc', 'addDoc'].forEach(function (fn) {
-    var o = F[fn]; if (typeof o !== 'function') return;
-    F[fn] = function () { var sk = skip(arguments[0]), r; try { r = o.apply(this, arguments); } catch (e) { throw e; } return track(r, sk); };
-  });
-  if (typeof F.writeBatch === 'function') { var wb = F.writeBatch; F.writeBatch = function () { var b = wb.apply(this, arguments), c = b && b.commit; if (c) b.commit = function () { return track(c.apply(b, arguments), false); }; return b; }; }
-  if (typeof F.runTransaction === 'function') { var rt = F.runTransaction; F.runTransaction = function () { return track(rt.apply(this, arguments), false); }; }
-};
-(function(){
-  var css = '#cc-mp{background:#eff6ff!important;color:#1e3a8a!important;border:1px solid #bfdbfe!important;border-left:6px solid #3b82f6!important;border-radius:16px!important;box-shadow:0 10px 28px rgba(15,23,42,.16)!important;font-family:system-ui,sans-serif!important}';
-  var st = document.createElement('style'); st.id = 'advToastCss2'; st.textContent = css; (document.head || document.documentElement).appendChild(st);
-})();
+})();</script><style>
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,a,select,label,[onclick],[role=button]{touch-action:manipulation}
+button,.btn,[role=button]{transition:transform .08s ease,filter .15s ease}
+button:active,.btn:active,[role=button]:active{transform:scale(.97);filter:brightness(.95)}
+input,select,textarea{-webkit-appearance:none;appearance:none}
+input:focus,select:focus,textarea:focus{outline:2px solid #c9a227;outline-offset:1px}
+.cc-toast{border-radius:12px!important;box-shadow:0 6px 22px rgba(0,0,0,.28)!important}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
-/* सामान्य alert() भी अब हैमर-कार्ड में (बहुत लंबे संदेश ही पुराने डिब्बे में) */
-(function(){
-  if (window.__advAlertHooked) return; window.__advAlertHooked = 1;
-  var nat = window.alert;
-  window.alert = function (m) {
-    var t = String(m == null ? '' : m);
-    if (t.length > 280 || t.split('\n').length > 8) return nat.apply(window, arguments);
-    try { advGavel.msg(t, advToastKind(t)); } catch (e) { return nat.apply(window, arguments); }
-  };
-})();
-</script>
-
+.case-card{border-radius:16px!important;box-shadow:0 2px 10px rgba(15,42,74,.10)!important;content-visibility:auto;contain-intrinsic-size:auto 170px}
+.stat{border-radius:16px!important;box-shadow:0 3px 12px rgba(15,42,74,.14)!important}
+.btn{min-height:38px}
+.set-sec{border-radius:12px}
+#advPP button:active{transform:scale(.97)}
+</style><style>html:not(.adv-boot-done) *:not(#pendingBar .nb-track){animation:none!important}</style>
 <script id="adv-early">
 /* adv-early: safe stubs + DD-MMM-YYYY (हिंदी दिन) date helpers */
 (function () {
@@ -154,7 +63,7 @@ window.advGavelWrap = function (F) {
 <script id="adv-guard">(function(){try{var KC='advDiaryCases',_s=Storage.prototype.setItem,KEYS=['caseNo','type','court','vadiName','prativadiName','caseDate','nextDate','time','vadiMobile','notes'];window.__advMe='';try{window.__advSkew=+localStorage.getItem('advSkew')||0}catch(e){window.__advSkew=0}window.__advRole='';window.__advViewOnly=false;window.__advActor=null;window.__advKeys=KEYS;
 function prevMap(){if(!window.__advPrev){var m={};try{JSON.parse(localStorage.getItem(KC)||'[]').forEach(function(x){if(x&&x.id!=null)m[x.id]=x})}catch(e){}window.__advPrev=m}return window.__advPrev}
 if(!window.__advJs){window.__advJs=1;var _js=JSON.stringify;JSON.stringify=function(v,r,sp){try{if(Array.isArray(v)){if(v.some(function(x){return x&&x._ov}))v=v.filter(function(x){return !(x&&x._ov)})}else if(v&&typeof v==='object'&&Array.isArray(v.cases)&&v.cases.some(function(x){return x&&x._ov}))v=Object.assign({},v,{cases:v.cases.filter(function(x){return !(x&&x._ov)})})}catch(e){}return _js.call(JSON,v,r,sp)}}
-Storage.prototype.setItem=function(k,v){if(k===KC&&this===window.localStorage&&window.__advRaw){return _s.call(this,k,v)}if(k===KC&&this===window.localStorage){try{if(window.__advOvDiff)window.__advOvDiff()}catch(e){}if(window.__advViewOnly)return;try{var a=JSON.parse(v);if(Array.isArray(a)){var viol=[],me=window.__advMe||'',act=window.__advActor||{name:me,role:window.__advRole||'',uid:window.__advUid||'',email:window.__advEmail||''},pm=prevMap(),o=[],seen={};for(var i=0;i<a.length;i++){var c=a[i];if(!c||c._ov||String(c.id).indexOf('ov_')===0)continue;if(me&&!c.createdByName)c.createdByName=me;var p=pm[c.id],pr=(!window.__advSys&&window.__advRole==='user')?window.__advPerms:null;if(pr&&!p&&!pr.create){viol.push({t:'create',id:c.id});continue}if(pr&&p&&!pr.edit){var okf=pr.date?['nextDate','time','notes']:[];for(var z=0;z<KEYS.length;z++){var kf=KEYS[z];if(okf.indexOf(kf)<0&&String(c[kf]||'')!==String(p[kf]||'')){viol.push({t:'field',id:c.id,f:kf,old:p[kf]});c[kf]=p[kf]}}}var h=(p&&p.hist?p.hist.slice():(c.hist||[]).slice());if(p){for(var j=0;j<KEYS.length;j++){var f=KEYS[j];if(String(c[f]||'')!==String(p[f]||''))(f==='nextDate'&&c.nextDate&&((c.dateBy=c.dateBy||{})[c.nextDate]=act.name)),h.push({at:Date.now()+(window.__advSkew||0),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:f,o:String(p[f]||'').slice(0,80),n:String(c[f]||'').slice(0,80)})}}else if(!h.length){(c.nextDate&&((c.dateBy=c.dateBy||{})[c.nextDate]=act.name));h.push({at:Date.now()+(window.__advSkew||0),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:'new',o:'',n:String(c.caseNo||'')})}if(h.length>10)h=h.slice(-10);if(h.length)c.hist=h;seen[c.id]=1;o.push(c)}if(!window.__advSys&&window.__advRole==='user'&&window.__advPerms&&!window.__advPerms.del){for(var pid in pm){if(!seen[pid]&&pm[pid]&&String(pid).indexOf('ov_')!==0&&!(pm[pid]._ov)){viol.push({t:'del',id:pid,obj:pm[pid]});seen[pid]=1;o.push(pm[pid])}}}if(viol.length&&window.__advPermNotify){setTimeout(function(){try{window.__advPermNotify(viol)}catch(e){}},0)}try{var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];for(var q=0;q<hx.length;q++){if(hx[q]&&!seen[hx[q].id]){seen[hx[q].id]=1;o.push(hx[q])}}}catch(e){}v=JSON.stringify(o);var nm={};o.forEach(function(x){nm[x.id]=x});window.__advPrev=nm}}catch(e){}}if(k===KC)window.__advStoreV=(window.__advStoreV||0)+1;return _s.call(this,k,v)}}catch(e){}})();</script><script id="adv-json">(function(){try{var _j=JSON.stringify;function strip(a){var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];var ids={};a.forEach(function(c){if(c&&!c._ov)ids[c.id]=1});var out=a.filter(function(c){return !(c&&c._ov)});hx.forEach(function(h){if(h&&!ids[h.id])out.push(h)});return out}function has(a){for(var i=0;i<a.length;i++){if(a[i]&&a[i]._ov)return true}return false}JSON.stringify=function(v,r,sp){try{if(window.__advHiddenOwn){if(Array.isArray(v)&&v.length&&has(v))v=strip(v);else if(v&&typeof v==="object"&&!Array.isArray(v)&&Array.isArray(v.cases)&&v.cases.length&&has(v.cases)){var c2=Object.assign({},v);c2.cases=strip(v.cases);v=c2}}}catch(e){}return _j.call(JSON,v,r,sp)}}catch(e){}})();</script><script id="adv-pwa">window.__advInstall=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__advInstall=e});window.addEventListener("appinstalled",function(){window.__advInstall=null;try{var b=document.getElementById("ccInstall");if(b)b.remove()}catch(x){}});</script><script>Object.defineProperty(window,'ADV_BUILD',{configurable:true,get:function(){try{return window.__advCurBuild?window.__advCurBuild():'user'}catch(e){return 'user'}}});try{var _p=JSON.parse(localStorage.getItem('advPinLock')||'null');if(_p&&_p.salt==='AdvAdminSalt1'&&_p.hash==='92467ba809f7a7e881da046e4419ad7fdaf919e4ef9aa9e518c768b35ba2986a')localStorage.removeItem('advPinLock')}catch(e){}</script><style>#licAdmin{display:none!important}</style><link rel="manifest" href="manifest-user.webmanifest"><meta name="theme-color" content="#0e2747"><link rel="icon" href="icon-user-192.png"><link rel="apple-touch-icon" href="icon-user-192.png">
+Storage.prototype.setItem=function(k,v){if(k===KC&&this===window.localStorage&&window.__advRaw){return _s.call(this,k,v)}if(k===KC&&this===window.localStorage){try{if(window.__advOvDiff)window.__advOvDiff()}catch(e){}if(window.__advViewOnly)return;try{var a=JSON.parse(v);if(Array.isArray(a)){var viol=[],me=window.__advMe||'',act=window.__advActor||{name:me,role:window.__advRole||'',uid:window.__advUid||'',email:window.__advEmail||''},pm=prevMap(),o=[],seen={};for(var i=0;i<a.length;i++){var c=a[i];if(!c||c._ov||String(c.id).indexOf('ov_')===0)continue;if(me&&!c.createdByName)c.createdByName=me;var p=pm[c.id],pr=(!window.__advSys&&window.__advRole==='user')?window.__advPerms:null;if(pr&&!p&&!pr.create){viol.push({t:'create',id:c.id});continue}if(pr&&p&&!pr.edit){var okf=pr.date?['nextDate','time','notes']:[];for(var z=0;z<KEYS.length;z++){var kf=KEYS[z];if(okf.indexOf(kf)<0&&String(c[kf]||'')!==String(p[kf]||'')){viol.push({t:'field',id:c.id,f:kf,old:p[kf]});c[kf]=p[kf]}}}var h=(p&&p.hist?p.hist.slice():(c.hist||[]).slice());if(p){for(var j=0;j<KEYS.length;j++){var f=KEYS[j];if(String(c[f]||'')!==String(p[f]||''))(f==='nextDate'&&c.nextDate&&((c.dateBy=c.dateBy||{})[c.nextDate]=act.name)),h.push({at:Date.now()+(window.__advSkew||0),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:f,o:String(p[f]||'').slice(0,80),n:String(c[f]||'').slice(0,80)})}}else if(!h.length){(c.nextDate&&((c.dateBy=c.dateBy||{})[c.nextDate]=act.name));h.push({at:Date.now()+(window.__advSkew||0),by:act.name,byUid:act.uid||'',byEmail:act.email||'',byRole:act.role||'',r:act.role,f:'new',o:'',n:String(c.caseNo||'')})}if(h.length>10)h=h.slice(-10);if(h.length)c.hist=h;seen[c.id]=1;o.push(c)}if(!window.__advSys&&window.__advRole==='user'&&window.__advPerms&&!window.__advPerms.del){for(var pid in pm){if(!seen[pid]&&pm[pid]&&String(pid).indexOf('ov_')!==0&&!(pm[pid]._ov)){viol.push({t:'del',id:pid,obj:pm[pid]});seen[pid]=1;o.push(pm[pid])}}}if(viol.length&&window.__advPermNotify){setTimeout(function(){try{window.__advPermNotify(viol)}catch(e){}},0)}try{var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];for(var q=0;q<hx.length;q++){if(hx[q]&&!seen[hx[q].id]){seen[hx[q].id]=1;o.push(hx[q])}}}catch(e){}v=JSON.stringify(o);var nm={};o.forEach(function(x){nm[x.id]=x});window.__advPrev=nm}}catch(e){}}if(k===KC)window.__advStoreV=(window.__advStoreV||0)+1;return _s.call(this,k,v)}}catch(e){}})();</script><script id="adv-json">(function(){try{var _j=JSON.stringify;function strip(a){var hx=(window.__advHiddenOwn&&window.__advHiddenOwn())||[];var ids={};a.forEach(function(c){if(c&&!c._ov)ids[c.id]=1});var out=a.filter(function(c){return !(c&&c._ov)});hx.forEach(function(h){if(h&&!ids[h.id])out.push(h)});return out}function has(a){for(var i=0;i<a.length;i++){if(a[i]&&a[i]._ov)return true}return false}JSON.stringify=function(v,r,sp){try{if(window.__advHiddenOwn){if(Array.isArray(v)&&v.length&&has(v))v=strip(v);else if(v&&typeof v==="object"&&!Array.isArray(v)&&Array.isArray(v.cases)&&v.cases.length&&has(v.cases)){var c2=Object.assign({},v);c2.cases=strip(v.cases);v=c2}}}catch(e){}return _j.call(JSON,v,r,sp)}}catch(e){}})();</script><script id="adv-pwa">window.__advInstall=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__advInstall=e});window.addEventListener("appinstalled",function(){window.__advInstall=null;try{var b=document.getElementById("ccInstall");if(b)b.remove()}catch(x){}});</script><script>Object.defineProperty(window,'ADV_BUILD',{configurable:true,get:function(){try{return window.__advCurBuild?window.__advCurBuild():'user'}catch(e){return 'user'}}});try{var _p=JSON.parse(localStorage.getItem('advPinLock')||'null');if(_p&&_p.salt==='AdvAdminSalt1'&&_p.hash==='92467ba809f7a7e881da046e4419ad7fdaf919e4ef9aa9e518c768b35ba2986a')localStorage.removeItem('advPinLock')}catch(e){}</script><style>#licAdmin{display:none!important}</style><meta name="theme-color" content="#0e2747"><link rel="icon" href="icon-user-192.png"><link rel="apple-touch-icon" href="icon-user-192.png">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Advocate Diary | Govind Pandey</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3660,7 +3569,7 @@ function advPrintWin(){
 (function(){
   let t=null;
   function toast(msg){
-    try{if(window.advGavel){advGavel.msg(msg,advToastKind(msg));return}}catch(e0){}
+    if(window.__advPop){window.__advPop.toast(msg);return}
     let el=document.getElementById('savedToast');
     if(!el){el=document.createElement('div');el.id='savedToast';
       el.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#14532d;color:#fff;padding:10px 18px;border-radius:999px;font-weight:800;font-size:15px;z-index:200000;box-shadow:0 6px 18px rgba(0,0,0,.3);transition:opacity .4s;opacity:0;pointer-events:none';
@@ -3675,7 +3584,7 @@ function advPrintWin(){
     let btn=e.target.closest&&e.target.closest('button');
     if(!btn||!isSave(btn))return;
     errorHit=false;
-    setTimeout(()=>{ if(errorHit) return; if(window.__advCloudOn&&window.__advCloudOn()){ toast('💾 मोबाइल में सेव — सर्वर पर भेजा जा रहा है…'); try{window.__advAfterSave()}catch(e){} } else toast('✅ Saved / सेव हो गया'); },400);
+    setTimeout(()=>{ if(errorHit) return; if(window.__advCloudOn&&window.__advCloudOn()){ try{window.__advAfterSave()}catch(e){} } else toast('✅ Saved / सेव हो गया'); },400);
   },true);
 })();
 function checkReminders(){
@@ -7186,6 +7095,7 @@ $('uiGuide').onclick=()=>{window.scrollTo(0,0);gShow(0)};$('uiTabs').onclick=()=
 /* ---------- Busy indicator (singleton, stacking-safe) ---------- */
 let _busyCount=0,_busyEl=null;
 window.showBusyNote=function(msg){
+  if(window.__advPop){window.__advPop.busy(1,msg);return {}}
   _busyCount++;
   if(!_busyEl){
     _busyEl=document.createElement('div');
@@ -7197,6 +7107,7 @@ window.showBusyNote=function(msg){
   return _busyEl;
 };
 window.hideBusyNote=function(){
+  if(window.__advPop){window.__advPop.busy(-1);return}
   _busyCount=Math.max(0,_busyCount-1);
   if(_busyCount===0&&_busyEl){_busyEl.remove();_busyEl=null}
 };
@@ -11576,7 +11487,6 @@ function point(el,sticky){
   if(!sticky)ptrTimer=setTimeout(clearPtr,20000);
 }
 function toast(msg){
-  try{if(window.advGavel){advGavel.msg(msg,advToastKind(msg));return}}catch(e0){}
   let t=$('hpToast');if(!t){t=document.createElement('div');t.id='hpToast';t.className='hp-toast';document.body.appendChild(t)}
   t.innerHTML=msg;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',5000);
 }
@@ -13183,7 +13093,10 @@ function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)
   async function mobMap(a) { try { var m = mobD(a.mobile); if (m.length !== 10) return; var d = await S.fb.getDoc(ref('ids/m' + m)); if (d.exists() && d.data().uid !== a.id) return; await S.fb.setDoc(ref('ids/m' + m), { email: String(a.email || '').toLowerCase(), uid: a.id }); if (a.mobKey !== m) await S.fb.updateDoc(ref('users/' + a.id), { mobKey: m }); a.mobKey = m; } catch (e) { } }
   function daysLeft(t) { return Math.ceil((ms(t) - Date.now()) / 86400000); }
   function stateOf(p) { if (!p) return 'none'; if (p.status === 'blocked') return 'blocked'; if (p.expiresAt && ms(p.expiresAt) < Date.now()) return 'expired'; return 'ok'; }
-  function toast(m) { try { if (window.advGavel) { advGavel.msg(m, advToastKind(m)); return; } } catch (e0) { } var ex = document.querySelectorAll('.cc-toast'), dup = null; [].forEach.call(ex, function (x) { if (x.textContent === m) dup = x; }); if (dup) { clearTimeout(dup._t); dup._t = setTimeout(function () { dup.remove(); }, 4200); return; } while (ex.length >= 3) { ex[0].remove(); ex = document.querySelectorAll('.cc-toast'); } var n = 12; [].forEach.call(ex, function (x) { n += x.offsetHeight + 8; }); var t = document.createElement('div'); t.className = 'cc-toast'; t.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:' + n + 'px;bottom:auto;z-index:100000;max-width:92vw;'; t.textContent = m; try { t.setAttribute('data-t', advToastKind(m)); } catch (e0) { } document.body.appendChild(t); t._t = setTimeout(function () { t.remove(); }, 4200); }
+  function toast(m) {
+    m = String(m == null ? '' : m); if (m === '✔ अपडेट हो गया' || m.indexOf('✅ Saved') === 0) return;
+    try { window.__advPop.toast(m); } catch (e) { }
+  }
   function errText(e) {
     var c = (e && e.code) || '';
     var map = {
@@ -13248,9 +13161,9 @@ async function initFb() {
     if (S.db) return true;
     var cfg = cfgGet(); if (!cfg) return false;
     var base = 'https://www.gstatic.com/firebasejs/' + FB_VER + '/';
-    var m = await tmo(Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]), 20, 'Firebase library failed to load (internet or blocked). Open the file from an https link in Chrome.');
-    S.fb = Object.assign({}, m[0], m[1], m[2]); try { advGavelWrap(S.fb); } catch (e0) { }
-    S.app = S.fb.initializeApp(cfg); S.auth = S.fb.getAuth(S.app); S.db = S.fb.initializeFirestore ? S.fb.initializeFirestore(S.app, { experimentalAutoDetectLongPolling: true }) : S.fb.getFirestore(S.app); S.cfg = cfg;
+    var m = await tmo(Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]), 20, 'Firebase library failed to load (internet or blocked)' + (location.protocol === 'file:' ? ' — फ़ाइल सीधे (file://) खुली है; इसे https लिंक या localhost से खोलें' : ''));
+    S.fb = Object.assign({}, m[0], m[1], m[2]);
+    S.app = S.fb.initializeApp(cfg); try { S.auth = (S.fb.initializeAuth && S.fb.indexedDBLocalPersistence) ? S.fb.initializeAuth(S.app, { persistence: [S.fb.indexedDBLocalPersistence, S.fb.browserLocalPersistence, S.fb.inMemoryPersistence].filter(Boolean), popupRedirectResolver: S.fb.browserPopupRedirectResolver }) : S.fb.getAuth(S.app); } catch (eA) { S.auth = S.fb.getAuth(S.app); } S.db = S.fb.initializeFirestore ? S.fb.initializeFirestore(S.app, { experimentalAutoDetectLongPolling: true }) : S.fb.getFirestore(S.app); S.cfg = cfg;
     try { S.auth.languageCode = 'hi'; } catch (e) { }
     return true;
   }
@@ -13948,7 +13861,6 @@ async function initFb() {
   function masterPopup() {
     return; /* यह popup और उसका View (JSON) यूज़र/एडमिन ऐप में हमेशा बंद */
     try { if (window.Notification && Notification.permission === 'granted') new __advNoNotif('Advocate Diary', { body: 'Case data was updated by the Master.' }); } catch (e) { }
-    try { advGavel.msg('🔔 Master ने केस डेटा अपडेट किया', 'i', { btn: 'देखें', fn: function () { S.panelOpen = true; S.tab = 'mym'; S.mymAt = 0; S.mymErr = ''; draw(); } }); return; } catch (e0) { }
     var o = document.getElementById('cc-mp'); if (o) o.remove();
     o = document.createElement('div'); o.id = 'cc-mp';
     o.style.cssText = 'position:fixed;left:10px;right:10px;top:10px;z-index:2147483640;background:#0f2a4a;color:#fff;border-radius:14px;padding:12px 14px;font:600 14px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center';
@@ -13999,10 +13911,10 @@ async function initFb() {
   setInterval(pushWatch, 20000);
   try { document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(pushWatch, 800); }); window.addEventListener('online', function () { setTimeout(pushWatch, 800); }); } catch (e) { }
   function sendEdit(op, caseId, ch, owner) {
-    var F = S.fb; try { advGavel.start(); } catch (e0) { }
+    var F = S.fb;
     return F.addDoc(F.collection(S.db, 'edits'), { ownerUid: (owner || S.prof.parentId || (S.pub && S.pub.masterUid)), byUid: S.prof.id, byName: S.prof.name || S.prof.email, byEmail: S.prof.email || '', byRole: S.prof.role, op: op, caseId: caseId || '', case: ch, applied: false, at: F.serverTimestamp() })
-      .then(function () { try { advGavel.ok(); } catch (e0) { } })
-      .catch(function (e) { try { advGavel.hide(); } catch (e0) { } toast(errText(e)); });
+      .then(function () { toast('📤 बदलाव भेज दिया गया'); })
+      .catch(function (e) { toast(errText(e)); });
   }
   function canEditSrc(uid) {
     if (!S.prof) return false; var r = role();
@@ -14027,12 +13939,9 @@ async function initFb() {
       });
       cases.forEach(function (c) {
         if (!c._ov || !c._disp) return;
-        try { window.advDedupe && advDedupe(c); } catch (e0) { }
         var chg = {}, any = false; ED_KEYS.forEach(function (k) { if (String(c[k] || '') !== String(c._disp[k] || '')) { chg[k] = c[k]; any = true; } });
         ST_KEYS.forEach(function (k) { if (stN(c[k]) !== stN(c._disp[k])) { chg[k] = c[k]; any = true; } });
-var o9 = ((OV.srcs[c._srcUid] || {}).cases || []).filter(function (x) { return String(x.id) === String(c._rawId); })[0], hd = !!(o9 && advFT.hsig(o9) !== advFT.hsig(c)), H = null;
-if (hd) { var tmp = { history: c.history, facedHistory: c.facedHistory }; advFT.markHist(o9, tmp, advFT.now()); H = { history: (c.history || []).slice(), facedHistory: (c.facedHistory || []).slice(), hk: tmp.hk || {} }; any = true; }
-if (!any) return;
+        if (!any) return;
         ED_KEYS.forEach(function (k) { c._disp[k] = c[k]; }); ST_KEYS.forEach(function (k) { c._disp[k] = c[k]; });
         if (c._merged) {
           var own = (OV.hidden || []).filter(function (h) { return h.id === c._ownId; })[0];
@@ -14041,10 +13950,8 @@ if (!any) return;
         if (c._srcUid && canEditSrc(c._srcUid)) {
           var ch = {}; Object.keys(chg).forEach(function (k) { if (ST_KEYS.indexOf(k) > -1) ch[k] = (k === 'inactive' || k === 'disposed') ? !!chg[k] : (chg[k] == null ? '' : String(chg[k]).slice(0, 300)); else if (chg[k]) ch[k] = String(chg[k]).slice(0, 300); });
           var stOnly = Object.keys(ch).some(function (k) { return ST_KEYS.indexOf(k) > -1; }); ch = permFilter(ch);
-if (H) { ch._h = H; stOnly = true; if (o9) { o9.history = H.history; o9.facedHistory = H.facedHistory; } }
-
           if (Object.keys(ch).filter(function (k) { return k !== 'caseNo'; }).length || stOnly) {
-            ch.caseNo = c.caseNo || ''; var __k = c._srcUid + '|' + c._rawId, __sg = JSON.stringify(ch), __ls = (window.__ovSent = window.__ovSent || {})[__k]; if (!(__ls && __ls.s === __sg && Date.now() - __ls.t < 60000)) { window.__ovSent[__k] = { s: __sg, t: Date.now() }; sendChange(c._srcUid, c._rawId, ch); }
+            ch.caseNo = c.caseNo || ''; sendChange(c._srcUid, c._rawId, ch);
             var src = OV.srcs[c._srcUid], o = src && (src.cases || []).filter(function (x) { return String(x.id) === String(c._rawId); })[0]; if (o) { ED_KEYS.forEach(function (k) { o[k] = c[k]; }); ST_KEYS.forEach(function (k) { o[k] = c[k]; }); }
           }
         }
@@ -14526,7 +14433,7 @@ if (H) { ch._h = H; stOnly = true; if (o9) { o9.history = H.history; o9.facedHis
   /* नियम: जब तक फ़ोन का बदला हुआ डेटा सर्वर पर नहीं पहुँच जाता, सर्वर की कॉपी उसे कभी नहीं बदलेगी — इसलिए यह हमेशा false */
   function tsSrvNewer(sx, c) { return false; }
   /* दूसरे के केस पर भेजा जा रहा / कतार में पड़ा बदलाव: जब तक सर्वर पर न पहुँचे, स्क्रीन पर वही रहेगा (सर्वर की पुरानी कॉपी नहीं चढ़ेगी) */
-  function tsPendJs(k) { try { var p = TS.pendJs && TS.pendJs[k]; if (p && Date.now() - p.t < 180000) return p.js; var q = tsQGet(); for (var i = q.length - 1; i >= 0; i--) if (q[i].key === k) return q[i].js; } catch (e) { } return ''; }
+  function tsPendJs(k) { try { try { window.__advPj && window.__advPj.load(); } catch (e0) { } var p = TS.pendJs && TS.pendJs[k]; if (p && p.js && Date.now() - p.t < 3 * 86400000) return p.js; var q = tsQGet(); for (var i = q.length - 1; i >= 0; i--) if (q[i].key === k) return q[i].js; } catch (e) { } return ''; }
   function LH(c) { var h = (c && c.hist) || []; return h[h.length - 1] || {}; }
     /* ===== v2: case versions, version conflicts, share switch (Master / Admin / User groups) ===== */
   var CF = { uid: '', offs: {}, docs: {}, seen: {}, first: {} };
@@ -14598,20 +14505,20 @@ if (H) { ch._h = H; stOnly = true; if (o9) { o9.history = H.history; o9.facedHis
       if (!cur) { if (mustExist) throw new Error('केस सर्वर पर नहीं मिला'); tx.set(r, Object.assign({}, data, { ver: 1 }), { merge: true }); return { r: 'ok', ver: 1 }; }
       var sv = cur.ver || 0, gap = sv - (baseVer || 0);
       if (cur.del === true && !mustExist) gap = 0;
-if (cur.del !== true && cur.c && data && data.c) { var mg = advFT.merge(data.c, cur.c, true), nd = Object.assign({}, data, { c: mg.js, h: fnv(mg.js), ver: sv + 1 }); tx.set(r, nd, { merge: true }); return { r: (gap > 0 && mg.hit) ? 'conf' : 'ok', ver: sv + 1, srvVer: sv, cur: cur, merged: mg.js, lost: mg.lost }; }
-
       if (gap <= 0) { tx.set(r, Object.assign({}, data, { ver: sv + 1 }), { merge: true }); return { r: 'ok', ver: sv + 1 }; }
       if (gap === 1 && cur.del !== true && data && data.c && cur.c && relSig(data.c) === relSig(cur.c)) { /* सिर्फ़ हिस्ट्री/बाकी फ़ील्ड अलग — टकराव नहीं: चुपचाप जोड़कर आगे बढ़ाओ */
         var mj = relMergeHist(data.c, cur.c); tx.set(r, Object.assign({}, data, { c: mj, h: fnv(mj), ver: sv + 1 }), { merge: true }); return { r: 'ok', ver: sv + 1 };
       }
       if (cur.del === true) return { r: 'old', ver: sv, cur: cur };
       /* आख़िरी बदलाव जीतता है: सर्वर पर लिखो, पिछला वर्ज़न टकराव में मास्टर के लिए रखो */
+      var mg = (data && data.c && cur.c && window.__advMerge) ? window.__advMerge(data.c, cur.c) : null;
+      if (mg) { tx.set(r, Object.assign({}, data, { c: mg.js, h: fnv(mg.js), ver: sv + 1 }), { merge: true }); return { r: 'conf', ver: sv + 1, srvVer: sv, cur: cur, merged: mg.js, overlap: mg.overlap }; }
       tx.set(r, Object.assign({}, data, { ver: sv + 1 }), { merge: true }); return { r: 'conf', ver: sv + 1, srvVer: sv, cur: cur };
     });
   }
-  async function tsFile(tid, key, cid, baseVer, srvVer, js, nm, nc) {
+  async function tsFile(tid, key, cid, baseVer, srvVer, js, nm) {
     var F = S.fb;
-    var rec = { kind: 'v2', caseKey: key, cid: String(cid), baseVer: baseVer || 0, srvVer: srvVer, c: js, h: fnv(js), byUid: S.prof.id, byName: nm || S.prof.name || S.prof.email || '', byEmail: S.prof.email || '', at: F.serverTimestamp(), atMs: Date.now() + (window.__advSkew || 0), status: 'open' }; try { await F.addDoc(col('teams/' + tid + '/conflicts'), Object.assign({ nc: nc || '' }, rec)); } catch (e) { await F.addDoc(col('teams/' + tid + '/conflicts'), rec); }
+    await F.addDoc(col('teams/' + tid + '/conflicts'), { kind: 'v2', caseKey: key, cid: String(cid), baseVer: baseVer || 0, srvVer: srvVer, c: js, h: fnv(js), byUid: S.prof.id, byName: nm || S.prof.name || S.prof.email || '', byEmail: S.prof.email || '', at: F.serverTimestamp(), atMs: Date.now() + (window.__advSkew || 0), status: 'open' });
   }
   function tsTakeServer(cid, cur) {
     try {
@@ -14634,7 +14541,7 @@ if (cur.del !== true && cur.c && data && data.c) { var mg = advFT.merge(data.c, 
     var q = tsQGet(); if (!q.length || navigator.onLine === false) return; var left = [], nC = 0, nO = 0, nK = 0;
     for (var i = 0; i < q.length; i++) {
       var e = q[i];
-      try { var r = await tsCommit(e.tid, e.key, e.bv, tsEdData(e.js, e.nm), true); try { delete TS.pendJs[e.key]; } catch (ep) { } if (r.r === 'conf') { try { await tsFile(e.tid, e.key, e.cid, e.bv, r.ver, (r.cur && r.cur.c) || e.js, (r.cur && r.cur.by) || e.nm, r.merged || e.js); } catch (yf) { } nC++; } else if (r.r === 'old') nO++; else nK++; }
+      try { var r = await tsCommit(e.tid, e.key, e.bv, tsEdData(e.js, e.nm), true); try { window.__advPj.done(e.key, r && r.ver, { tid: e.tid, owner: String(e.key).split('__')[0], cid: e.cid, js: e.js, ch: e.ch || [], caseNo: e.caseNo || '', names: e.names || '' }); } catch (ep) { } if (r.r === 'conf') { try { await tsFile(e.tid, e.key, e.cid, e.bv, r.ver, (r.cur && r.cur.c) || e.js, (r.cur && r.cur.by) || e.nm); } catch (yf) { } nC++; } else if (r.r === 'old') nO++; else nK++; }
       catch (x) { if (tsOffline(x)) left.push(e); else if (x && x.code === 'permission-denied') { try { await tsConflict(e.tid, e.key, e.cid, e.bv, e.js, e.nm); } catch (y) { } } }
     }
     tsQSet(left); if (nK) toast('✔ ऑफ़लाइन वाले ' + nK + ' बदलाव सर्वर पर पहुँचे'); tsVerToast(nC, nO); try { ovApply(); } catch (e2) { }
@@ -14708,14 +14615,8 @@ if (cur.del !== true && cur.c && data && data.c) { var mg = advFT.merge(data.c, 
         try { mine = JSON.parse(d.c || '{}'); } catch (e) { }
         try { srv = JSON.parse((sx && sx.c) || '{}'); } catch (e) { }
         var when = ''; try { when = d.at && d.at.toDate ? d.at.toDate().toLocaleString() : ''; } catch (e) { }
-        var line = function () {
-          var old = d.kind === 'v2', nw = old ? srv : mine, ov = old ? mine : srv; if (old && d.nc) { try { nw = JSON.parse(d.nc); } catch (e) { } }
-          var L = { nextDate: 'अगली तारीख', vadiName: 'वादी', prativadiName: 'प्रतिवादी', court: 'कोर्ट', caseNo: 'केस नंबर', notes: 'नोट', time: 'समय', type: 'प्रकार', caseDate: 'केस तारीख', vadiMobile: 'मोबाइल', mukhtarAam: 'मुख्तार आम', advNames: 'एडवोकेट' };
-          var sh = function (v) { return esc(String(Array.isArray(v) ? v.join(', ') : (v || '—')).slice(0, 120)); };
-          var out = Object.keys(L).filter(function (k) { return sh(nw[k]) !== sh(ov[k]); }).map(function (k) { return '<div style="font-size:12px;margin-top:6px;color:#334155"><b>' + L[k] + '</b><br>पुराना: ' + sh(ov[k]) + '<br>नया: <b>' + sh(nw[k]) + '</b></div>'; }).join('');
-          return out || '<div style="font-size:12px;margin-top:6px">ऊपर के खानों में कोई अंतर नहीं (History या अन्य विवरण अलग हो सकता है)</div>';
-        };
-        rows += '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:8px 0"><div style="font-weight:800">' + esc(mine.caseNo || d.cid || '') + ' · ' + esc((mine.vadiName || '—') + ' बनाम ' + (mine.prativadiName || '—')) + '</div><div style="font-size:12px;color:#64748b">' + esc(d.byName || '') + ' · आधार v' + esc(String(d.baseVer || 0)) + (sx && sx.ver ? ' → सर्वर पर v' + esc(String(sx.ver)) : '') + ' · ' + esc(when) + '</div>' + line() + '<div style="display:flex;gap:8px;margin-top:8px"><button style="flex:1;border:0;border-radius:8px;padding:10px;font:800 13px system-ui;background:#137547;color:#fff" onclick="advCloud.cfPick(\'' + t + '\',\'' + id + '\',\'mine\')">' + (d.kind === 'v2' ? 'पुराना रखें' : 'इस कॉपी को रखें') + '</button><button style="flex:1;border:0;border-radius:8px;padding:10px;font:800 13px system-ui;background:#e2e8f0;color:#0f2a4a" onclick="advCloud.cfPick(\'' + t + '\',\'' + id + '\',\'server\')">' + (d.kind === 'v2' ? 'नया रखें' : 'सर्वर वाली रखें') + '</button></div></div>';
+        var line = function (c, lab) { return '<div style="font-size:12px;color:#334155;margin-top:4px"><b>' + lab + '</b> · अगली तारीख: ' + esc(c.nextDate || '—') + ' · ' + esc(String(c.notes || '').slice(0, 60)) + '</div>'; };
+        rows += '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:8px 0"><div style="font-weight:800">' + esc(mine.caseNo || d.cid || '') + ' · ' + esc((mine.vadiName || '—') + ' बनाम ' + (mine.prativadiName || '—')) + '</div><div style="font-size:12px;color:#64748b">' + esc(d.byName || '') + ' · आधार v' + esc(String(d.baseVer || 0)) + (sx && sx.ver ? ' → सर्वर पर v' + esc(String(sx.ver)) : '') + ' · ' + esc(when) + '</div>' + line(srv, 'सर्वर वाली') + line(mine, 'टकराने वाली') + '<div style="display:flex;gap:8px;margin-top:8px"><button style="flex:1;border:0;border-radius:8px;padding:10px;font:800 13px system-ui;background:#137547;color:#fff" onclick="advCloud.cfPick(\'' + t + '\',\'' + id + '\',\'mine\')">इस कॉपी को रखें</button><button style="flex:1;border:0;border-radius:8px;padding:10px;font:800 13px system-ui;background:#e2e8f0;color:#0f2a4a" onclick="advCloud.cfPick(\'' + t + '\',\'' + id + '\',\'server\')">सर्वर वाली रखें</button></div></div>';
       });
     });
     modalBox('ccCf', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">⚠ वर्जन टकराव</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccCf\').remove()">✕</button></div>' + (rows || '<div style="color:#64748b;margin:10px 0">कोई टकराव नहीं है।</div>'));
@@ -14726,8 +14627,7 @@ if (cur.del !== true && cur.c && data && data.c) { var mg = advFT.merge(data.c, 
       if (choice === 'mine') {
         var cr = ref('teams/' + tid + '/cases/' + d.caseKey), sn = await F.getDoc(cr);
         if (!sn.exists()) throw new Error('केस अब सर्वर पर नहीं है');
-        var put = d.c; if (d.kind === 'v2') { try { var o = JSON.parse(d.c), cur = JSON.parse(sn.data().c || '{}'), t = advFT.now(); o.ft = Object.assign({}, cur.ft, o.ft); Object.keys(o).forEach(function (k) { if (['ft', 'hk', 'hist', 'id'].indexOf(k) < 0 && JSON.stringify(o[k]) !== JSON.stringify(cur[k])) o.ft[k] = t; }); o.hk = Object.assign({}, cur.hk); advFT.dates(o); Object.keys(advFT.dates(o)).forEach(function (x) { o.hk[x] = { t: t, x: 0 }; }); Object.keys(advFT.dates(cur)).forEach(function (x) { if (!advFT.dates(o)[x]) o.hk[x] = { t: t, x: 1 }; }); put = JSON.stringify(o); } catch (e) { } }
-        await F.setDoc(cr, { c: put, h: fnv(put), ver: (sn.data().ver || 0) + 1, by: d.byName || '', byUid: S.prof.id, role: role(), at: F.serverTimestamp(), del: false, rest: false }, { merge: true });
+        await F.setDoc(cr, { c: d.c, h: fnv(d.c), ver: (sn.data().ver || 0) + 1, by: d.byName || '', byUid: S.prof.id, role: role(), at: F.serverTimestamp(), del: false, rest: false }, { merge: true });
       }
       await F.updateDoc(ref('teams/' + tid + '/conflicts/' + id), { status: 'resolved', choice: choice, resolvedBy: S.prof.id, resolvedAt: F.serverTimestamp() });
       toast(choice === 'mine' ? '✔ टकराने वाली कॉपी रख ली गई' : '✔ सर्वर वाली कॉपी रखी गई');
@@ -14837,9 +14737,8 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
         var o3 = full[j], sx3 = TS.docs[me + '__' + o3.id], bv = TS.pv[o3.id] !== undefined ? TS.pv[o3.id] : ((sx3 && sx3.ver) || 0), d3 = Object.assign({}, o3.data), r3; delete d3.ver;
         try { r3 = await tsCommit(TS.id, me + '__' + o3.id, bv, d3, false); }
         catch (e3) { if (e3 && e3.code === 'permission-denied') { try { await tsConflict(TS.id, me + '__' + o3.id, o3.id, bv, o3.data.c, nm); } catch (y) { } TS.pushed[o3.id] = o3.h; continue; } throw e3; }
-        if (r3.merged && !advFT.same(r3.merged, o3.data.c) && tsStored(o3.id) && fnv(tsJs(tsStored(o3.id))) === o3.h) { if (r3.r === 'conf') { try { await tsFile(TS.id, me + '__' + o3.id, o3.id, bv, r3.ver, r3.cur.c, r3.cur.by || nm, r3.merged); } catch (yf) { } nC++; } if (r3.lost) { try { await tsConflict(TS.id, me + '__' + o3.id, o3.id, bv, o3.data.c, nm); } catch (yl) { } } tsTakeServer(o3.id, { c: r3.merged, h: fnv(r3.merged), ver: r3.ver, by: r3.cur.by, byUid: r3.cur.byUid }); }
-else if (r3.r === 'ok' || r3.merged) { TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r3.ver; }
-        else if (r3.r === 'conf') { try { await tsFile(TS.id, me + '__' + o3.id, o3.id, bv, r3.ver, (r3.cur && r3.cur.c) || o3.data.c, (r3.cur && r3.cur.by) || nm, r3.merged || o3.data.c); } catch (yf) { } TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r3.ver; nC++; }
+        if (r3.r === 'ok') { TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r3.ver; }
+        else if (r3.r === 'conf') { if (r3.overlap !== false) { try { await tsFile(TS.id, me + '__' + o3.id, o3.id, bv, r3.ver, (r3.cur && r3.cur.c) || o3.data.c, (r3.cur && r3.cur.by) || nm); } catch (yf) { } nC++; } if (r3.merged) { window.__advAdopt(o3.id, r3.merged, r3.ver); if (r3.merged !== o3.data.c) { try { toast('🔀 दूसरे के बदलाव और आपके बदलाव जोड़ दिए गए — आपकी तारीख़ सुरक्षित है'); } catch (et) { } } } else { TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r3.ver; } }
         else { tsTakeServer(o3.id, r3.cur); nO++; }
       }
       if (full.length) { tsSavePushed(); TS.lastPushAt = Date.now(); tsVerToast(nC, nO); }
@@ -14860,34 +14759,37 @@ else if (r3.r === 'ok' || r3.merged) { TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r
 
   async function tsEditDoc(owner, rawId, chg) {
     var tidx = srcTid(owner), key = owner + '__' + rawId, x = (tidx === TS.id ? TS.docs : (TX.docs[tidx] || {}))[key]; if (!x || !x.c) throw new Error('केस नहीं मिला');
-    var rc = JSON.parse(x.c), nm = S.prof.name || S.prof.email, hh = (rc.hist || []).slice(), before = JSON.parse(x.c), H = chg._h; chg = Object.assign({}, chg); delete chg._h;
-
+    var rc = JSON.parse(x.c), nm = S.prof.name || S.prof.email, hh = (rc.hist || []).slice(), CH = [];
     Object.keys(chg).forEach(function (k) {
-      if (k === 'caseNo') return; if ((window.__advSTK || []).indexOf(k) > -1) { rc[k] = chg[k]; return; } var o = String(rc[k] || ''), n = String(chg[k] || ''); if (o === n) return;
+      if (k === 'caseNo') return; if ((window.__advSTK || []).indexOf(k) > -1) { CH.push({ f: k, o: String(rc[k] == null ? '' : rc[k]), n: String(chg[k] == null ? '' : chg[k]) }); rc[k] = chg[k]; return; } var o = String(rc[k] || ''), n = String(chg[k] || ''); if (o === n) return; CH.push({ f: k, o: o, n: n });
       hh.push({ at: Date.now() + (window.__advSkew || 0), by: nm, byUid: S.prof.id, byEmail: S.prof.email || '', byRole: role(), r: role(), f: k, o: o.slice(0, 80), n: n.slice(0, 80) });
       if (k === 'nextDate') { var h2 = Array.isArray(rc.history) ? rc.history : []; if (rc.nextDate) h2.unshift({ date: rc.nextDate }); rc.history = h2.slice(0, 10); }
       rc[k] = chg[k];
     });
-    rc.hist = hh.slice(-10); if (H) { rc.history = H.history; rc.facedHistory = H.facedHistory; rc.hk = Object.assign({}, rc.hk, H.hk); } try { window.advDedupe && advDedupe(rc); } catch (e0) { } advFT.stamp(before, rc, advFT.now()); var js = JSON.stringify(rc), h = fnv(js), bv = x.ver || 0, res;
-    var q = { tid: tidx, key: key, cid: rawId, bv: bv, js: js, nm: nm };
+    rc.hist = hh.slice(-10); var js = JSON.stringify(rc), h = fnv(js), bv = x.ver || 0, res;
+    var q = { tid: tidx, key: key, cid: rawId, bv: bv, js: js, nm: nm, ch: CH, caseNo: rc.caseNo || '', names: (rc.vadiName || '—') + ' बनाम ' + (rc.prativadiName || '—') };
     function local(v) { try { x.c = js; x.h = h; x.by = nm; x.byUid = S.prof.id; if (v) x.ver = v; } catch (e) { } try { var sc0 = OV.srcs[owner]; if (sc0 && Array.isArray(sc0.cases)) sc0.cases = sc0.cases.map(function (c0) { return String(c0.id) === String(rawId) ? Object.assign({}, c0, rc) : c0; }); } catch (e) { } }
     if (navigator.onLine === false) { tsQAdd(q); local(0); return { r: 'q' }; }
-    TS.pendJs = TS.pendJs || {}; TS.pendJs[key] = { js: js, t: Date.now() };
+    window.__advPj.set(key, { js: js, t: Date.now(), tid: tidx, owner: owner, cid: String(rawId), ch: CH, caseNo: rc.caseNo || '', names: (rc.vadiName || '—') + ' बनाम ' + (rc.prativadiName || '—') });
     try { res = await tsCommit(tidx, key, bv, tsEdData(js, nm), true); }
     catch (e) {
       if (tsOffline(e)) { tsQAdd(q); local(0); return { r: 'q' }; }
       if (e && e.code === 'permission-denied') { var ok = await tsConflict(tidx, key, rawId, bv, js, nm); if (ok) return { r: 'conf' }; }
       throw e;
     }
-    try { delete TS.pendJs[key]; } catch (ep) { }
-    if (res.merged) { js = res.merged; h = fnv(js); rc = JSON.parse(js); }
-if (res.r === 'ok') local(res.ver); else if (res.r === 'conf') { local(res.ver); try { await tsFile(tidx, key, rawId, bv, res.ver, (res.cur && res.cur.c) || js, (res.cur && res.cur.by) || nm, res.merged || js); } catch (yf) { } }
+    try { window.__advPj.done(key, res && res.ver); } catch (ep) { }
+    if (res.r === 'ok') local(res.ver); else if (res.r === 'conf') {
+      if (res.merged) { js = res.merged; h = fnv(js); try { rc = JSON.parse(js); CH = CH.filter(function (c0) { return String(rc[c0.f] == null ? '' : rc[c0.f]) === String(c0.n); }); var pj0 = TS.pendJs && TS.pendJs[key]; if (pj0) { pj0.js = js; pj0.ch = CH; window.__advPj.save(); } } catch (em) { } }
+      local(res.ver);
+      if (res.overlap !== false) { try { await tsFile(tidx, key, rawId, bv, res.ver, (res.cur && res.cur.c) || js, (res.cur && res.cur.by) || nm); } catch (yf) { } }
+    }
     return res;
   }
   function sendChange(uid, rawId, ch) {
     var src = OV.srcs[uid];
+    try { var o0 = src && (src.cases || []).filter(function (x) { return String(x.id) === String(rawId); })[0]; if (o0 && Object.keys(ch).every(function (k) { return k === 'caseNo' || ((window.__advSTK || []).indexOf(k) > -1 ? stN(o0[k]) === stN(ch[k]) : String(o0[k] == null ? '' : o0[k]) === String(ch[k] == null ? '' : ch[k])); })) return Promise.resolve({ r: 'same' }); } catch (e0) { }
     if (false && src && src.team && role() === 'user' && String(uid) !== String(S.prof.id) && !(S.prof.canEditMaster === true || (S.prof.perms && S.prof.perms.grpEdit === true))) { toast('🔒 ग्रुप के दूसरे केस में बदलाव का अधिकार Master ने नहीं दिया'); try { ovApply(); } catch (e) { } return Promise.resolve(); }
-    if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return (function () { try { advGavel.start(); } catch (e0) { } return tsEditDoc(uid, rawId, ch); })().then(function (r) { r = r || {}; if (r.r === 'q') { try { advGavel.hide(); } catch (e0) { } } if (r.r === 'q') toast('📴 ऑफ़लाइन — बदलाव सेव है, नेट आते ही आधार वर्ज़न के साथ भेजा जाएगा'); else if (r.r === 'conf') { try { advGavel.hide(); } catch (e0) { } tsVerToast(1, 0); } else if (r.r === 'old') { try { advGavel.hide(); } catch (e0) { } tsVerToast(0, 1); } else { try { advGavel.ok(); } catch (e0) { } } try { OV._rsig = ''; window.__advForceOv = 1; ovApply(); } catch (e) { } finally { window.__advForceOv = 0; } try { renderAll(); } catch (e) { } }).catch(function (e) { try { advGavel.hide(); } catch (e0) { } toast(errText(e)); });
+    if (src && src.team && ((src.tid || TS.id) === TS.id || role() === 'master')) return tsEditDoc(uid, rawId, ch).then(function (r) { r = r || {}; if (r.r === 'q') toast('📴 ऑफ़लाइन — बदलाव सेव है, नेट आते ही आधार वर्ज़न के साथ भेजा जाएगा'); else if (r.r === 'conf') tsVerToast(1, 0); else if (r.r === 'old') tsVerToast(0, 1); else toast('✔ अपडेट हो गया'); try { OV._rsig = ''; window.__advForceOv = 1; ovApply(); } catch (e) { } finally { window.__advForceOv = 0; } try { renderAll(); } catch (e) { } }).catch(function (e) { toast(errText(e)); });
     return sendEdit('update', rawId, ch, uid);
   }
   function tsStored(cid) { try { return JSON.parse(localStorage.getItem('advDiaryCases') || '[]').filter(function (c) { return String(c.id) === String(cid); })[0]; } catch (e) { return null; } }
@@ -14963,14 +14865,14 @@ tsApply({ forEach: function (f) { ks.forEach(function (k) { var x = m[k], ms = x
 window.__advEmptyRecheck = async function () { try { if (!S.prof || !S.fb || !TS.id) return; var F = S.fb, cc0 = col('teams/' + TS.id + '/cases'), sn = await F.getDocs(role() === 'master' ? cc0 : F.query(cc0, F.where('sh', '==', true))), me = S.prof.id, ok = false; sn.forEach(function (d) { var x = d.data(); if (x && x.cid && x.owner !== me && x.del !== true) ok = true; }); if (ok) { sn.__auth = true; sn.__partial = true; tsApply(sn); } } catch (e) { } };
 function tsApply(snap) {
     var me = S.prof.id, owners = {}, trash = [], docs = {}, notes = [];
-    var bfList = []; snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; if (x && x.cid && x.sh === undefined && x.del !== true) bfList.push(d.id); });
+    var bfList = []; snap.forEach(function (d) { var x = d.data(); docs[d.id] = x; if (x && x.cid && x.del !== true && x.sh !== true && (x.sh === undefined || (function () { if (x.owner === S.prof.id) return true; var ac = (S.list || []).filter(function (a) { return a.id === x.owner; })[0]; return !ac || ac.shareOn !== false; })())) bfList.push(d.id); });
     var authEmpty = false, holdEmpty = false;
     try { if (snap && snap.__auth === true && !TS.first) { var oN = 0; Object.keys(docs).forEach(function (k) { var x = docs[k]; if (x && x.cid && x.owner !== me && x.del !== true) oN++; }); authEmpty = !oN; if (authEmpty) { if (!TS._emT) { TS._emT = setTimeout(function () { TS._emT = 0; try { window.__advEmptyRecheck && window.__advEmptyRecheck(); } catch (e) { } }, 6000); } authEmpty = false; holdEmpty = true; } else if (!authEmpty && TS._emT) { clearTimeout(TS._emT); TS._emT = 0; } } } catch (e) { }
     if (authEmpty) { try { tdClear(); localStorage.removeItem(tsCacheKey()); TS._cacheS = ''; gcClear(); } catch (e) { } }
     else docs = tsKeepOthers(docs, (snap && snap.__partial === true) || holdEmpty);
     try { dbg('apply docs=' + Object.keys(docs).length + ' first=' + TS.first + ' auth=' + (snap && snap.__auth) + ' hold=' + holdEmpty + ' empty=' + authEmpty); } catch (x) { }
     TS.docs = docs;
-    try { if (role() === 'master' && snap && snap.__auth === true && bfList.length && !TS._shBf) { TS._shBf = 1; (async function () { try { for (var q = 0; q < bfList.length; q += 400) { var bb = S.fb.writeBatch(S.db); bfList.slice(q, q + 400).forEach(function (k) { bb.update(ref('teams/' + TS.id + '/cases/' + k), { sh: true }); }); await bb.commit(); } } catch (e) { } })(); } } catch (e) { }
+    try { if (role() === 'master' && snap && snap.__auth === true && bfList.length && (!TS._shBf || Date.now() - TS._shBf > 300000)) { TS._shBf = Date.now(); (async function () { try { for (var q = 0; q < bfList.length; q += 400) { var bb = S.fb.writeBatch(S.db); bfList.slice(q, q + 400).forEach(function (k) { bb.update(ref('teams/' + TS.id + '/cases/' + k), { sh: true }); }); await bb.commit(); } } catch (e) { } })(); } } catch (e) { }
     try { tsCacheSave(docs); } catch (e) { }
     try { if (!authEmpty) tdSave(docs); } catch (e) { }
     Object.keys(docs).forEach(function (k) {
@@ -15027,7 +14929,7 @@ function tsApply(snap) {
     try { if (S.prof) { window.__advMe = S.prof.name || S.prof.email || ''; window.__advRole = role(); window.__advUid = S.prof.id || ''; window.__advEmail = S.prof.email || ''; window.__advActor = actorMe(); } } catch (e) { }
     if (TS.off || !S.prof || !S.fb) return; if (TS.nextTry && Date.now() < TS.nextTry) return; TS.id = teamId(); if (!TS.id) return; tsLoadPushed(); tsCacheReplay(); if (role() === 'user' && (!S.grpAt || Date.now() - S.grpAt > 300000)) { S.grpAt = Date.now(); fetchGroup(); }
     try {
-      TS.off = tsListen(TS.id, function (snap) { TS.retry = 0; TS.nextTry = 0; TS.okAt = Date.now(); S.tsErr = ''; try { tsApply(snap); } catch (e) { } try { if (advFT.base(cases, TS.docs, S.prof.id, true)) { window.__advSys = 1; try { edOwn(function () { advFT.base(cases, TS.docs, S.prof.id); }); } finally { window.__advSys = 0; } } } catch (e) { } if (TS.first) { TS.first = false; teamPush(); } }, function (e) {
+      TS.off = tsListen(TS.id, function (snap) { TS.retry = 0; TS.nextTry = 0; TS.okAt = Date.now(); S.tsErr = ''; try { tsApply(snap); } catch (e) { } if (TS.first) { TS.first = false; teamPush(); } }, function (e) {
         /* error aane par listener band ho jata hai -> pehle yahi ruka reh jata tha. Ab token refresh karke dobara jodta hai (5s,20s,45s,60s...) */
         S.tsErr = (e && e.code) || 'error'; try { dbg('listener error ' + S.tsErr); } catch (x) { } try { if (TS.off) TS.off(); } catch (x) { } TS.off = null;
         TS.retry = Math.min((TS.retry || 0) + 1, 6); TS.nextTry = Date.now() + (TS.retry === 1 ? 1500 : Math.min(60000, 5000 * TS.retry * TS.retry));
@@ -15414,7 +15316,7 @@ function tsApply(snap) {
   function ovDoRefresh(sg) { OV._rsig = sg; OV._rat = Date.now(); ['renderAll', 'p2Render', 'renderDashboardManage'].forEach(function (f) { try { if (typeof window[f] === 'function') window[f](); } catch (e) { } }); }
   window.__advHoldApply = function () { var sg = ''; try { sg = ovSig(); } catch (e) { } ovDoRefresh(sg); };
   function nno(v) { return String(v || '').toLowerCase().replace(/\s+/g, ''); }
-  function ckey(c) { return nno(c.type) + '|' + nno(c.caseNo) + '|' + nno(c.court); }
+  function ckey(c) { return nno(c.type) + '|' + nno(c.caseNo) + '|' + nno(c.court) + '|' + nno(c.vadiName) + '|' + nno(c.prativadiName); }
   function teq(a, b) { a = nno(a); b = nno(b); return !a || !b || a === b; }
   function inGroup(u) { if (role() === 'master') return true; var sc = OV.srcs[u]; if (!sc) return false; if (srcTid(u) !== TS.id) return false; if (sc.team) return true; var a = (S.list || []).filter(function (x) { return x.id === u; })[0]; if (a && ((a.role !== 'user' && u !== TS.id) || (a.role === 'user' && (a.gid || a.parentId) !== TS.id))) return false; return true; }
   function grpSrc(u) { var sc = OV.srcs[u]; if (!sc) return false; if (sc.team && srcTid(u) === TS.id) return true; var ac = acctById(u); return !!(ac && S.prof && ac.role === 'user' && ac.parentId === S.prof.id); }
@@ -15431,18 +15333,18 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     try { ovFixNames();
       if (!window.__advViewOnly) OV.own = cases.filter(function (c) { return !c._ov && String(c.id).indexOf('ov_') !== 0; });
       var act = ''; try { act = activeAdvocate().id; } catch (e) { }
-      var ids = OV.notif ? [act || ((settings.advocates || [])[0] || {}).id] : ['__ov'], ov = [], hidden = [], seenK = {}, keptX = {}, usedOwn = {}, ownByNo = {}; OV.shadow = {};
+      var ids = OV.notif ? [act || ((settings.advocates || [])[0] || {}).id] : ['__ov'], ov = [], hidden = [], seenK = {}, keptX = {}, usedOwn = {}, ownByNo = {}; OV.shadow = {}; OV.dropped = []; OV.mergedP = [];
       OV.own.forEach(function (c) { if (c.caseNo) (ownByNo[nno(c.caseNo)] = ownByNo[nno(c.caseNo)] || []).push(c); });
       Object.keys(OV.srcs).forEach(function (uid) {
         if (role() !== 'master' && !inGroup(uid)) return; if ((role() === 'master' || role() === 'admin') && !(OV.sel === uid || (OV.selSet && OV.selSet[uid]) || (!OV.sel && !OV.selSet && grpSrc(uid)))) return;
         var sc = OV.srcs[uid];
         srcCases(uid).forEach(function (c) {
           var k = c.caseNo ? ckey(c) : '', x, ow = null;
-          if (k && seenK[k]) { try { dupUpd(keptX[k], c, sc); } catch (e) { } return; }
+          if (k && seenK[k]) { try { dupUpd(keptX[k], c, sc); } catch (e) { } try { OV.dropped.push({ c: c, uid: uid }); } catch (e8) { } return; }
           if (k) seenK[k] = 1;
-          if (c.caseNo) ow = (ownByNo[nno(c.caseNo)] || []).filter(function (o) { return !usedOwn[o.id] && teq(o.type, c.type) && teq(o.court, c.court); })[0] || null;
+          if (c.caseNo) ow = (ownByNo[nno(c.caseNo)] || []).filter(function (o) { return !usedOwn[o.id] && teq(o.type, c.type) && teq(o.court, c.court) && teq(o.vadiName, c.vadiName) && teq(o.prativadiName, c.prativadiName); })[0] || null;
           if (ow) {
-            usedOwn[ow.id] = 1; var oh = histOf(ow); x = Object.assign({}, ow); Object.keys(c).forEach(function (k3) { var v3 = c[k3]; if (v3 === undefined || v3 === null || v3 === '' || (Array.isArray(v3) && !v3.length && Array.isArray(x[k3]) && x[k3].length)) return; x[k3] = v3; }); x._merged = 1; x._ownId = ow.id; hidden.push(ow);
+            usedOwn[ow.id] = 1; try { OV.mergedP.push({ own: ow, src: c, uid: uid }); } catch (e9) { } var oh = histOf(ow); x = Object.assign({}, ow); Object.keys(c).forEach(function (k3) { var v3 = c[k3]; if (v3 === undefined || v3 === null || v3 === '' || (Array.isArray(v3) && !v3.length && Array.isArray(x[k3]) && x[k3].length)) return; x[k3] = v3; }); x._merged = 1; x._ownId = ow.id; hidden.push(ow);
             if (!sc.noLWW) ED_KEYS.forEach(function (f) { var ot = 0, pt = 0, i; for (i = 0; i < oh.length; i++) if (oh[i].f === f && oh[i].at > ot) ot = oh[i].at; var ph = c.hist || []; for (i = 0; i < ph.length; i++) if (ph[i].f === f && ph[i].at > pt) pt = ph[i].at; if (ot > pt && ow[f] !== undefined) x[f] = ow[f]; });
             x.hist = (oh.concat(c.hist || [])).sort(function (a, b) { return a.at - b.at; }).slice(-10);
           } else x = Object.assign({}, c);
@@ -15811,7 +15713,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     if (!show) return;
     var emEl = $('cc-em'); if (emEl) S.em = emEl.value;
     var h = '';
-    if (S.screen === 'cfg') h = vCfg(); else if (S.screen === 'signup') h = vSignup(); else if (S.screen === 'login') h = vLogin(); else if (S.screen === 'setpw') h = vSetPw(); else if (S.screen === 'loading') { h = '<div class="cc-main"><div class="cc-center cc-box">⏳ Please wait…<div class="cc-muted" id="cc-slow" style="display:none;margin-top:10px">Taking longer than usual.<br><button class="cc-b wide" style="margin-top:8px" onclick="location.reload()">🔄 Try again</button><button class="cc-b gray wide" onclick="advCloud.resetCfg()">Change Firebase config</button><div style="margin-top:8px">Open the file directly in Chrome (not inside another app or APK) and check your internet connection.</div></div></div></div>'; clearTimeout(S.slowT); S.slowT = setTimeout(function () { var e = $('cc-slow'); if (e) e.style.display = 'block'; }, 8000); }
+    if (S.screen === 'cfg') h = vCfg(); else if (S.screen === 'signup') h = vSignup(); else if (S.screen === 'login') h = vLogin(); else if (S.screen === 'setpw') h = vSetPw(); else if (S.screen === 'loading') { h = '<div class="cc-main"><div class="cc-center cc-box">' + (window.__advPop ? window.__advPop.waitHtml('कृपया प्रतीक्षा करें…', 'सर्वर से जुड़ रहे हैं, आपका डेटा आ रहा है') : '⏳ Please wait…') + '<div class="cc-muted" id="cc-slow" style="display:none;margin-top:10px">Taking longer than usual.<br><button class="cc-b wide" style="margin-top:8px" onclick="location.reload()">🔄 Try again</button><button class="cc-b gray wide" onclick="advCloud.resetCfg()">Change Firebase config</button><div style="margin-top:8px">Open the file directly in Chrome (not inside another app or APK) and check your internet connection.</div></div></div></div>'; clearTimeout(S.slowT); S.slowT = setTimeout(function () { var e = $('cc-slow'); if (e) e.style.display = 'block'; }, 8000); }
     else if (S.screen === 'locked') h = vLocked(); else h = vPanel();
     paint(R, h);
     var inp = R.querySelector('input[autofocus]'); if (inp) try { inp.focus(); } catch (e) { }
@@ -17492,7 +17394,6 @@ function gnDedupe(list) {
 
     /* 15. Live banner, 1-second local check, default group view, install button, single logout/back */
     function topBanner(msg) {
-      try { advGavel.msg(msg, advToastKind(msg)); return; } catch (e0) { }
       var o = document.getElementById('ccTopBanner'); if (o) o.remove(); o = document.createElement('div'); o.id = 'ccTopBanner'; o.textContent = msg;
       o.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483641;background:#0f766e;color:#fff;padding:12px 14px;font:700 14px/1.4 system-ui,sans-serif;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.35)'; document.body.appendChild(o); setTimeout(function () { if (o.parentNode) o.remove(); }, 4500);
     }
@@ -17897,7 +17798,7 @@ function gnDedupe(list) {
           try { teamPush(); } catch (e) { }
         } else {
           var res = await tsCommit(r.tid, r.key, r.ver, tsEdData(js, nm), true);
-          if (res.r === 'conf') { try { await tsFile(r.tid, r.key, r.cid, r.ver, res.ver, (res.cur && res.cur.c) || js, (res.cur && res.cur.by) || nm, res.merged || js); } catch (e) { } }
+          if (res.r === 'conf') { try { await tsFile(r.tid, r.key, r.cid, r.ver, res.ver, (res.cur && res.cur.c) || js, (res.cur && res.cur.by) || nm); } catch (e) { } }
           if (res.ver) r.ver = res.ver;
           try { var dm = (r.tid === TS.id ? TS.docs : ((typeof TX !== 'undefined' && TX.docs && TX.docs[r.tid]) || {})); if (dm && dm[r.key]) { dm[r.key].c = js; dm[r.key].h = fnv(js); if (res.ver) dm[r.key].ver = res.ver; } } catch (e) { }
         }
@@ -17970,6 +17871,7 @@ function gnDedupe(list) {
         var w = function () {
           var self = this, args = arguments;
           if (userScrolling()) { if (!pend) { pend = 1; var wt = function () { if (userScrolling()) return setTimeout(wt, 300); pend = 0; try { w.apply(self, args); } catch (e) { } }; setTimeout(wt, 400); } return; }
+          if (Date.now() - (w.__lr || 0) < 350) { if (!w.__tm) { w.__tm = setTimeout(function () { w.__tm = 0; try { w.apply(self, args); } catch (e) { } }, 360); } return; } w.__lr = Date.now();
           var y = window.pageYOffset || document.documentElement.scrollTop || 0, t0 = Date.now(), r;
           try { r = o.apply(self, args); } finally {
             var fix = function () { if (__lastMove > t0) return; var y2 = window.pageYOffset || document.documentElement.scrollTop || 0; if (Math.abs(y2 - y) > 2) window.scrollTo(0, y); };
@@ -18003,6 +17905,480 @@ function gnDedupe(list) {
       })();
     };
 
+
+    /* ===== final-20261210: पक्का pending-रजिस्टर, 3-way field merge, "सर्वर पर बाकी" पॉपअप (ऑन/ऑफ़ स्विच के साथ) ===== */
+    function pjUid() { return (S.prof && S.prof.id) || ''; }
+    function pjLoad() { if (TS._pjL === pjUid() || !pjUid()) return; TS._pjL = pjUid(); try { TS.pendJs = Object.assign({}, JSON.parse(localStorage.getItem('advPJ:' + pjUid()) || '{}'), TS.pendJs || {}); } catch (e) { TS.pendJs = TS.pendJs || {}; } }
+    function pjSave() { try { if (pjUid()) localStorage.setItem('advPJ:' + pjUid(), JSON.stringify(TS.pendJs || {})); } catch (e) { } }
+    function pjSet(key, p) { pjLoad(); TS.pendJs = TS.pendJs || {}; TS.pendJs[key] = p; pjSave(); }
+    function pjCommitted(key, ver, meta) { pjLoad(); TS.pendJs = TS.pendJs || {}; var p = TS.pendJs[key] || (meta ? Object.assign({ t: Date.now() }, meta) : null); if (!p) return; p.com = 1; if (ver) p.ver = ver; TS.pendJs[key] = p; pjSave(); }
+    function pjDocs(tid) { return tid === TS.id ? TS.docs : ((typeof TX !== 'undefined' && TX.docs && TX.docs[tid]) || {}); }
+    TS._pjOk = TS._pjOk || {};
+    /* सर्वर की कॉपी में हमारा बदलाव दिख गया? तभी पक्का हटेगा — वरना हमारी कॉपी ही सुरक्षित रहेगी */
+    function pjCheck() {
+      pjLoad(); var P = TS.pendJs || {}, ch = false, now = Date.now();
+      Object.keys(P).forEach(function (k) {
+        var p = P[k]; if (!p) { delete P[k]; ch = true; return; }
+        if (now - (p.t || 0) > 3 * 86400000) { delete P[k]; ch = true; return; }
+        if (!p.com) return;
+        var x = pjDocs(p.tid || TS.id)[k]; if (!x || !x.c) return;
+        var cur = {}; try { cur = JSON.parse(x.c); } catch (e) { return; }
+        var ok = (p.ch || []).every(function (c) { return String(cur[c.f] == null ? '' : cur[c.f]) === String(c.n == null ? '' : c.n); });
+        if (ok && (!p.ver || (x.ver || 0) >= p.ver || x.h === fnv(p.js))) { TS._pjOk[k] = Date.now(); delete P[k]; ch = true; }
+        else if (p.ver && (x.ver || 0) > p.ver) { delete P[k]; ch = true; }
+      });
+      if (ch) pjSave();
+    }
+    var _tsApply2 = tsApply; tsApply = function () { var r = _tsApply2.apply(this, arguments); try { pjCheck(); } catch (e) { } return r; };
+    var _txApplyTeam2 = txApplyTeam; txApplyTeam = function () { var r = _txApplyTeam2.apply(this, arguments); try { pjCheck(); } catch (e) { } return r; };
+    window.__advPjOk = pjCheck;
+
+    /* ---- फ़ील्ड-स्तर merge: पुराना फ़ोन नई तारीख़ को नहीं मिटाएगा ---- */
+    function lastAtOf(o, f) { var a = 0; ((o && o.hist) || []).forEach(function (q) { if (q && q.f === f && (q.at || 0) > a) a = q.at; }); return a; }
+    window.__advMerge = function (mineJs, theirsJs) {
+      try {
+        var m = JSON.parse(mineJs), t = JSON.parse(theirsJs), out = Object.assign({}, m), overlap = false, took = 0;
+        ED_KEYS.concat(window.__advSTK || []).forEach(function (k) {
+          var mv = m[k] == null ? '' : String(m[k]), tv = t[k] == null ? '' : String(t[k]); if (mv === tv) return;
+          var tm = lastAtOf(m, k), tt = lastAtOf(t, k);
+          if (tt > tm) { out[k] = t[k]; took++; if (k === 'nextDate' && t.history) out.history = t.history; }
+          if (tm > 0 && tt > 0) overlap = true;
+        });
+        var seen = {}, hs = []; (t.hist || []).concat(m.hist || []).forEach(function (q) { var s = (q.at || 0) + '|' + q.f + '|' + (q.byUid || q.by) + '|' + q.n; if (!seen[s]) { seen[s] = 1; hs.push(q); } });
+        hs.sort(function (p, q) { return (p.at || 0) - (q.at || 0); }); out.hist = hs.slice(-10);
+        return { js: JSON.stringify(out), overlap: overlap, took: took };
+      } catch (e) { return null; }
+    };
+    function tsAdopt(cid, js, ver) {
+      try {
+        var rc = JSON.parse(js); window.__advSys = 1;
+        try { edOwn(function () { var i = cases.findIndex(function (c) { return !c._ov && String(c.id) === String(cid); }); if (i > -1) cases[i] = Object.assign({}, cases[i], rc); }); } finally { window.__advSys = 0; }
+        var st = tsStored(cid); TS.pushed[cid] = st ? fnv(tsJs(st)) : fnv(js); TS.pv[cid] = ver || 0; tsSavePushed();
+      } catch (e) { }
+    }
+    window.__advAdopt = tsAdopt;
+
+    /* ---- "सर्वर पर बाकी" पॉपअप ---- */
+    var FLAB = { nextDate: 'अगली तारीख', caseDate: 'केस की तारीख', caseNo: 'केस नं.', type: 'केस प्रकार', court: 'कोर्ट', vadiName: 'वादी', prativadiName: 'प्रतिवादी', time: 'समय', vadiMobile: 'मोबाइल', notes: 'नोट', inactive: 'निष्क्रिय', disposed: 'निस्तारित', inactiveReason: 'निष्क्रिय कारण', disposedReason: 'निस्तारण कारण', __new: 'नया केस', __other: 'अन्य बदलाव' };
+    var PP = { hideUntil: 0, done: [], sig: '', prev: null, lastShow: 0 };
+    function ppOn() { try { return localStorage.getItem('advPendPopup') !== '0'; } catch (e) { return true; } }
+    function ppFd(v) { var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(v == null ? '' : v)); return m ? m[3] + '-' + m[2] + '-' + m[1] : (String(v == null ? '' : v) || '—'); }
+    function ppVal(f, v) { if (f === 'inactive' || f === 'disposed') return (v === true || v === 'true') ? 'हाँ' : 'नहीं'; var s = String(v == null ? '' : v); return /date/i.test(f) ? ppFd(s) : (s.length > 40 ? s.slice(0, 40) + '…' : (s || '—')); }
+    function ppDiffObj(a, b) { var out = []; ED_KEYS.concat(['inactive', 'disposed']).forEach(function (k) { var o = String((a && a[k]) == null ? '' : a[k]), n = String((b && b[k]) == null ? '' : b[k]); if (o !== n && (o || n)) out.push({ f: k, o: o, n: n }); }); return out; }
+    function ppItems() {
+      var L = [], me = pjUid(); if (!me) return L; pjLoad();
+      try {
+        var raw = JSON.parse(localStorage.getItem('advDiaryCases') || '[]');
+        raw.forEach(function (c) {
+          if (!c || c._ov || String(c.id).indexOf('ov_') === 0 || isBlankCase(c)) return;
+          if (TS.pushed[c.id] === fnv(tsJs(c))) return;
+          var sx = TS.docs[me + '__' + c.id], sc = null; try { sc = sx && sx.c ? JSON.parse(sx.c) : null; } catch (e) { }
+          var ch = sc ? ppDiffObj(sc, c) : [{ f: '__new', o: '', n: '' }]; if (!ch.length) ch = [{ f: '__other', o: '', n: '' }];
+          L.push({ id: 'own:' + c.id, own: 1, cid: String(c.id), no: c.caseNo || '', nm: (c.vadiName || '—') + ' बनाम ' + (c.prativadiName || '—'), ch: ch });
+        });
+      } catch (e) { }
+      var seen = {};
+      Object.keys(TS.pendJs || {}).forEach(function (k) { var p = TS.pendJs[k]; if (!p || !p.ch) return; seen[k] = 1; L.push({ id: 'pj:' + k, key: k, no: p.caseNo || '', nm: p.names || '', ch: p.ch }); });
+      tsQGet().forEach(function (e) { if (seen[e.key]) return; L.push({ id: 'pj:' + e.key, key: e.key, no: e.caseNo || '', nm: e.names || '', ch: e.ch || [{ f: '__other', o: '', n: '' }] }); });
+      return L;
+    }
+    function ppPrevGet() { try { return JSON.parse(localStorage.getItem('advPP:' + pjUid()) || '[]'); } catch (e) { return []; } }
+    function ppPrevSet(L) { try { localStorage.setItem('advPP:' + pjUid(), JSON.stringify(L)); } catch (e) { } }
+    function ppRowHtml(it, done) {
+      var h = '<div style="padding:8px 0;border-top:1px solid #eef2f7"><div style="font-weight:800;color:#172033;overflow-wrap:anywhere">केस ' + esc(it.no || '—') + (it.nm ? ' <span style="font-weight:600;color:#64748b">· ' + esc(it.nm) + '</span>' : '') + '</div>';
+      (it.ch || []).slice(0, 6).forEach(function (c) {
+        h += '<div style="font-size:13px;margin-top:2px">' + (c.f === '__new' || c.f === '__other' ? '<b>' + FLAB[c.f] + '</b>' : '<b>' + esc(FLAB[c.f] || c.f) + ':</b> <span style="color:#b91c1c;text-decoration:line-through">' + esc(ppVal(c.f, c.o)) + '</span> → <span style="color:#047857;font-weight:800">' + esc(ppVal(c.f, c.n)) + '</span>') + '</div>';
+      });
+      h += '<div style="font-size:12px;margin-top:4px;font-weight:800">' + (done ? '<span style="color:#047857">📱 ऐप में ओके ✔ · ☁ सर्वर पर ओके ✔</span>' : '<span style="color:#047857">📱 ऐप में ओके ✔</span> · <span style="color:#b45309">☁ सर्वर पर ओके बाकी ⏳</span>') + '</div></div>';
+      return h;
+    }
+    function ppClose() { var o = document.getElementById('advPP'); if (o) window.__advPop.close(o); PP.sig = ''; }
+    function ppRender(cur) {
+      var now = Date.now(); PP.done = PP.done.filter(function (d) { return now - d.at < 12000; });
+      var showDone = PP.done.length > 0, showPend = cur.length > 0 && now >= PP.hideUntil;
+      if (!ppOn() || (!showDone && !showPend)) return ppClose();
+      var sig = JSON.stringify([showDone ? PP.done.map(function (d) { return d.it.id; }) : 0, showPend ? cur.map(function (c) { return [c.id, c.ch]; }) : 0]);
+      var box = document.getElementById('advPP');
+      if (box && PP.sig === sig) return;
+      PP.sig = sig;
+      if (!box || box.__closing) box = window.__advPop.shell('advPP');
+      var allDone = showDone && !showPend;
+      var h = '<div style="padding:2px 12px 10px;max-height:34vh;overflow:auto">';
+      if (showDone) { h += '<div style="font-size:12px;color:#047857;font-weight:800;padding-top:6px">☁ अभी सर्वर पर पहुँचा:</div>'; PP.done.forEach(function (d) { h += ppRowHtml(d.it, true); }); }
+      if (showPend) { h += '<div style="font-size:12px;color:#b45309;font-weight:800;padding-top:6px">' + (showDone ? '⏳ ये अभी बाकी हैं:' : 'सिर्फ़ मोबाइल/ऐप में सेव है, सर्वर की पुष्टि आनी बाकी है:') + '</div>'; cur.slice(0, 15).forEach(function (it) { h += ppRowHtml(it, false); }); if (cur.length > 15) h += '<div style="font-size:12px;color:#64748b;padding-top:6px">…और ' + (cur.length - 15) + ' केस</div>'; }
+      h += '</div><div style="display:flex;gap:6px;padding:0 12px 10px;flex-wrap:wrap">' + (showPend ? '<button id="advPPnow" style="flex:1;background:#16a34a;color:#fff;border:0;border-radius:10px;padding:9px;font:800 13px system-ui">🔄 अभी भेजें</button><button id="advPPlater" style="flex:1;background:#e2e8f0;color:#0f172a;border:0;border-radius:10px;padding:9px;font:800 13px system-ui">बाद में</button>' : '<button id="advPPok" style="flex:1;background:#e2e8f0;color:#0f172a;border:0;border-radius:10px;padding:9px;font:800 13px system-ui">ठीक है</button>') + '<button id="advPPhist" style="background:transparent;color:#0f766e;border:1px solid #99d5cf;border-radius:10px;padding:9px;font:700 12px system-ui">📜 इतिहास</button><button id="advPPoff" style="background:transparent;color:#64748b;border:1px solid #cbd5e1;border-radius:10px;padding:9px;font:700 12px system-ui">🔕 बंद</button></div>';
+      window.__advPop.paint(box, { state: allDone ? 'ok' : 'proc', title: allDone ? 'सर्वर पर अपडेट हो चुके हैं' : 'सर्वर पर केस अपडेट हो रहे हैं… (' + cur.length + ')', sub: allDone ? 'ओके — सब कुछ सर्वर पर सुरक्षित है' : 'ऐप में सेव ✔ · सर्वर की पुष्टि बाकी', body: h });
+      var b;
+      if ((b = box.querySelector('#advPPnow'))) b.onclick = function () { b.textContent = '⏳ भेज रहे हैं…'; try { teamPush(); } catch (e) { } setTimeout(ppTick, 1200); };
+      if ((b = box.querySelector('#advPPlater'))) b.onclick = function () { PP.hideUntil = Date.now() + 45000; ppClose(); };
+      if ((b = box.querySelector('#advPPok'))) b.onclick = function () { PP.done = []; ppClose(); };
+      if ((b = box.querySelector('#advPPhist'))) b.onclick = function () { api.updHistory(); };
+      if ((b = box.querySelector('#advPPoff'))) b.onclick = function () { try { localStorage.setItem('advPendPopup', '0'); } catch (e) { } ppClose(); ppSetUi(); toast('🔕 पॉपअप बंद — Settings → App Layout में फिर चालू कर सकते हैं'); };
+    }
+    function ppTick() {
+      try {
+        if (!S.prof || !S.fb) return ppClose();
+        var cur, prev = PP.prev || (PP.prev = ppPrevGet());
+        if (TS.first || !TS.id) cur = prev.slice(); /* पहली sync तक पिछली बार के बाकी ही दिखाओ */
+        else {
+          pjCheck(); cur = ppItems(); var ids = {}; cur.forEach(function (c) { ids[c.id] = 1; });
+          prev.forEach(function (p) {
+            if (ids[p.id]) return;
+            var ok = false;
+            if (p.own) { var st = tsStored(p.cid); ok = !!st && TS.pushed[p.cid] === fnv(tsJs(st)); }
+            else ok = !!(TS._pjOk && TS._pjOk[p.key]) || !TS.pendJs || !TS.pendJs[p.key];
+            if (ok) PP.done.push({ it: p, at: Date.now() });
+          });
+          if (JSON.stringify(prev) !== JSON.stringify(cur)) { PP.prev = cur; ppPrevSet(cur); }
+        }
+        ppRender(cur);
+      } catch (e) { }
+    }
+    window.__advPPTick = ppTick;
+    setInterval(ppTick, 1500);
+    ['visibilitychange', 'online', 'focus'].forEach(function (ev) { try { (ev === 'visibilitychange' ? document : window).addEventListener(ev, function () { if (ev === 'visibilitychange' && document.hidden) return; PP.hideUntil = 0; setTimeout(ppTick, 300); }); } catch (e) { } });
+    /* कुछ मिनट तक पेंडिंग रहे तो बार-बार याद दिलाओ */
+    setInterval(function () { try { if (PP.hideUntil && Date.now() >= PP.hideUntil) { PP.hideUntil = 0; PP.sig = ''; ppTick(); } } catch (e) { } }, 5000);
+    window.__advAfterSave = function () {
+      try { PP.hideUntil = 0; PP.sig = ''; } catch (e) { }
+      if (!ppOn() && window.__advCloudOn && window.__advCloudOn()) toast('💾 मोबाइल में सेव — सर्वर पर भेजा जा रहा है…');
+      setTimeout(ppTick, 500); setTimeout(ppTick, 1400); try { setTimeout(function () { teamPush(); }, 900); } catch (e) { }
+    };
+    /* सेटिंग में ऑन/ऑफ़ स्विच (डिफ़ॉल्ट: ऑन) */
+    function ppSetUi() {
+      var host = document.getElementById('fabVisOptions'); if (!host) return;
+      var d = document.getElementById('advPPSet');
+      if (!d) { d = document.createElement('div'); d.id = 'advPPSet'; d.style.cssText = 'margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1'; d.innerHTML = '<b>⏳ सर्वर-पेंडिंग पॉपअप</b><div class="small" style="margin:4px 0 6px">तारीख़ या कोई भी बदलाव जब तक सर्वर पर ओके न हो, ऐप खुलते ही और बीच-बीच में पॉपअप आता रहेगा। सर्वर पर पहुँचते ही पूरा ब्योरा दिखाकर बंद हो जाएगा।</div><label class="opt" style="display:block"><input type="checkbox" id="advPPchk"> पॉपअप चालू रखें (Default: चालू)</label>'; host.appendChild(d); d.querySelector('#advPPchk').onchange = function () { try { localStorage.setItem('advPendPopup', this.checked ? '1' : '0'); } catch (e) { } if (this.checked) { PP.hideUntil = 0; PP.sig = ''; setTimeout(ppTick, 200); } else ppClose(); }; }
+      var c = d.querySelector('#advPPchk'); if (c && c.checked !== ppOn() && document.activeElement !== c) c.checked = ppOn();
+    }
+    setInterval(ppSetUi, 2000);
+
+    window.__advPj = { set: pjSet, done: pjCommitted, load: pjLoad, save: pjSave };
+
+
+    /* ===== final-20261211: छिपे / मर्ज हुए केस देखने का बटन ===== */
+    function hdName(c) { return (c.vadiName || '—') + ' बनाम ' + (c.prativadiName || '—'); }
+    function hdRow(tag, c, who, why, extra) {
+      return '<div style="padding:8px 0;border-top:1px solid #eef2f7"><div style="font-weight:800;overflow-wrap:anywhere">' + tag + ' केस ' + esc(c.caseNo || '—') + ' · ' + esc(hdName(c)) + '</div><div style="font-size:12px;color:#64748b">' + esc((c.type || '') + (c.court ? ' · ' + c.court : '')) + (c.nextDate ? ' · अगली तारीख: ' + esc(c.nextDate) : '') + '</div><div style="font-size:12px;margin-top:2px">👤 ' + esc(who) + '</div><div style="font-size:12px;color:#b45309;font-weight:700;margin-top:2px">' + why + '</div>' + (extra || '') + '</div>';
+    }
+    api.hiddenCases = function () {
+      var x = overlayBox('ccHidBox'); x.b.style.maxWidth = '96vw';
+      var me = (S.prof && (S.prof.name || S.prof.email)) || 'मैं', A = [], B = [], C = [];
+      (OV.mergedP || []).forEach(function (m) { A.push(hdRow('🔀', m.own, me + ' (आपका अपना)', 'मर्ज: नीचे वाले केस से मिलाकर एक दिख रहा है → ' + esc(((OV.srcs[m.uid] || {}).name || '') + ' · ' + (m.src.caseNo || '') + ' · ' + hdName(m.src)))); });
+      (OV.dropped || []).forEach(function (d) { B.push(hdRow('♻', d.c, (OV.srcs[d.uid] || {}).name || '', 'डुप्लीकेट मानकर छोड़ा गया (टाइप+केस नं.+कोर्ट+पक्षकार समान)')); });
+      Object.keys(OV.srcs || {}).forEach(function (uid) {
+        var sc = OV.srcs[uid], vis = {}; try { srcCases(uid).forEach(function (c) { vis[c.id] = 1; }); } catch (e) { }
+        (sc.cases || []).forEach(function (c) { if (!c || vis[c.id]) return; C.push(hdRow('🙈', c, sc.name || '', GH[uid + '__' + c.id] ? 'हटाया हुआ केस (ghost) — छिपा' : 'ऊपर वाले (Master/Admin) के केस की कॉपी — छिपी')); });
+      });
+      var tot = A.length + B.length + C.length;
+      var sec = function (t, L) { return L.length ? '<div style="margin-top:10px;font-weight:800;color:#0f2a4a">' + t + ' (' + L.length + ')</div>' + L.join('') : ''; };
+      x.b.innerHTML = '<b style="font-size:16px">🧩 छिपे / मर्ज हुए केस</b><div style="font-size:12px;color:#64748b;margin:3px 0 4px">जो केस आपकी स्क्रीन पर एक-दूसरे से मिलाकर या छिपाकर नहीं दिखते, उनकी पूरी सूची और कारण।</div><div style="max-height:58vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;padding:0 10px 8px">' + (tot ? sec('🔀 मर्ज हुए (आपके अपने केस)', A) + sec('♻ डुप्लीकेट मानकर छोड़े गए', B) + sec('🙈 कॉपी / हटाए होने से छिपे', C) : '<div style="padding:14px;color:#047857;font-weight:800">✅ कोई भी केस छिपा या मर्ज नहीं है — सब केस अलग-अलग दिख रहे हैं।</div>') + '</div>';
+      x.b.appendChild(overlayBtn('✕ बंद', '#e2e8f0', '#0f172a', function () { x.o.remove(); }));
+    };
+    setInterval(function () {
+      try {
+        var sb = document.getElementById('ccSyncChkBtn'); if (!sb || !sb.parentNode) return; var hb = document.getElementById('ccHidBtn');
+        if (!hb) { hb = document.createElement('button'); hb.type = 'button'; hb.id = 'ccHidBtn'; hb.textContent = '🧩 छिपे/मर्ज केस'; hb.onclick = function () { api.hiddenCases(); }; }
+        hb.style.cssText = sb.style.cssText + ';margin-left:6px;background:#7c3aed;color:#fff';
+        if (sb.nextSibling !== hb) sb.parentNode.insertBefore(hb, sb.nextSibling);
+      } catch (e) { }
+    }, 1500);
+
+
+    /* ===== final-20261213: gavel पॉपअप, अपडेट इतिहास ===== */
+    try { var stG = document.createElement('style'); stG.textContent = '@keyframes ccIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}@keyframes ppSpin{to{transform:rotate(360deg)}}@keyframes ppPop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}.ppRing{animation:ppSpin 2.4s linear infinite;transform-origin:50% 50%}.ppBadge{animation:ppPop .35s ease-out}'; document.head.appendChild(stG); } catch (e) { }
+    function ppGavel(done) {
+      var c = done ? '#2fa04f' : '#d98a0b';
+      return '<svg viewBox="0 0 100 100" width="76" height="76" style="display:block;margin:0 auto"><circle cx="50" cy="50" r="44" fill="#fff" stroke="' + c + '" stroke-width="5"' + (done ? '' : ' stroke-dasharray="70 28" class="ppRing"') + '/><g transform="rotate(-8 50 56)"><rect x="24" y="30" width="20" height="26" rx="4" fill="#8a4b1f"/><rect x="24" y="38" width="20" height="9" fill="#d9ab47"/><rect x="43" y="40" width="34" height="6" rx="3" fill="#7a3f17"/><ellipse cx="38" cy="72" rx="24" ry="7" fill="#7c3f16"/><ellipse cx="38" cy="68" rx="24" ry="7" fill="#9a5a28"/></g><circle class="ppBadge" cx="80" cy="20" r="12" fill="' + c + '"/>' + (done ? '<path d="M74 20l4 4 8-9" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : '<circle cx="80" cy="20" r="2.2" fill="#fff"/><circle cx="73.5" cy="20" r="2.2" fill="#fff"/><circle cx="86.5" cy="20" r="2.2" fill="#fff"/>') + '</svg>';
+    }
+    window.__advGav = function (done, n) {
+      return '<div style="padding:12px 12px 4px;text-align:center;background:linear-gradient(180deg,' + (done ? '#ecfdf3' : '#fff7e6') + ',#fff)">' + ppGavel(done) + '<div style="margin-top:6px;font-weight:800;font-size:15px;color:#172033">' + (done ? 'सर्वर पर अपडेट हो चुके हैं ✔' : 'सर्वर पर केस अपडेट हो रहे हैं…' + (n ? ' (' + n + ')' : '')) + '</div></div>';
+    };
+    /* ---- अपडेट इतिहास ---- */
+    function ulKey() { return 'advUL:' + pjUid(); }
+    function ulGet() { try { return JSON.parse(localStorage.getItem(ulKey()) || '[]'); } catch (e) { return []; } }
+    function ulSet(L) { try { localStorage.setItem(ulKey(), JSON.stringify(L.slice(-80))); } catch (e) { } }
+    function ulTick() {
+      try {
+        if (!S.prof || !S.fb || TS.first || !TS.id) return;
+        var cur = ppItems(), L = ulGet(), ids = {}, chg = false; cur.forEach(function (c) { ids[c.id] = 1; });
+        cur.forEach(function (c) { var sg = c.id + JSON.stringify(c.ch); if (!L.some(function (e) { return e.sg === sg; })) { L.push({ sg: sg, id: c.id, no: c.no, nm: c.nm, ch: c.ch, at: Date.now(), st: 'p' }); chg = true; } });
+        L.forEach(function (e) {
+          if (e.st !== 'p' || ids[e.id]) return;
+          var ok;
+          if (/^own:/.test(e.id)) { var cid = e.id.slice(4), s0 = tsStored(cid); ok = s0 ? TS.pushed[cid] === fnv(tsJs(s0)) : false; } else ok = !(TS.pendJs && TS.pendJs[e.id.slice(3)]);
+          if (ok) { e.st = 'd'; e.doneAt = Date.now(); chg = true; }
+        });
+        if (chg) ulSet(L);
+      } catch (e) { }
+    }
+    setInterval(ulTick, 2000);
+    function ulTime(t) { var d = new Date(t); return ('0' + d.getDate()).slice(-2) + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+    api.updHistory = function () {
+      var x = overlayBox('ccUlBox'), L = ulGet().reverse(), h = '<b style="font-size:16px">📜 अपडेट इतिहास</b><div style="font-size:12px;color:#64748b;margin:3px 0 6px">हर बदलाव का ब्योरा और सर्वर पर पहुँचने का समय।</div><div style="max-height:60vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;padding:0 10px 8px">';
+      if (!L.length) h += '<div style="padding:14px;color:#64748b">अभी कोई अपडेट दर्ज नहीं है।</div>';
+      L.forEach(function (e) {
+        h += '<div style="padding:8px 0;border-top:1px solid #eef2f7"><div style="font-weight:800;overflow-wrap:anywhere">केस ' + esc(e.no || '—') + (e.nm ? ' <span style="font-weight:600;color:#64748b">· ' + esc(e.nm) + '</span>' : '') + '</div>';
+        (e.ch || []).slice(0, 6).forEach(function (c) { h += '<div style="font-size:13px">' + (c.f === '__new' || c.f === '__other' ? '<b>' + FLAB[c.f] + '</b>' : '<b>' + esc(FLAB[c.f] || c.f) + ':</b> <span style="color:#b91c1c;text-decoration:line-through">' + esc(ppVal(c.f, c.o)) + '</span> → <span style="color:#047857;font-weight:800">' + esc(ppVal(c.f, c.n)) + '</span>') + '</div>'; });
+        h += '<div style="font-size:12px;margin-top:3px;font-weight:700;color:' + (e.st === 'd' ? '#047857' : '#b45309') + '">🕒 ' + ulTime(e.at) + ' · ' + (e.st === 'd' ? '☁ सर्वर पर ओके ✔ ' + ulTime(e.doneAt) : '⏳ सर्वर पर बाकी') + '</div></div>';
+      });
+      x.b.innerHTML = h + '</div>'; x.b.appendChild(overlayBtn('✕ बंद', '#e2e8f0', '#0f172a', function () { x.o.remove(); }));
+    };
+    setInterval(function () {
+      try {
+        var sb = document.getElementById('ccHidBtn') || document.getElementById('ccSyncChkBtn'); if (!sb || !sb.parentNode) return; var ub = document.getElementById('ccUlBtn');
+        if (!ub) { ub = document.createElement('button'); ub.type = 'button'; ub.id = 'ccUlBtn'; ub.textContent = '📜 अपडेट इतिहास'; ub.onclick = function () { api.updHistory(); }; }
+        ub.style.cssText = sb.style.cssText + ';margin-left:6px;background:#0f766e;color:#fff';
+        if (sb.nextSibling !== ub) sb.parentNode.insertBefore(ub, sb.nextSibling);
+      } catch (e) { }
+    }, 1500);
+
+
+    /* ===== final-20261214: एक ही पॉपअप-बॉक्स इंजन (8 एनिमेशन, साइज़, मूवेबल, हमेशा ऊपर) ===== */
+    var Pop = (function () {
+      var W = window, D = document, KEY = 'advPopCfg', uid = 0;
+      function esc2(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      var P1 = { sh: '#C9A66B', bs: '#6E4220', bt: '#A8693A', pad: '#8A5228', h: '#8B5A2B', hs: '#4E2C14', hi: '#D69A5C', cap: '#B97C45', b: '#C9962F', bh: '#F0C766', hd: '#7A4A26', sp: '#BA7517' };
+      var P2 = { sh: '#0B1530', bs: '#9097AE', bt: '#E3E7F2', pad: '#C2C8DB', h: '#2B2118', hs: '#0F0B07', hi: '#7A6044', cap: '#46362A', b: '#E3B341', bh: '#FFE9A3', hd: '#3A2C20', sp: '#FFB020' };
+      function bd(cx, cy, r) {
+        var o = 'transform-origin:' + cx + 'px ' + cy + 'px';
+        return '<g class="apBk" style="' + o + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#3B6D11"/><path d="M' + (cx - .45 * r) + ' ' + (cy + .02 * r) + ' L' + (cx - .08 * r) + ' ' + (cy + .4 * r) + ' L' + (cx + .5 * r) + ' ' + (cy - .35 * r) + '" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+          '<g class="apBe" style="' + o + '"><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#A32D2D"/><line x1="' + cx + '" y1="' + (cy - .5 * r) + '" x2="' + cx + '" y2="' + (cy + .12 * r) + '" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="' + cx + '" cy="' + (cy + .5 * r) + '" r="2" fill="#fff"/></g>';
+      }
+      function hammer(p) {
+        return '<svg class="apSv" viewBox="0 0 240 190" role="img" aria-label="हथौड़ा"><title>हथौड़ा</title>' +
+          '<ellipse cx="90" cy="173" rx="64" ry="9" fill="' + p.sh + '" opacity=".6"/>' +
+          '<g class="apBlk"><rect x="38" y="150" width="104" height="21" fill="' + p.bs + '"/><ellipse cx="90" cy="171" rx="52" ry="8" fill="' + p.bs + '"/><rect x="112" y="150" width="30" height="21" fill="#000" opacity=".18"/><ellipse cx="90" cy="150" rx="52" ry="9" fill="' + p.bt + '"/><ellipse cx="90" cy="150" rx="38" ry="6" fill="' + p.pad + '"/></g>' +
+          '<ellipse class="apRip" cx="90" cy="150" rx="46" ry="9" fill="none" stroke="' + p.sp + '" stroke-width="2.5"/>' +
+          '<g class="apImp" stroke="' + p.sp + '" stroke-width="2.6" stroke-linecap="round"><line x1="44" y1="146" x2="32" y2="136"/><line x1="58" y1="141" x2="52" y2="127"/><line x1="122" y1="141" x2="128" y2="127"/><line x1="136" y1="146" x2="148" y2="136"/></g>' +
+          '<text class="apTk" x="90" y="86" text-anchor="middle" font-size="22" font-weight="500" fill="' + p.sp + '">ठक!</text>' +
+          '<g class="apGav"><path d="M104 121 L196 123.5 Q203 126 196 128.5 L104 131 Z" fill="' + p.hd + '"/><path d="M108 123 L194 125" stroke="' + p.hi + '" stroke-width="1.6" opacity=".55" fill="none"/><rect x="104" y="118" width="7" height="16" rx="2" fill="' + p.b + '"/><rect x="168" y="121.5" width="5" height="9" rx="1.5" fill="' + p.b + '"/><circle cx="199" cy="126" r="5.5" fill="' + p.hd + '"/>' +
+          '<rect x="72" y="102" width="34" height="48" rx="7" fill="' + p.h + '"/><rect x="93" y="102" width="13" height="48" rx="6.5" fill="' + p.hs + '" opacity=".55"/><rect x="78" y="110" width="5" height="32" rx="2.5" fill="' + p.hi + '" opacity=".7"/><ellipse cx="89" cy="102.5" rx="17" ry="4" fill="' + p.cap + '"/>' +
+          '<rect x="70.5" y="106" width="37" height="6" rx="2" fill="' + p.b + '"/><rect x="71.5" y="107" width="35" height="1.8" rx=".9" fill="' + p.bh + '"/><rect x="70.5" y="140" width="37" height="6" rx="2" fill="' + p.b + '"/><rect x="71.5" y="141" width="35" height="1.8" rx=".9" fill="' + p.bh + '"/></g>' +
+          bd(205, 32, 16) + '</svg>';
+      }
+      function S160(b) { return '<svg class="apSv" viewBox="0 0 160 120" role="img" aria-label="एनिमेशन">' + b + bd(140, 16, 12) + '</svg>'; }
+      function sy(cls, x, y, extra) { return ''; }
+      function scales() {
+        return S160('<rect class="apfa" x="78" y="32" width="4" height="68"/><rect class="apfa" x="52" y="98" width="56" height="7" rx="3.5"/><circle class="apfa" cx="80" cy="30" r="5"/><g class="apBm"><line class="apsa" x1="26" y1="34" x2="134" y2="34" stroke-width="4" stroke-linecap="round"/><g class="apPl"><line class="apsa" x1="28" y1="34" x2="12" y2="70" stroke-width="1.6"/><line class="apsa" x1="28" y1="34" x2="44" y2="70" stroke-width="1.6"/><path class="apfa" d="M8 70 Q28 90 48 70Z"/></g><g class="apPq"><line class="apsa" x1="132" y1="34" x2="116" y2="70" stroke-width="1.6"/><line class="apsa" x1="132" y1="34" x2="148" y2="70" stroke-width="1.6"/><path class="apfa" d="M112 70 Q132 90 152 70Z"/></g></g>');
+      }
+      function docG(c) { return '<g class="apDc ' + c + '"><rect class="apsa" x="72" y="92" width="16" height="20" rx="2" stroke-width="2" style="fill:#fff"/><line class="apsa" x1="75" y1="98" x2="85" y2="98" stroke-width="1.6"/><line class="apsa" x1="75" y1="103" x2="85" y2="103" stroke-width="1.6"/></g>'; }
+      function cloud() {
+        return S160('<g class="apCl"><circle class="apfa" cx="58" cy="50" r="14"/><circle class="apfa" cx="80" cy="40" r="19"/><circle class="apfa" cx="103" cy="50" r="14"/><rect class="apfa" x="46" y="50" width="70" height="16" rx="8"/></g>' + docG('') + docG('apD2') + docG('apD3'));
+      }
+      function calendar() {
+        var id = 'apcp' + (++uid), rows = '';
+        for (var i = 0; i < 6; i++) rows += '<text class="apft" x="80" y="' + (84 + 36 * i) + '" text-anchor="middle" font-size="32" font-weight="500">' + (i < 4 ? '0' + (6 + i) : (6 + i)) + '</text>';
+        return S160('<defs><clipPath id="' + id + '"><rect x="46" y="50" width="68" height="46"/></clipPath></defs><rect x="38" y="22" width="84" height="84" rx="10" class="apsa" stroke-width="3" style="fill:#fff"/><rect class="apfa" x="38" y="22" width="84" height="24" rx="10"/><rect class="apfa" x="38" y="34" width="84" height="12"/><rect class="apft" x="56" y="12" width="7" height="16" rx="3.5"/><rect class="apft" x="97" y="12" width="7" height="16" rx="3.5"/><g clip-path="url(#' + id + ')"><g class="apRl">' + rows + '</g></g>');
+      }
+      function plane() {
+        return S160('<path class="apsa apTrl" d="M14 96 Q50 104 72 72 T116 40" stroke-width="2.5" stroke-linecap="round"/><g><circle class="apfa" cx="124" cy="40" r="10"/><circle class="apfa" cx="138" cy="44" r="8"/><circle class="apfa" cx="112" cy="46" r="7"/><rect class="apfa" x="106" y="44" width="40" height="10" rx="5"/></g><g class="apPln"><path class="apfa" d="M0 0 L28 -9 L10 6Z"/><path class="apft" d="M10 6 L12 15 L16 3Z" opacity=".7"/></g>');
+      }
+      function stamp() {
+        return S160('<rect x="30" y="56" width="100" height="54" rx="5" class="apsa" stroke-width="2.5" style="fill:#fff"/><line class="apsa" x1="42" y1="68" x2="118" y2="68" stroke-width="2" opacity=".5"/><line class="apsa" x1="42" y1="78" x2="106" y2="78" stroke-width="2" opacity=".5"/><rect class="apfa apInk" x="54" y="86" width="52" height="10" rx="3"/><g class="apStp"><circle class="apft" cx="80" cy="10" r="8"/><rect class="apft" x="74" y="14" width="12" height="14" rx="3"/><rect class="apfa" x="52" y="28" width="56" height="14" rx="4"/><rect class="apft" x="52" y="38" width="56" height="4" rx="2" opacity=".5"/></g>');
+      }
+      function hourg() {
+        return S160('<g class="apHg"><rect class="apfa" x="48" y="12" width="64" height="7" rx="3.5"/><rect class="apfa" x="48" y="101" width="64" height="7" rx="3.5"/><path class="apfa apTp" d="M62 24 H98 C96 38 86 48 80 58 C74 48 64 38 62 24Z"/><path class="apfa apBt" d="M62 99 H98 C96 88 88 78 80 70 C72 78 64 88 62 99Z"/><line class="apsa apSd" x1="80" y1="58" x2="80" y2="97" stroke-width="2"/><path class="apsa" d="M56 19 H104 C104 40 88 52 84 60 C88 68 104 80 104 101 H56 C56 80 72 68 76 60 C72 52 56 40 56 19Z" stroke-width="3" stroke-linejoin="round"/></g>');
+      }
+      var ANIMS = [
+        { id: 'h1', n: 'हथौड़ा — लकड़ी', f: function () { return hammer(P1); }, t: { a: '#EF9F27', ab: '#EF9F27', bg: '#FAEEDA', at: '#633806', tr: '#F5D9A8' } },
+        { id: 'h2', n: 'हथौड़ा — रात/सोना', f: function () { return hammer(P2); }, t: { a: '#FFB020', ab: '#FFB020', bg: '#14213D', at: '#FFFFFF', tr: '#2A3A63' }, ok: { a: '#3DDC84', ab: '#3DDC84', bg: '#0F3D2A', at: '#FFFFFF', tr: '#1F6B47' } },
+        { id: 'sc', n: 'तराज़ू', f: scales, t: { a: '#EF9F27', ab: '#EF9F27', bg: '#FAEEDA', at: '#633806', tr: '#F5D9A8' } },
+        { id: 'cl', n: 'फ़ाइल → क्लाउड', f: cloud, t: { a: '#378ADD', ab: '#378ADD', bg: '#E6F1FB', at: '#0C447C', tr: '#B5D4F4' } },
+        { id: 'ca', n: 'कैलेंडर', f: calendar, t: { a: '#7F77DD', ab: '#7F77DD', bg: '#EEEDFE', at: '#3C3489', tr: '#CECBF6' } },
+        { id: 'pl', n: 'काग़ज़ का जहाज़', f: plane, t: { a: '#D85A30', ab: '#D85A30', bg: '#FAECE7', at: '#712B13', tr: '#F5C4B3' } },
+        { id: 'st', n: 'मुहर', f: stamp, t: { a: '#D4537E', ab: '#D4537E', bg: '#FBEAF0', at: '#72243E', tr: '#F4C0D1' } },
+        { id: 'hg', n: 'रेत घड़ी', f: hourg, t: { a: '#1D9E75', ab: '#1D9E75', bg: '#E1F5EE', at: '#085041', tr: '#9FE1CB' } }
+      ];
+      var BYID = {}; ANIMS.forEach(function (a) { BYID[a.id] = a; });
+      var OKT = { a: '#639922', ab: '#639922', bg: '#EAF3DE', at: '#27500A', tr: '#C0DD97' }, ERT = { a: '#E24B4A', ab: '#E24B4A', bg: '#FCEBEB', at: '#791F1F', tr: '#F7C1C1' };
+      function themeFor(id, st) { var a = BYID[id] || ANIMS[0]; if (st === 'er') return ERT; if (st === 'ok') return a.ok || OKT; return a.t; }
+      function applyTheme(el, id, st) { var t = themeFor(id, st); ['a', 'ab', 'bg', 'at', 'tr'].forEach(function (k) { el.style.setProperty('--' + k, t[k]); }); }
+      function svg(id) { return (BYID[id] || ANIMS[0]).f(); }
+
+      /* ---- सेटिंग (लोकल) ---- */
+      function cfg() {
+        try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); return { anim: BYID[o.anim] ? o.anim : 'h1', size: ['s', 'm', 'l'].indexOf(o.size) > -1 ? o.size : 'm', x: typeof o.x === 'number' ? o.x : null, y: typeof o.y === 'number' ? o.y : null }; } catch (e) { return { anim: 'h1', size: 'm', x: null, y: null }; }
+      }
+      function save(o) { var c = cfg(); for (var k in o) c[k] = o[k]; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } return c; }
+      var SZ = { s: { w: 236, ps: .86 }, m: { w: 310, ps: 1 }, l: { w: 392, ps: 1.16 } };
+
+      /* ---- CSS ---- */
+      try {
+        var st = D.createElement('style'); st.id = 'advPopCss';
+        st.textContent = '.apS{border:2px solid var(--ab);background:var(--bg);color:var(--at);border-radius:18px;overflow:hidden;text-align:center;font-family:Poppins,system-ui,sans-serif;font-size:calc(14px*var(--ps,1));transition:background .4s,border-color .4s,color .4s;box-sizing:border-box}' +
+          '.apFl{position:fixed;z-index:2147483600;box-shadow:0 14px 40px rgba(15,23,42,.42);animation:apk_in .28s ease-out}.apFl.apOut{opacity:0;transform:translateY(-10px);transition:opacity .22s,transform .22s}' +
+          '.apFl[popover]{margin:0;inset:auto;right:auto;bottom:auto;padding:0;border:2px solid var(--ab);background:var(--bg);color:var(--at);overflow:hidden;max-height:92vh}' +
+          '.apFl:popover-open{display:block}' +
+          '@keyframes apk_in{from{opacity:0;transform:translateY(-14px) scale(.96)}to{opacity:1;transform:none}}' +
+          '.apHd{padding:4px 10px 8px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.apFl .apHd:active{cursor:grabbing}' +
+          '.apGrip{width:38px;height:4px;border-radius:2px;background:var(--at);opacity:.28;margin:3px auto 2px}.apInl .apGrip,.apTh .apGrip{display:none}' +
+          '.apSvW{line-height:0}.apSv{display:block;width:calc(150px*var(--ps,1));max-width:72%;margin:0 auto}' +
+          '.apT{font-weight:600;font-size:1.08em;margin-top:2px;line-height:1.35;overflow-wrap:anywhere}.apSb{font-size:.88em;opacity:.82;min-height:1.2em;overflow-wrap:anywhere}' +
+          '.apPg{height:6px;border-radius:3px;background:var(--tr);overflow:hidden;margin:7px 8px 2px}.apPg i{display:block;width:38%;height:100%;border-radius:3px;background:var(--a);animation:apk_m 1.1s ease-in-out infinite}' +
+          '@keyframes apk_m{0%{transform:translateX(-100%)}100%{transform:translateX(270%)}}.apS.ok .apPg i{animation:none;width:100%}' +
+          '.apMsg{display:none;padding:6px 10px;font-weight:600;font-size:.92em;background:var(--a);color:#fff}.apMsg.on{display:block}' +
+          '.apBd{background:#fff;color:#172033;text-align:left;font-size:14px}.apBd:empty{display:none}' +
+          '.apInl{max-width:320px;margin:0 auto;border-radius:18px}.apInl .apHd{cursor:default}' +
+          '.apTh{border-radius:12px;padding:0}.apTh .apHd{padding:6px 4px 4px;cursor:pointer}.apTh .apSv{width:100%;max-width:112px}.apTh .apPg{display:none}' +
+          '.apfa{fill:var(--a)}.apsa{stroke:var(--a);fill:none}.apft{fill:var(--at)}' +
+          '.apBk,.apBe{opacity:0}.apS.ok .apBk,.apS.er .apBe{animation:apk_pop .5s .35s ease-out forwards}.apS.er .apBk{display:none}.apS:not(.er) .apBe{display:none}' +
+          '@keyframes apk_pop{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.25)}100%{opacity:1;transform:scale(1)}}' +
+          /* हथौड़ा */
+          '.apGav{transform-origin:200px 126px;animation:apk_gh .9s infinite}.apS.ok .apGav{animation:apk_gf .9s 1 forwards}' +
+          '@keyframes apk_gh{0%{transform:rotate(30deg);animation-timing-function:ease-out}28%{transform:rotate(37deg);animation-timing-function:cubic-bezier(.6,0,1,.6)}50%{transform:rotate(0deg);animation-timing-function:ease-out}58%{transform:rotate(8deg);animation-timing-function:ease-in}66%{transform:rotate(0deg);animation-timing-function:ease-out}72%{transform:rotate(2.5deg);animation-timing-function:ease-in}78%{transform:rotate(0deg);animation-timing-function:ease-in-out}100%{transform:rotate(30deg)}}' +
+          '@keyframes apk_gf{0%{transform:rotate(30deg);animation-timing-function:ease-out}28%{transform:rotate(37deg);animation-timing-function:cubic-bezier(.6,0,1,.6)}50%{transform:rotate(0deg);animation-timing-function:ease-out}58%{transform:rotate(9deg);animation-timing-function:ease-in}68%{transform:rotate(0deg);animation-timing-function:ease-out}78%{transform:rotate(3deg);animation-timing-function:ease-in}100%{transform:rotate(1deg)}}' +
+          '.apBlk{animation:apk_gb .9s infinite}.apS.ok .apBlk{animation:apk_gb2 .9s 1}@keyframes apk_gb{0%,49%{transform:translateY(0)}53%{transform:translateY(3px)}66%,100%{transform:translateY(0)}}@keyframes apk_gb2{0%,49%{transform:translateY(0)}53%{transform:translateY(3px)}66%,100%{transform:translateY(0)}}' +
+          '.apImp{opacity:0;animation:apk_gi .9s infinite}.apS.ok .apImp{animation:apk_gi2 .9s 1}@keyframes apk_gi{0%,49%{opacity:0}52%{opacity:1}76%,100%{opacity:0}}@keyframes apk_gi2{0%,49%{opacity:0}52%{opacity:1}76%,100%{opacity:0}}' +
+          '.apRip{transform-origin:90px 150px;opacity:0;animation:apk_gr .9s infinite}.apS.ok .apRip{animation:apk_gr2 .9s 1}@keyframes apk_gr{0%,49%{transform:scale(.3);opacity:0}52%{transform:scale(.5);opacity:.95}85%,100%{transform:scale(1.3);opacity:0}}@keyframes apk_gr2{0%,49%{transform:scale(.3);opacity:0}52%{transform:scale(.5);opacity:.95}85%,100%{transform:scale(1.3);opacity:0}}' +
+          '.apTk{opacity:0;animation:apk_gt .9s infinite}.apS.ok .apTk{animation:apk_gt2 .9s 1}@keyframes apk_gt{0%,49%{opacity:0;transform:translateY(8px)}57%{opacity:1;transform:translateY(0)}80%{opacity:1}92%,100%{opacity:0}}@keyframes apk_gt2{0%,49%{opacity:0;transform:translateY(8px)}57%{opacity:1;transform:translateY(0)}80%{opacity:1}92%,100%{opacity:0}}' +
+          /* तराज़ू */
+          '.apBm{transform-origin:80px 34px;animation:apk_sw 1.5s ease-in-out infinite}.apPl{transform-origin:28px 34px;animation:apk_swc 1.5s ease-in-out infinite}.apPq{transform-origin:132px 34px;animation:apk_swc 1.5s ease-in-out infinite}' +
+          '.apS.ok .apBm{animation:apk_swf .9s 1 forwards}.apS.ok .apPl,.apS.ok .apPq{animation:apk_swcf .9s 1 forwards}' +
+          '@keyframes apk_sw{0%,100%{transform:rotate(-13deg)}50%{transform:rotate(13deg)}}@keyframes apk_swc{0%,100%{transform:rotate(13deg)}50%{transform:rotate(-13deg)}}@keyframes apk_swf{0%{transform:rotate(-13deg)}30%{transform:rotate(7deg)}55%{transform:rotate(-4deg)}80%{transform:rotate(1.5deg)}100%{transform:rotate(0)}}@keyframes apk_swcf{0%{transform:rotate(13deg)}30%{transform:rotate(-7deg)}55%{transform:rotate(4deg)}80%{transform:rotate(-1.5deg)}100%{transform:rotate(0)}}' +
+          /* फ़ाइल → क्लाउड */
+          '.apDc{transform-origin:80px 100px;opacity:0;animation:apk_dcu 1.5s linear infinite}.apD2{animation-delay:-.5s}.apD3{animation-delay:-1s}@keyframes apk_dcu{0%{transform:translateY(0) scale(1);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translateY(-52px) scale(.6);opacity:0}}.apS.ok .apDc{display:none}' +
+          '.apCl{transform-origin:80px 50px;animation:apk_clp 1.5s ease-in-out infinite}.apS.ok .apCl{animation:none}@keyframes apk_clp{0%,55%,100%{transform:scale(1)}70%{transform:scale(1.07)}}' +
+          /* कैलेंडर */
+          '.apRl{animation:apk_rl 1.5s steps(5,end) infinite}.apS.ok .apRl{animation:apk_rl2 .6s steps(5,end) 1 forwards}@keyframes apk_rl{0%{transform:translateY(0)}100%{transform:translateY(-180px)}}@keyframes apk_rl2{0%{transform:translateY(0)}100%{transform:translateY(-180px)}}' +
+          /* जहाज़ */
+          '.apPln{opacity:0;animation:apk_pf 1.5s ease-in-out infinite}.apS.ok .apPln{display:none}@keyframes apk_pf{0%{transform:translate(14px,92px) rotate(-28deg);opacity:0}10%{opacity:1}35%{transform:translate(48px,80px) rotate(-10deg)}60%{transform:translate(78px,56px) rotate(-32deg)}85%{transform:translate(104px,40px) rotate(-24deg);opacity:1}100%{transform:translate(114px,34px) rotate(-24deg) scale(.4);opacity:0}}' +
+          '.apTrl{stroke-dasharray:3 6;animation:apk_dsh .6s linear infinite}.apS.ok .apTrl{animation:none}@keyframes apk_dsh{to{stroke-dashoffset:-18}}' +
+          /* मुहर */
+          '.apStp{animation:apk_sp 1.5s infinite}.apS.ok .apStp{animation:apk_sp 1.5s 1 forwards}@keyframes apk_sp{0%,30%{transform:translateY(-4px)}46%{transform:translateY(40px)}58%{transform:translateY(40px)}78%{transform:translateY(-4px)}100%{transform:translateY(-4px)}}' +
+          '.apInk{opacity:0;animation:apk_ik 1.5s infinite}.apS.ok .apInk{animation:apk_ik 1.5s 1}@keyframes apk_ik{0%,45%{opacity:0}49%{opacity:.7}90%,100%{opacity:0}}' +
+          /* रेत घड़ी */
+          '.apHg{transform-origin:80px 60px;animation:apk_hr 1.5s ease-in-out infinite}.apS.ok .apHg{animation:none}@keyframes apk_hr{0%,82%{transform:rotate(0)}100%{transform:rotate(180deg)}}' +
+          '.apTp{transform-origin:80px 58px;animation:apk_tpd 1.5s linear infinite}.apBt{transform-origin:80px 100px;animation:apk_btu 1.5s linear infinite}@keyframes apk_tpd{0%{transform:scaleY(1)}82%,100%{transform:scaleY(0)}}@keyframes apk_btu{0%{transform:scaleY(0)}82%,100%{transform:scaleY(1)}}' +
+          '.apS.ok .apTp{animation:apk_tpf .5s forwards}.apS.ok .apBt{animation:apk_btf .5s forwards}@keyframes apk_tpf{to{transform:scaleY(0)}}@keyframes apk_btf{to{transform:scaleY(1)}}.apSd{stroke-dasharray:3 4;animation:apk_dsh .4s linear infinite}.apS.ok .apSd{display:none}' +
+          /* सेटिंग का ग्रिड */
+          '.apOpts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.apOpt{background:none;border:0;padding:0;text-align:center;font:600 12px system-ui;color:#334155;cursor:pointer;border-radius:14px}.apOpt .apS{border-width:2px;opacity:.9}.apOpt.sel .apS{outline:3px solid #0f766e;outline-offset:1px;opacity:1}.apOpt.sel span{color:#0f766e}.apOpt span{display:block;margin-top:3px}' +
+          '.apRow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.apRow button{flex:1;min-width:72px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:10px;padding:8px 6px;font:700 13px system-ui;cursor:pointer}.apRow button.sel{background:#0f766e;color:#fff;border-color:#0f766e}';
+        D.head.appendChild(st);
+      } catch (e) { }
+
+      /* ---- शेल: एक ही बॉक्स, ऊपर की परत, खींचकर हिलने वाला ---- */
+      function sizeShell(el) { var z = SZ[cfg().size] || SZ.m; el.style.setProperty('--ps', z.ps); el.style.width = 'min(' + z.w + 'px,94vw)'; }
+      function place(el) {
+        if (!el || !el.isConnected || !el.classList.contains('apFl')) return;
+        var c = cfg(), vw = W.innerWidth, vh = W.innerHeight, w = el.offsetWidth, h = el.offsetHeight, L, T;
+        if (c.x == null || c.y == null) { L = Math.max(0, (vw - w) / 2); el.style.left = L + 'px'; el.style.top = 'calc(env(safe-area-inset-top,0px) + 10px)'; return; }
+        L = Math.max(0, Math.min(vw - w, c.x * (vw - w))); T = Math.max(0, Math.min(vh - h, c.y * (vh - h)));
+        el.style.left = L + 'px'; el.style.top = T + 'px';
+      }
+      function refreshAll() { var l = D.querySelectorAll('.apFl'); for (var i = 0; i < l.length; i++) { sizeShell(l[i]); place(l[i]); } }
+      function shell(id) {
+        var el = D.getElementById(id);
+        if (el) { if (el.__closing) { el.__closing = 0; el.classList.remove('apOut'); } return el; }
+        el = D.createElement('div'); el.id = id; el.className = 'apS apFl';
+        el.innerHTML = '<div class="apHd apDrag"><div class="apGrip"></div><div class="apSvW"></div><div class="apT"></div><div class="apSb"></div><div class="apPg"><i></i></div></div><div class="apMsg"></div><div class="apBd"></div>';
+        sizeShell(el); D.body.appendChild(el);
+        try { el.setAttribute('popover', 'manual'); el.showPopover(); } catch (e) { try { el.removeAttribute('popover'); } catch (e2) { } }
+        place(el); return el;
+      }
+      function close(el) {
+        if (!el || el.__closing) return; el.__closing = 1; el.classList.add('apOut');
+        setTimeout(function () { if (el.__closing) { try { if (el.hidePopover) el.hidePopover(); } catch (e) { } el.remove(); } }, 240);
+      }
+      function setTx(n, t) { t = String(t == null ? '' : t); if (n.__t !== t) { n.__t = t; n.textContent = t; } }
+      function paint(el, o) {
+        var c = cfg(), an = o.an || c.anim, stt = o.state || 'proc';
+        if (el.__an !== an) { el.__an = an; el.querySelector('.apSvW').innerHTML = svg(an); el.__st = null; }
+        if (el.__st !== stt) { el.__st = stt; el.classList.toggle('ok', stt === 'ok' || stt === 'er'); el.classList.toggle('er', stt === 'er'); applyTheme(el, an, stt); }
+        setTx(el.querySelector('.apT'), o.title); setTx(el.querySelector('.apSb'), o.sub || '');
+        if (o.body !== undefined) { var b = el.querySelector('.apBd'); if (b.__h !== o.body) { b.__h = o.body; b.innerHTML = o.body; } }
+        sizeShell(el); place(el);
+      }
+      function flash(el, text, stt, dur) {
+        var m = el.querySelector('.apMsg'); if (!m) return;
+        m.textContent = text; m.style.background = stt === 'er' ? '#A32D2D' : stt === 'ok' ? '#3B6D11' : 'var(--a)'; m.classList.add('on');
+        clearTimeout(m.__t); m.__t = setTimeout(function () { m.classList.remove('on'); }, dur); place(el);
+      }
+      /* खींचना (drag) */
+      var drag = null, lastDrag = 0;
+      D.addEventListener('pointerdown', function (e) {
+        try {
+          var h = e.target.closest && e.target.closest('.apDrag'); if (!h) return; if (e.target.closest('button,a,input,select,textarea,label')) return;
+          var el = h.closest('.apFl'); if (!el) return; var r = el.getBoundingClientRect();
+          drag = { el: el, dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId, mv: 0, sx: e.clientX, sy: e.clientY };
+          try { h.setPointerCapture(e.pointerId); } catch (x) { }
+        } catch (e2) { }
+      }, true);
+      D.addEventListener('pointermove', function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        if (!drag.mv && Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) < 5) return;
+        drag.mv = 1; e.preventDefault();
+        var el = drag.el, vw = W.innerWidth, vh = W.innerHeight, w = el.offsetWidth, h = el.offsetHeight;
+        el.style.left = Math.max(0, Math.min(vw - w, e.clientX - drag.dx)) + 'px'; el.style.top = Math.max(0, Math.min(vh - h, e.clientY - drag.dy)) + 'px';
+      }, { passive: false, capture: true });
+      function endDrag(e) {
+        if (!drag || (e && e.pointerId !== drag.id)) return;
+        var d = drag; drag = null;
+        if (d.mv) {
+          lastDrag = Date.now(); var el = d.el, vw = W.innerWidth, vh = W.innerHeight, w = el.offsetWidth, h = el.offsetHeight, r = el.getBoundingClientRect();
+          save({ x: vw - w > 0 ? Math.max(0, Math.min(1, r.left / (vw - w))) : .5, y: vh - h > 0 ? Math.max(0, Math.min(1, r.top / (vh - h))) : 0 }); refreshAll();
+        }
+      }
+      D.addEventListener('pointerup', endDrag, true); D.addEventListener('pointercancel', endDrag, true);
+      W.addEventListener('resize', function () { setTimeout(refreshAll, 80); });
+      W.addEventListener('orientationchange', function () { setTimeout(refreshAll, 300); });
+
+      /* ---- छोटे संदेश (toast) और व्यस्त-नोट: एक ही बॉक्स में ---- */
+      var T = { tr: null, tt: 0, busy: 0, bm: '', dt: 0 };
+      function classify(m) { if (/^\s*(⚠|❌|🚫|✖|⛔)/.test(m)) return 'er'; if (/…|\.\.\.\s*$|^\s*(⏳|🔄)/.test(m)) return 'proc'; return 'ok'; }
+      function clean(m) { var c; try { c = m.replace(/^[^\p{L}\p{N}]+/u, '').trim(); } catch (e) { c = m.trim(); } return c || m; }
+      function tRender() {
+        var el = D.getElementById('advPopT'), cur = T.tr || (T.busy > 0 ? { m: T.bm, st: 'proc' } : null);
+        if (!cur) { if (el) close(el); return; }
+        el = shell('advPopT'); paint(el, { state: cur.st, title: clean(cur.m), sub: cur.st === 'proc' ? 'कृपया प्रतीक्षा करें…' : '' });
+      }
+      function tShow(m, stt, dur) { T.tr = { m: m, st: stt }; clearTimeout(T.tt); T.tt = setTimeout(function () { T.tr = null; tRender(); }, dur); tRender(); }
+      function toast(m, o) {
+        m = String(m == null ? '' : m); if (!m) return; o = o || {};
+        var stt = o.state || classify(m), dur = o.dur || (stt === 'er' ? 4800 : stt === 'proc' ? 3600 : 2800) + Math.min(5000, Math.max(0, m.length - 30) * 45);
+        var pp = D.getElementById('advPP');
+        if (pp && !pp.__closing && !o.force) { flash(pp, clean(m), stt, dur); return; }
+        tShow(m, stt, dur);
+      }
+      function busy(n, msg) { T.busy = Math.max(0, T.busy + n); if (n > 0) T.bm = msg || 'तैयार हो रहा है…'; tRender(); }
+      D.addEventListener('click', function (e) { var el = e.target.closest && e.target.closest('#advPopT'); if (el && Date.now() - lastDrag > 450 && !e.target.closest('button,a')) { T.tr = null; clearTimeout(T.tt); tRender(); } }, true);
+      function demo() {
+        clearTimeout(T.dt); toast('सर्वर पर भेजा जा रहा है…', { state: 'proc', dur: 3300, force: 1 });
+        T.dt = setTimeout(function () { toast('ओके — सर्वर पर पहुँच गया', { state: 'ok', dur: 2600, force: 1 }); }, 3300);
+      }
+      /* लोडिंग/प्लीज़-वेट स्क्रीन के लिए इनलाइन ब्लॉक */
+      function waitHtml(title, sub) {
+        var c = cfg(), t = themeFor(c.anim, 'proc'), v = ['a', 'ab', 'bg', 'at', 'tr'].map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+        return '<div class="apS apInl" style="' + v + ';--ps:1"><div class="apHd"><div class="apSvW">' + svg(c.anim) + '</div><div class="apT">' + esc2(title) + '</div><div class="apSb">' + esc2(sub || '') + '</div><div class="apPg"><i></i></div></div></div>';
+      }
+      /* ---- सेटिंग्स में चुनाव वाला हिस्सा ---- */
+      function optsHtml() {
+        var c = cfg(), h = '<b>🎬 पॉपअप एनिमेशन</b><div class="small" style="margin:4px 0 2px">सर्वर-अपडेट, लोडिंग और सारे संदेश एक ही बॉक्स में आएँगे। नीचे से अपना एनिमेशन चुनिए। बॉक्स को ऊपर की पट्टी पकड़कर कहीं भी खींचा जा सकता है।</div><div class="apOpts">';
+        ANIMS.forEach(function (a) {
+          var t = a.t, v = ['a', 'ab', 'bg', 'at', 'tr'].map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+          h += '<button type="button" class="apOpt' + (a.id === c.anim ? ' sel' : '') + '" data-an="' + a.id + '"><div class="apS apTh" style="' + v + ';--ps:.6"><div class="apHd"><div class="apSvW">' + a.f() + '</div></div></div><span>' + a.n + '</span></button>';
+        });
+        h += '</div><div class="small" style="margin-top:4px">साइज़:</div><div class="apRow">' + [['s', 'छोटा'], ['m', 'मध्यम'], ['l', 'बड़ा']].map(function (z) { return '<button type="button" data-sz="' + z[0] + '"' + (c.size === z[0] ? ' class="sel"' : '') + '>' + z[1] + '</button>'; }).join('') + '</div><div class="apRow"><button type="button" data-act="demo">▶ टेस्ट देखें</button><button type="button" data-act="reset">↺ जगह रीसेट (ऊपर)</button></div>';
+        return h;
+      }
+      function setUi() {
+        try {
+          var host = D.getElementById('fabVisOptions'); if (!host) return; var d = D.getElementById('advPopSet');
+          if (d) { if (host.contains(d)) return; d.remove(); }
+          d = D.createElement('div'); d.id = 'advPopSet'; d.style.cssText = 'margin-top:12px;padding-top:8px;border-top:1px dashed #cbd5e1'; d.innerHTML = optsHtml(); host.appendChild(d);
+          d.addEventListener('click', function (e) {
+            var b = e.target.closest('button'); if (!b) return;
+            if (b.getAttribute('data-an')) { save({ anim: b.getAttribute('data-an') }); [].forEach.call(d.querySelectorAll('.apOpt'), function (x) { x.classList.toggle('sel', x === b); }); refreshAll(); demo(); }
+            else if (b.getAttribute('data-sz')) { save({ size: b.getAttribute('data-sz') }); [].forEach.call(d.querySelectorAll('[data-sz]'), function (x) { x.classList.toggle('sel', x === b); }); refreshAll(); demo(); }
+            else if (b.getAttribute('data-act') === 'demo') demo();
+            else if (b.getAttribute('data-act') === 'reset') { save({ x: null, y: null }); refreshAll(); toast('पॉपअप की जगह रीसेट — अब ऊपर आएगा'); }
+          });
+        } catch (e) { }
+      }
+      setInterval(setUi, 2000);
+      return { cfg: cfg, save: save, ANIMS: ANIMS, svg: svg, shell: shell, paint: paint, close: close, toast: toast, busy: busy, waitHtml: waitHtml, demo: demo, flash: flash, place: refreshAll };
+    })();
+    window.__advPop = Pop;
 
     /* --- D. Notifications: more event ticks, language, content ticks, per-user recipients, weekday --- */
     var WD_HI = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'], WD_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -18472,9 +18848,9 @@ setTimeout(chk,4000);setInterval(chk,120000);document.addEventListener('visibili
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function toast(t) {
-    try { if (window.advGavel) { advGavel.msg(t, advToastKind(t)); return; } } catch (e0) { }
+    if (window.__advPop) { window.__advPop.toast(t); return; }
     var d = $('ccMiniToast'); if (!d) { d = document.createElement('div'); d.id = 'ccMiniToast'; d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:22px;font:700 14px system-ui;z-index:2147483600;max-width:86vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)'; document.body.appendChild(d); }
-    d.textContent = t; try { d.setAttribute('data-t', advToastKind(t)); } catch (e0) { } d.style.display = 'block'; clearTimeout(d._t); d._t = setTimeout(function () { d.style.display = 'none'; }, 2200);
+    d.textContent = t; d.style.display = 'block'; clearTimeout(d._t); d._t = setTimeout(function () { d.style.display = 'none'; }, 2200);
   }
   function contrast(hex) { var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#fff'; var n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#111827' : '#ffffff'; }
 
@@ -19025,7 +19401,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
       if(s.on){ onSels.push(g.sel); if(g.base && s.mul!==1) css+=g.sel+'{animation-duration:'+(g.base*s.mul)+'s!important}'; }
     });
     /* चालू न किए गए हर ऐनिमेशन पर रोक: जो ग्रुप चालू है, सिर्फ़ वही इस रोक से बाहर */
-    css+='*'+onSels.map(function(x){return ':not('+x+')'}).join('')+'{animation:none!important}';
+    css+='*:not(.apS):not(.apS *)'+onSels.map(function(x){return ':not('+x+')'}).join('')+'{animation:none!important}';
     if(!get('nbs').on) css+='#pendingBar .nb-track{white-space:normal!important;width:100%!important;flex-wrap:wrap!important;justify-content:center!important;padding:2px 6px!important;gap:6px!important;animation:none!important}#pendingBar .nb-grp{display:none!important}';
     var st=document.getElementById('adv-anim-css');
     if(!st){st=document.createElement('style');st.id='adv-anim-css';document.head.appendChild(st)}
@@ -19648,77 +20024,12 @@ html body #cc-root .cc-tabs button{flex:0 0 auto!important;white-space:nowrap!im
     var n=dx<0?i+1:i-1;if(n<0||n>=b.length)return;b[n].click()},{passive:true});
 })();
 </script>
-<script>(function(){
-var W=typeof window!=='undefined'?window:globalThis,KC='advDiaryCases';
-var SKIP={id:1,hist:1,ft:1,hk:1,history:1,facedHistory:1,historyCleared:1,updatedAt:1,editedAt:1,editedBy:1,advNames:1,customFieldsAt:1};
-function now(){return Date.now()+(W.__advSkew||0)}
-function J(v){return JSON.stringify(v===undefined||v===null||v===false?'':v)}
-function when(c,k){var t=(c.ft&&c.ft[k])||0;(c.hist||[]).forEach(function(q){if(q&&q.f===k&&q.at>t)t=q.at});return t}
-function dates(c){var s={};(c.history||[]).concat(c.facedHistory||[]).forEach(function(e){if(e&&e.date)s[e.date]=1});return s}
-function fkey(e){return e.date+'|'+(e.advocateId||e.advId||'')}
-function et(e){return Date.parse(e.updatedAt||e.at||0)||0}
-function hsig(c){return JSON.stringify([Object.keys(dates(c)).sort(),(c.facedHistory||[]).filter(function(e){return !e.auto}).map(function(e){return fkey(e)+'|'+e.faced}).sort().filter(function(v,i,a){return i===0||a[i-1]!==v})])}
-function newer(a,b,k,ta,tb){if(ta||tb)return tb>=ta;var ua=Date.parse(a.updatedAt||0)||0,ub=Date.parse(b.updatedAt||0)||0;return ub>0&&ub>=ua}
-/* a=आधार; b का खाना तभी जीतेगा जब उसका समय साफ़ तौर पर नया हो */
-function mergeObj(a,b,preferB){var lost=false;
- var o=Object.assign({},a),ft=Object.assign({},a.ft),hit=false,keys={};
- Object.keys(a).concat(Object.keys(b)).forEach(function(k){if(!SKIP[k]&&k.charAt(0)!=='_')keys[k]=1});
- Object.keys(keys).forEach(function(k){
-  var ta=when(a,k),tb=when(b,k);
-  if(J(a[k])!==J(b[k])){if((ta&&tb)||(!ta&&!tb))hit=true;
-   if(preferB&&!a.ft&&!ta&&!tb&&J(b[k])!==J('')){o[k]=b[k];if(J(a[k])!==J(''))lost=true;}
-   else if(tb>ta||(a[k]===undefined&&!ta)||((k==='nextDate'||k==='time')&&newer(a,b,k,ta,tb)))o[k]=b[k];}
-  if(Math.max(ta,tb))ft[k]=Math.max(ta,tb);
- });
- var hk=Object.assign({},a.hk);Object.keys(b.hk||{}).forEach(function(d){if(!hk[d]||b.hk[d].t>hk[d].t)hk[d]=b.hk[d]});
- function dead(d){return hk[d]&&hk[d].x}
- var hs={};(b.history||[]).concat(a.history||[]).forEach(function(e){if(e&&e.date&&!dead(e.date))hs[e.date]=e});
- var fh={};(b.facedHistory||[]).concat(a.facedHistory||[]).forEach(function(e){if(!e||!e.date||dead(e.date))return;var k=fkey(e);if(!fh[k]||et(e)>=et(fh[k]))fh[k]=e});
- o.history=Object.keys(hs).sort().reverse().slice(0,10).map(function(d){return hs[d]});
- var f=Object.keys(fh).map(function(k){return fh[k]});if(f.length||a.facedHistory||b.facedHistory)o.facedHistory=f;
- if(o.history.length)o.historyCleared=false;
- var seen={},h=[];(b.hist||[]).concat(a.hist||[]).forEach(function(q){var s=q.at+'|'+q.f+'|'+q.n;if(!seen[s]){seen[s]=1;h.push(q)}});
- if(h.length)o.hist=h.sort(function(p,q){return p.at-q.at}).slice(-10);
- o.ft=ft;o.hk=hk;return {o:o,hit:hit,lost:lost};
-}
-function merge(a,b,p){try{var r=mergeObj(JSON.parse(a),JSON.parse(b),p);return {js:JSON.stringify(r.o),hit:r.hit,lost:r.lost}}catch(e){return {js:a,hit:false}}}
-/* सर्वर से मेल खाते बिना-समय वाले खानों पर अभी का समय */
-function base(list,docs,me,dry){var t=now(),n=0;list.forEach(function(c){if(c._ov)return;var d=docs[me+'__'+c.id],s;if(!d||d.del||!d.c)return;try{s=JSON.parse(d.c)}catch(e){return}
- Object.keys(s).forEach(function(k){if(SKIP[k]||k.charAt(0)==='_'||(c.ft&&c.ft[k])||J(c[k])!==J(s[k]))return;n++;if(!dry){c.ft=Object.assign({},c.ft);c.ft[k]=(s.ft&&s.ft[k])||t}})});return n}
-function markHist(p,c,t){
- var A=dates(p),B=dates(c),hk=Object.assign({},p.hk,c.hk),ch=false,low=(c.history||[]).length>=10?c.history[c.history.length-1].date:'';
- Object.keys(A).forEach(function(d){if(!B[d]&&!(low&&d<low)){hk[d]={t:t,x:1};ch=true}});
- Object.keys(B).forEach(function(d){if(!A[d]){hk[d]={t:t,x:0};ch=true}});
- if(ch)c.hk=hk;return ch;
-}
-function stamp(p,c,t){
- var ch=false,ft=Object.assign({},p.ft,c.ft);
- Object.keys(c).forEach(function(k){if(SKIP[k]||k.charAt(0)==='_')return;
-  if(J(p[k])!==J(c[k])&&((c.ft||{})[k]||0)<=((p.ft||{})[k]||0)){ft[k]=t;ch=true}});
- if(markHist(p,c,t))ch=true;
- if(ch||p.ft)c.ft=ft;if(p.hk&&!c.hk)c.hk=p.hk;return ch;
-}
-W.advFT={same:function(x,y){try{x=JSON.parse(x);y=JSON.parse(y)}catch(e){return false}var K={};Object.keys(x).concat(Object.keys(y)).forEach(function(k){if(!SKIP[k]&&k.charAt(0)!=='_')K[k]=1});return Object.keys(K).every(function(k){return J(x[k])===J(y[k])})&&hsig(x)===hsig(y)},base:base,merge:merge,hsig:hsig,dates:dates,stamp:stamp,markHist:markHist,now:now};
-if(typeof Storage==='undefined')return;
-var prev=Storage.prototype.setItem;
-Storage.prototype.setItem=function(k,v){
- if(k===KC&&this===W.localStorage&&!W.__advSys&&!W.__advRaw&&!W.__advImport&&!W.__advViewOnly){try{
-  var old={},t=now(),list=JSON.parse(v);JSON.parse(this.getItem(KC)||'[]').forEach(function(c){old[c.id]=c});
-  list.forEach(function(c){var p=old[c.id];if(!p||c._ov)return;stamp(p,c,t);
-   try{var m=cases.filter(function(x){return !x._ov&&x.id===c.id})[0];if(m){if(c.ft)m.ft=c.ft;if(c.hk)m.hk=c.hk}}catch(e){}});
-  v=JSON.stringify(list);
- }catch(e){}}
- return prev.call(this,k,v);
-};
-var ci=W.confirmImport;if(typeof ci==='function')W.confirmImport=function(){W.__advImport=1;try{return ci.apply(this,arguments)}finally{W.__advImport=0}};
-})();
-</script>
 </script>
 <script id="adv-live-loader">
 /* adv-live-loader: APK एक बार install करने के बाद GitHub पर इसी नाम की नई फाइल डालने से पूरा UI बदल जाता है।
    नई फाइल phone में सेव रहती है, इसलिए offline में भी वही UI खुलता है। Data (localStorage) को छूता नहीं। */
 (function(){
-  var STAMP='20261211-210000';
+  var STAMP='20261205-200100';
   try{window.ADV_LIVE_BUILD=STAMP}catch(e){}
   var BASE='https://advocategovindpandey-prog.github.io/advocate-diary/';
   var LS=null;try{LS=window.localStorage}catch(e){}
@@ -19755,6 +20066,7 @@ var ci=W.confirmImport;if(typeof ci==='function')W.confirmImport=function(){W.__
     if(!touched&&Date.now()-t0<12000)location.reload();else bar();
   }
   function check(force){
+    return; /* standalone */
     if(busy||!navigator.onLine||!window.indexedDB)return;
     if(!force&&Date.now()-last<60000)return;
     busy=true;last=Date.now();
@@ -19791,7 +20103,7 @@ var ci=W.confirmImport;if(typeof ci==='function')W.confirmImport=function(){W.__
     if(stored)setTimeout(function(){try{if(window.advCloud&&typeof window.renderAll==='function'&&document.body&&document.body.children.length>2)ls('advLiveTry','0')}catch(e){}},4000);
   }
   /* ---- Boot: phone में सेव की हुई नई फाइल हो तो वही चलाओ, वरना APK के अंदर वाली ---- */
-  var has=lg('advLiveHas'),tries=+lg('advLiveTry')||0;
+  var has=null,tries=0;try{lr('advLiveHas');lr('advLiveTry');idbDel('master.html');idbDel('user.html');idbDel('admin.html')}catch(e){}
   if(has&&tries>=2){ /* लगातार 2 बार नई फाइल ठीक से नहीं चली: उसे हटाकर APK वाली फाइल चलाओ */
     ls('advLiveBad',lg('advLiveHash')||'');lr('advLiveHas');lr('advLiveTry');idbDel(has);has=null;
   }
@@ -19807,7 +20119,7 @@ var ci=W.confirmImport;if(typeof ci==='function')W.confirmImport=function(){W.__
 <script id="adv-autoupdate">
 (function(){var V='2026-12-06.21',KEY='user',FILE='user.html',SB=window.ADV_SB_BASE||'https://yuuesycxaivsamzbkglz.supabase.co/storage/v1/object/public/app-releases/';window.ADV_APP_VERSION=V;window.ADV_SB_URL=SB;
 function esc2(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function J(u){return fetch(u+(u.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
+function J(u){return Promise.reject(0);return fetch(u+(u.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})}
 function clearAll(){var jobs=[];try{if(navigator.serviceWorker)jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}catch(e){}
  try{if(window.caches)jobs.push(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!=='adv-live'}).map(function(k){return caches.delete(k)}))}))}catch(e){}return Promise.all(jobs).catch(function(){})}
 /* ===== अपडेट सिस्टम: popup + स्क्रीन-ऑन पर 3 सेकंड की याद + Account में बटन ===== */
