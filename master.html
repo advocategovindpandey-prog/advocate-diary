@@ -108,7 +108,8 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .btn{min-height:38px}
 .set-sec{border-radius:12px}
 #advPP button:active{transform:scale(.97)}
-</style><style>html:not(.adv-boot-done) *:not(#pendingBar .nb-track){animation:none!important}</style>
+</style><style id="inlineDateFixCss">.case-card:has(.inline-date:not(.hidden)),.case-card:has(.options-dialog:not(.hidden)){content-visibility:visible!important;contain:none!important}.inline-date:not(.hidden){zoom:calc(1 / var(--dz,1))}#updateMatches .inline-date:not(.hidden),#nextList .inline-date:not(.hidden){max-height:calc(var(--vvh) - var(--vvtop) - 24px)!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}.inline-date:not(.hidden) .actions,.inline-date:not(.hidden) .row-actions{flex-wrap:wrap}</style>
+<style>html:not(.adv-boot-done) *:not(#pendingBar .nb-track){animation:none!important}</style>
 <script id="adv-early">
 /* adv-early: safe stubs + DD-MMM-YYYY (हिंदी दिन) date helpers */
 (function () {
@@ -14683,6 +14684,7 @@ async function initFb() {
     var lo = document.createElement('button'); lo.type = 'button'; lo.textContent = '🚪 Logout'; lo.style.cssText = 'display:block;width:100%;margin-top:10px;border:0;border-radius:11px;padding:11px 14px;font:800 14px system-ui;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff';
     lo.onclick = function () { if (confirm('लॉग आउट करें?')) { closeAll(); doLogout(); } };
     o.appendChild(lo); document.body.appendChild(back); document.body.appendChild(o);
+    inp.style.lineHeight = '1.4'; var fixH = function () { inp.style.height = 'auto'; inp.style.height = Math.max(48, inp.scrollHeight + 6) + 'px'; }; fixH(); setTimeout(fixH, 60); try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(fixH); } catch (e) { }
   }
 
 
@@ -17835,6 +17837,184 @@ function gnDedupe(list) {
       if (f === 'email' || f === 'mobile') return waPhotoSend(i, f, num);
       waFmtAsk(i, true, function (v) { waPhotoSend(i, v, num); });
     };
+    /* ===== final-20261217: त्योहार विश (Master बनाए → User/Admin के ऐप में पॉपअप) =====
+       डेटा: Firestore config/wishes (नियम पहले से: सब पढ़ें, सिर्फ़ Master लिखे) */
+    (function () {
+      var D = document, LSK = 'advWishCache', SEEN = 'advWishSeen', sess = {}, items = [], queue = [], cur = null, lastFetch = 0, inited = false, ignoreUntil = 0, trigBusy = false;
+      var FREQ = { every: 'हर बार (ऐप खुलने / स्क्रीन ऑन होने पर)', day: 'दिन में एक बार', open: 'ऐप खुलने पर एक बार (स्क्रीन ऑन पर नहीं)', once: 'पूरे समय में सिर्फ़ एक बार' };
+      function ld(k, d) { try { return JSON.parse(localStorage.getItem(k) || '') || d; } catch (e) { return d; } }
+      function sv(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+      function p2(n) { return ('0' + n).slice(-2); }
+      function ymdOf(d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+      function today() { return ymdOf(new Date()); }
+      function active(w) { var t = today(); return !!(w && w.on !== false && w.from && w.to && w.from <= t && t <= w.to); }
+      function eligible(w) {
+        var s = ld(SEEN, {})[w.id] || null, f = w.freq || 'every';
+        if (f === 'day') return !s || s.d !== today();
+        if (f === 'open') return !sess[w.id];
+        if (f === 'once') return !s;
+        return true;
+      }
+      function mark(w) { var m = ld(SEEN, {}); m[w.id] = { d: today(), n: ((m[w.id] && m[w.id].n) || 0) + 1 }; sv(SEEN, m); sess[w.id] = 1; }
+      function E(tag, st, txt, ch) { var e = D.createElement(tag); if (st) e.style.cssText = st; if (txt != null) e.textContent = txt; (ch || []).forEach(function (c) { if (c) e.appendChild(c); }); return e; }
+      function B(txt, bg, col, fn) { var b = E('button', 'border:0;border-radius:12px;padding:11px 14px;font:800 15px system-ui,sans-serif;background:' + bg + ';color:' + col + ';cursor:pointer;flex:1 1 auto;min-width:120px', txt); b.type = 'button'; b.onclick = fn; return b; }
+      try {
+        var cs = D.createElement('style'); cs.id = 'advWishCss';
+        cs.textContent = '#advWishPop,#advWishEd{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(15,23,42,.74);display:flex;align-items:flex-start;justify-content:center;overflow:auto;-webkit-overflow-scrolling:touch}#advWishPop *,#advWishEd *{box-sizing:border-box;animation:none}';
+        D.head.appendChild(cs);
+      } catch (e) { }
+      function top(el) { D.body.appendChild(el); try { el.showPopover(); } catch (e) { } }
+      function dataBlob(u) { var p = String(u || '').split(','), bin = atob(p[1] || ''), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); }
+      function wishText(w) { return (w.title ? w.title + '\n\n' : '') + (w.text || ''); }
+      function shareW(w) {
+        var txt = wishText(w), title = w.title || 'शुभकामना'; ignoreUntil = Date.now() + 90000;
+        var fail = function () { alert('⚠️ इस फोन/ऐप में फोटो + टेक्स्ट एक साथ शेयर नहीं हो सका। कुछ भी भेजा नहीं गया।'); };
+        if (!w.photo) { try { if (navigator.share) { navigator.share({ title: title, text: txt }).catch(function () { }); return; } } catch (e) { } location.href = 'https://wa.me/?text=' + encodeURIComponent(txt); return; }
+        var bl = dataBlob(w.photo), f = new File([bl], 'wish.jpg', { type: 'image/jpeg' }), ok = false;
+        try { ok = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { }
+        var nat = function () { if (typeof waNativeShare !== 'function') return fail(); waNativeShare(bl, title, txt).then(function (r) { if (r === 'abort') return; if (!r) fail(); }); };
+        if (ok) navigator.share({ files: [f], title: title, text: txt }).catch(function (e) { if (e && e.name === 'AbortError') return; nat(); }); else nat();
+      }
+      function closeCur() { if (cur) { try { cur.remove(); } catch (e) { } cur = null; } }
+      function render(w, opt) {
+        opt = opt || {}; closeCur();
+        var el = D.createElement('div'); el.id = 'advWishPop'; el.setAttribute('popover', 'manual');
+        var card = E('div', 'width:min(94vw,460px);margin:auto;background:#fff;border-radius:18px;padding:14px;box-shadow:0 14px 50px rgba(0,0,0,.5);font-family:system-ui,sans-serif');
+        if (opt.preview) card.appendChild(E('div', 'background:#fef3c7;color:#92400e;border-radius:10px;padding:6px 10px;font:800 13px system-ui;margin-bottom:8px;text-align:center', '👁 प्रीव्यू — यूज़र/एडमिन को ऐसा दिखेगा'));
+        if (w.title) card.appendChild(E('div', 'font:900 20px/1.3 system-ui,sans-serif;color:#0f2a4a;text-align:center;margin:2px 0 10px', w.title));
+        if (w.photo) { var im = E('img', 'display:block;width:100%;max-height:56vh;object-fit:contain;border-radius:12px;background:#f1f5f9'); im.src = w.photo; card.appendChild(im); }
+        if (w.text) card.appendChild(E('div', 'white-space:pre-wrap;font:600 16px/1.55 system-ui,sans-serif;color:#1e293b;margin:12px 2px', w.text));
+        card.appendChild(E('div', 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px', null, [
+          B('📲 WhatsApp पर शेयर', '#16a34a', '#fff', function () { shareW(w); }),
+          B('✕ बंद करें', '#e2e8f0', '#0f2a4a', function () { closeCur(); if (!opt.preview) nextQ(); })
+        ]));
+        el.appendChild(card); top(el); cur = el;
+        if (!opt.preview) mark(w);
+      }
+      function nextQ() { while (queue.length) { var id = queue.shift(), w = items.filter(function (x) { return x && x.id === id; })[0]; if (w && active(w)) { render(w); return; } } }
+      function isMasterRole() { try { return S.prof && S.prof.role === 'master'; } catch (e) { return false; } }
+      function fetchW() {
+        if (!S.fb || !S.db || Date.now() - lastFetch < 120000) return Promise.resolve();
+        lastFetch = Date.now();
+        return S.fb.getDoc(ref('config/wishes')).then(function (d) { items = d.exists() ? (d.data().items || []) : []; sv(LSK, items); }).catch(function () { lastFetch = 0; });
+      }
+      function trigger() {
+        if (!S.prof || isMasterRole() || trigBusy) return; if (D.hidden) return; if (Date.now() < ignoreUntil) return;
+        trigBusy = true; var done = false;
+        function go() { if (done) return; done = true; trigBusy = false; if (D.hidden || cur) return; queue = (items || []).filter(function (w) { return active(w) && eligible(w); }).map(function (w) { return w.id; }); nextQ(); }
+        fetchW().then(go, go); setTimeout(go, 1800);
+      }
+      D.addEventListener('visibilitychange', function () {
+        if (D.hidden) { if (Date.now() < ignoreUntil) return; closeCur(); queue = []; }
+        else setTimeout(trigger, 350);
+      });
+      window.addEventListener('pageshow', function () { setTimeout(trigger, 350); });
+      setInterval(function () { try { if (!inited && S.prof) { inited = true; items = ld(LSK, []); setTimeout(trigger, 600); } if (inited && !S.prof) { inited = false; closeCur(); } } catch (e) { } }, 1500);
+
+/*EDITOR_START*/
+      /* ---------- Master: विश बनाना / प्रीव्यू / तारीख / कितनी बार ---------- */
+      var edEl = null, edItems = [];
+      function stat(w) { var t = today(); if (w.on === false) return ['⏸ बंद (OFF)', '#64748b']; if (t < w.from) return ['⏳ आने वाली', '#1d4ed8']; if (t > w.to) return ['⌛ खत्म', '#94a3b8']; return ['✅ चालू', '#15803d']; }
+      function dfmt(s) { var p = String(s || '').split('-'); return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : ''; }
+      function saveAll(list, okMsg) {
+        var sz = JSON.stringify(list).length;
+        if (sz > 900000) { alert('सभी विश की फोटो मिलाकर बहुत बड़ी हो गई (' + Math.round(sz / 1000) + ' KB, सीमा लगभग 900 KB)। कोई पुरानी/खत्म विश हटा दें या छोटी फोटो चुनें।'); return Promise.reject(new Error('big')); }
+        return S.fb.setDoc(ref('config/wishes'), { items: list, updatedAtMs: Date.now() }).then(function () { edItems = list; items = list; sv(LSK, list); lastFetch = Date.now(); try { toast(okMsg || '✅ विश सेव हो गई'); } catch (e) { } });
+      }
+      function pickImg(cb) {
+        var inp = D.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+        inp.onchange = function () {
+          var f = inp.files && inp.files[0]; if (!f) return; var url = URL.createObjectURL(f), im = new Image();
+          im.onload = function () {
+            var max = 900, u = '';
+            for (var k = 0; k < 4; k++) {
+              var s = Math.min(1, max / Math.max(im.width, im.height)), c = D.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * s)); c.height = Math.max(1, Math.round(im.height * s));
+              var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+              var q = 0.82; u = c.toDataURL('image/jpeg', q); while (u.length > 230000 && q > 0.4) { q -= 0.1; u = c.toDataURL('image/jpeg', q); }
+              if (u.length <= 230000) break; max = Math.round(max * 0.78);
+            }
+            URL.revokeObjectURL(url); cb(u);
+          };
+          im.onerror = function () { alert('यह फोटो खुल नहीं पाई, दूसरी चुनें।'); };
+          im.src = url;
+        };
+        inp.click();
+      }
+      function inp(type, val, ph) { var i = E('input', 'width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font:600 15px system-ui,sans-serif;background:#fff;color:#0f172a;-webkit-appearance:auto;appearance:auto'); i.type = type; i.value = val || ''; if (ph) i.placeholder = ph; return i; }
+      function lab(t) { return E('div', 'font:800 13px system-ui,sans-serif;color:#334155;margin:10px 0 4px', t); }
+      function edShell() {
+        if (edEl) { try { edEl.remove(); } catch (e) { } }
+        edEl = D.createElement('div'); edEl.id = 'advWishEd'; edEl.setAttribute('popover', 'manual');
+        var card = E('div', 'width:min(96vw,520px);margin:12px auto;background:#fff;border-radius:18px;padding:14px;font-family:system-ui,sans-serif;box-shadow:0 14px 50px rgba(0,0,0,.5)');
+        edEl.appendChild(card); top(edEl); return card;
+      }
+      function edClose() { if (edEl) { try { edEl.remove(); } catch (e) { } edEl = null; } }
+      function listView() {
+        var card = edShell();
+        card.appendChild(E('div', 'font:900 19px system-ui;color:#0f2a4a;margin-bottom:4px', '🎉 त्योहार की विश'));
+        card.appendChild(E('div', 'font:600 12.5px/1.45 system-ui;color:#64748b;margin-bottom:10px', 'यहाँ फोटो + टेक्स्ट + तारीख डालें। तय तारीखों के बीच यह User/Admin के ऐप में पॉपअप बनकर आएगी।'));
+        card.appendChild(B('➕ नई विश बनाएँ', '#0f2a4a', '#fff', function () { formView(null); }));
+        if (!edItems.length) card.appendChild(E('div', 'text-align:center;color:#94a3b8;padding:22px 0;font:700 14px system-ui', 'अभी कोई विश नहीं है'));
+        edItems.forEach(function (w) {
+          var st = stat(w), row = E('div', 'display:flex;gap:10px;align-items:center;margin-top:10px;padding:8px;border:1.5px solid #e2e8f0;border-radius:12px');
+          var th = E('div', 'width:58px;height:58px;border-radius:10px;background:#f1f5f9;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px', w.photo ? null : '🎉');
+          if (w.photo) { var im = E('img', 'width:100%;height:100%;object-fit:cover'); im.src = w.photo; th.appendChild(im); }
+          row.appendChild(th);
+          row.appendChild(E('div', 'flex:1;min-width:0', null, [
+            E('div', 'font:800 15px system-ui;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', w.title || '(बिना नाम)'),
+            E('div', 'font:700 12px system-ui;color:' + st[1], st[0]),
+            E('div', 'font:600 12px system-ui;color:#475569', dfmt(w.from) + ' से ' + dfmt(w.to)),
+            E('div', 'font:600 11.5px system-ui;color:#64748b', FREQ[w.freq || 'every'])
+          ]));
+          var col = E('div', 'display:flex;flex-direction:column;gap:5px;flex:none');
+          var sb = function (t, fn) { var b = E('button', 'border:0;border-radius:8px;padding:6px 9px;font:800 12px system-ui;background:#e2e8f0;color:#0f2a4a', t); b.type = 'button'; b.onclick = fn; return b; };
+          col.appendChild(sb('👁 प्रीव्यू', function () { render(w, { preview: true }); }));
+          col.appendChild(sb('✏ बदलें', function () { formView(w); }));
+          col.appendChild(sb(w.on === false ? '▶ चालू' : '⏸ बंद', function () { var l = edItems.map(function (x) { return x.id === w.id ? Object.assign({}, x, { on: w.on === false }) : x; }); saveAll(l, w.on === false ? '✅ चालू हो गई' : '⏸ बंद हो गई').then(listView, function () { }); }));
+          col.appendChild(sb('🗑 हटाएँ', function () { if (!confirm('यह विश हटाएँ?')) return; saveAll(edItems.filter(function (x) { return x.id !== w.id; }), '🗑 हट गई').then(listView, function () { }); }));
+          row.appendChild(col); card.appendChild(row);
+        });
+        var used = Math.round(JSON.stringify(edItems).length / 1000);
+        card.appendChild(E('div', 'font:600 11.5px system-ui;color:#94a3b8;margin-top:10px', 'जगह: ' + used + ' / 900 KB (खत्म हो चुकी विश हटाकर जगह बनाएँ)'));
+        card.appendChild(E('div', 'margin-top:10px', null, [B('बंद करें', '#e2e8f0', '#0f2a4a', edClose)]));
+      }
+      function formView(w) {
+        var card = edShell(), d0 = new Date(), d1 = new Date(Date.now() + 2 * 864e5);
+        var cur_ = w ? Object.assign({}, w) : { id: 'w' + Date.now().toString(36), title: '', text: '', photo: '', from: ymdOf(d0), to: ymdOf(d1), freq: 'every', on: true };
+        card.appendChild(E('div', 'font:900 18px system-ui;color:#0f2a4a', w ? '✏ विश बदलें' : '➕ नई विश'));
+        card.appendChild(lab('त्योहार / शीर्षक (जैसे: 🪔 दीपावली की शुभकामनाएँ)')); var ti = inp('text', cur_.title); card.appendChild(ti);
+        card.appendChild(lab('विश का टेक्स्ट')); var tx = E('textarea', 'width:100%;min-height:110px;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font:600 15px system-ui,sans-serif;background:#fff;color:#0f172a;-webkit-appearance:auto;appearance:auto'); tx.value = cur_.text || ''; card.appendChild(tx);
+        card.appendChild(lab('फोटो')); var ph = E('div', 'min-height:60px;border:1.5px dashed #94a3b8;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f8fafc;margin-bottom:6px');
+        function paintPh() { ph.innerHTML = ''; if (cur_.photo) { var im = E('img', 'width:100%;max-height:260px;object-fit:contain'); im.src = cur_.photo; ph.appendChild(im); } else ph.appendChild(E('div', 'color:#94a3b8;font:700 13px system-ui;padding:16px', 'फोटो नहीं चुनी')); }
+        paintPh(); card.appendChild(ph);
+        card.appendChild(E('div', 'display:flex;gap:8px;flex-wrap:wrap', null, [
+          B('🖼 फोटो चुनें', '#e2e8f0', '#0f2a4a', function () { pickImg(function (u) { cur_.photo = u; paintPh(); }); }),
+          B('✕ फोटो हटाएँ', '#fee2e2', '#991b1b', function () { cur_.photo = ''; paintPh(); })
+        ]));
+        card.appendChild(lab('कब से कब तक चलेगी')); var df = inp('date', cur_.from), dt = inp('date', cur_.to);
+        card.appendChild(E('div', 'display:flex;gap:8px', null, [E('div', 'flex:1', null, [E('div', 'font:700 11.5px system-ui;color:#64748b;margin-bottom:2px', 'शुरू'), df]), E('div', 'flex:1', null, [E('div', 'font:700 11.5px system-ui;color:#64748b;margin-bottom:2px', 'खत्म (इस दिन तक)'), dt])]));
+        card.appendChild(lab('पॉपअप कितनी बार आए')); var fs = E('select', 'width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font:700 14px system-ui,sans-serif;background:#fff;color:#0f172a;-webkit-appearance:auto;appearance:auto');
+        Object.keys(FREQ).forEach(function (k) { var o = E('option', null, FREQ[k]); o.value = k; if ((cur_.freq || 'every') === k) o.selected = true; fs.appendChild(o); }); card.appendChild(fs);
+        function collect() { return Object.assign({}, cur_, { title: ti.value.trim(), text: tx.value.trim(), from: df.value, to: dt.value, freq: fs.value, on: cur_.on !== false }); }
+        card.appendChild(E('div', 'display:flex;gap:8px;flex-wrap:wrap;margin-top:14px', null, [
+          B('👁 प्रीव्यू देखें', '#fef3c7', '#92400e', function () { var x = collect(); if (!x.title && !x.text && !x.photo) return alert('कम से कम फोटो या टेक्स्ट डालें।'); render(x, { preview: true }); }),
+          B('💾 सेव करें', '#16a34a', '#fff', function () {
+            var x = collect(); if (!x.title && !x.text && !x.photo) return alert('कम से कम फोटो या टेक्स्ट डालें।');
+            if (!x.from || !x.to) return alert('शुरू और खत्म दोनों तारीखें चुनें।'); if (x.to < x.from) return alert('खत्म की तारीख शुरू से पहले नहीं हो सकती।');
+            var l = edItems.some(function (y) { return y.id === x.id; }) ? edItems.map(function (y) { return y.id === x.id ? x : y; }) : edItems.concat([x]);
+            saveAll(l).then(listView, function () { });
+          }),
+          B('← वापस', '#e2e8f0', '#0f2a4a', listView)
+        ]));
+      }
+      function openEditor() {
+        if (!S.prof || S.prof.role !== 'master') return alert('यह सुविधा सिर्फ़ Master के लिए है।');
+        edItems = (items || []).slice(); listView();
+        if (S.fb && S.db) S.fb.getDoc(ref('config/wishes')).then(function (d) { edItems = d.exists() ? (d.data().items || []) : []; items = edItems; sv(LSK, items); if (edEl) listView(); }).catch(function () { });
+      }
+/*EDITOR_END*/
+      window.__advWish = { show: render, trigger: trigger, active: active, eligible: eligible, open: (typeof openEditor === 'function' ? openEditor : null) };
+    })();
     function mailSample() {
       var c = gnCases().filter(function (z) { return z && z.nextDate; })[0] || { caseNo: '123/2026', type: 'Civil Suit', court: 'Civil Judge', vadiName: 'राम प्रसाद', prativadiName: 'श्याम लाल', nextDate: ymd(new Date(Date.now() + 864e5 * 14)) };
       mailPreview(mInfo({ c: c, by: (S.prof && S.prof.name) || 'Gopal', byEmail: (S.prof && S.prof.email) || '', at: Date.now(), changes: [{ f: 'nextDate', o: c.caseDate || ymd(new Date()), n: c.nextDate }, { f: 'notes', o: '', n: 'अगली पेशी पर गवाही' }] }));
@@ -19138,7 +19318,7 @@ function gnDedupe(list) {
           ['🔍', 'सिंक जाँच', function () { syncCheck(); }],
           ['🧩', 'छिपे / मर्ज केस', function () { api.hiddenCases(); }],
           ['📜', 'अपडेट इतिहास', function () { api.updHistory(); }]
-        ], m = D.createElement('div'); m.id = 'ccToolsList';
+        ], m = D.createElement('div'); m.id = 'ccToolsList'; if (window.__advWish && window.__advWish.open) items.push(['🎉', 'त्योहार विश', function () { window.__advWish.open(); }]);
         items.forEach(function (it) {
           var x = D.createElement('button'); x.type = 'button'; x.innerHTML = '<span style="font-size:18px;width:24px;text-align:center">' + it[0] + '</span><span>' + it[1] + '</span>';
           x.onclick = function () { closeT(); try { it[2](); } catch (e) { try { toast('⚠ ' + (e && e.message ? e.message : 'नहीं खुल पाया')); } catch (e2) { } } }; m.appendChild(x);
