@@ -18471,13 +18471,21 @@ function gnDedupe(list) {
       ];
       var BYID = {}; ANIMS.forEach(function (a) { BYID[a.id] = a; });
       var OKT = { a: '#639922', ab: '#639922', bg: '#EAF3DE', at: '#27500A', tr: '#C0DD97' }, ERT = { a: '#E24B4A', ab: '#E24B4A', bg: '#FCEBEB', at: '#791F1F', tr: '#F7C1C1' };
-      function themeFor(id, st) { var a = BYID[id] || ANIMS[0]; if (st === 'er') return ERT; if (st === 'ok') return a.ok || OKT; return a.t; }
-      function applyTheme(el, id, st) { var t = themeFor(id, st); ['a', 'ab', 'bg', 'at', 'tr'].forEach(function (k) { el.style.setProperty('--' + k, t[k]); }); }
+      var RC = { proc: '#F08A00', ok: '#16A34A', er: '#DC2626' };
+      function mixC(h, t, k) { function p(x) { return [parseInt(x.substr(1, 2), 16), parseInt(x.substr(3, 2), 16), parseInt(x.substr(5, 2), 16)]; } var a = p(h), b = p(t); return '#' + a.map(function (v, i) { var n = Math.round(v + (b[i] - v) * k); return ('0' + n.toString(16)).slice(-2); }).join(''); }
+      function monoPal(rc) { return { sh: mixC(rc, '#ffffff', .5), bs: mixC(rc, '#000000', .35), bt: rc, pad: mixC(rc, '#000000', .2), h: rc, hs: mixC(rc, '#000000', .5), hi: mixC(rc, '#ffffff', .55), cap: mixC(rc, '#ffffff', .2), b: mixC(rc, '#000000', .3), bh: mixC(rc, '#ffffff', .6), hd: mixC(rc, '#000000', .4), sp: rc }; }
+      function themeFor(id, st, rd) {
+        var a = BYID[id] || ANIMS[0], t = st === 'er' ? ERT : st === 'ok' ? (a.ok || OKT) : a.t;
+        if (!rd) return t; var rc = RC[st] || RC.proc;
+        return { a: rc, ab: rc, bg: t.bg, at: rc, tr: mixC(rc, '#ffffff', .72) };
+      }
+      function applyTheme(el, id, st, rd) { var t = themeFor(id, st, rd); ['a', 'ab', 'bg', 'at', 'tr'].forEach(function (k) { el.style.setProperty('--' + k, t[k]); }); }
       function svg(id) { return (BYID[id] || ANIMS[0]).f(); }
+      function svgR(id, rd, st) { if (rd && (id === 'h1' || id === 'h2')) return hammer(monoPal(RC[st] || RC.proc)); return svg(id); }
 
       /* ---- सेटिंग (लोकल) ---- */
       function cfg() {
-        try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); return { anim: BYID[o.anim] ? o.anim : 'h1', size: ['s', 'm', 'l'].indexOf(o.size) > -1 ? o.size : 'm', x: typeof o.x === 'number' ? o.x : null, y: typeof o.y === 'number' ? o.y : null }; } catch (e) { return { anim: 'h1', size: 'm', x: null, y: null }; }
+        try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); var pc = typeof o.pct === 'number' ? o.pct : ({ s: 75, m: 100, l: 125 }[o.size] || 100); pc = Math.max(40, Math.min(200, Math.round(pc))); var tp = typeof o.tp === 'number' ? Math.max(0, Math.min(90, Math.round(o.tp))) : 0; return { anim: BYID[o.anim] ? o.anim : 'h1', size: ['s', 'm', 'l'].indexOf(o.size) > -1 ? o.size : 'm', pct: pc, tp: tp, shape: o.shape === 'round' ? 'round' : 'card', x: typeof o.x === 'number' ? o.x : null, y: typeof o.y === 'number' ? o.y : null }; } catch (e) { return { anim: 'h1', size: 'm', pct: 100, tp: 0, shape: 'card', x: null, y: null }; }
       }
       function save(o) { var c = cfg(); for (var k in o) c[k] = o[k]; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } return c; }
       var SZ = { s: { w: 236, ps: .86 }, m: { w: 310, ps: 1 }, l: { w: 392, ps: 1.16 } };
@@ -18534,10 +18542,26 @@ function gnDedupe(list) {
           '.apOpts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.apOpt{background:none;border:0;padding:0;text-align:center;font:600 12px system-ui;color:#334155;cursor:pointer;border-radius:14px}.apOpt .apS{border-width:2px;opacity:.9}.apOpt.sel .apS{outline:3px solid #0f766e;outline-offset:1px;opacity:1}.apOpt.sel span{color:#0f766e}.apOpt span{display:block;margin-top:3px}' +
           '.apRow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.apRow button{flex:1;min-width:72px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:10px;padding:8px 6px;font:700 13px system-ui;cursor:pointer}.apRow button.sel{background:#0f766e;color:#fff;border-color:#0f766e}';
         D.head.appendChild(st);
+        var st2 = D.createElement('style'); st2.id = 'advPopCss2';
+        st2.textContent = '.apS,.apFl[popover]{background:color-mix(in srgb,var(--bg) calc((100 - var(--tp,0))*1%),transparent);-webkit-backdrop-filter:blur(calc(var(--tp,0)*.06px));backdrop-filter:blur(calc(var(--tp,0)*.06px))}' +
+          '.apBd{background:color-mix(in srgb,#fff calc((100 - var(--tp,0))*1%),transparent)}' +
+          '.apS.apRound,.apFl.apRound[popover]{border-radius:50%;border-width:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 9%;box-sizing:border-box;box-shadow:0 12px 34px rgba(15,23,42,.4)}' +
+          '.apFl.apRound:popover-open{display:flex}.apRound .apHd{padding:0;width:100%}.apRound .apGrip{display:none}.apRound .apSv{width:calc(var(--D,260px)*.46);max-width:none}.apRound .apT{font-size:.95em;margin-top:4px}.apRound .apSb{font-size:.8em}.apRound .apPg{margin:6px 16% 0}.apRound .apMsg{display:none!important}' +
+          '.apInl.apRound{max-width:none;width:var(--D,240px);height:var(--D,240px);margin:0 auto}' +
+          '.apTh.apRound{width:80%;margin:0 auto;aspect-ratio:1/1;border-radius:50%;border-width:4px;display:flex;align-items:center;justify-content:center;padding:0}.apTh.apRound .apHd{padding:0;width:70%}.apTh.apRound .apSv{width:100%;max-width:none}' +
+          '.apOpt{background:repeating-conic-gradient(#e5e7eb 0 25%,#fff 0 50%) 0 0/14px 14px}' +
+          '.apPct{display:flex;align-items:center;gap:6px;margin:6px 0}.apPct button{flex:0 0 auto;width:44px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:10px;padding:8px 0;font:800 16px system-ui;cursor:pointer}.apPct .apVal{flex:1;text-align:center;font:800 17px system-ui;color:#0f766e}' +
+          '.apChips{display:flex;gap:6px;flex-wrap:wrap}.apChips button{flex:1;min-width:48px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:10px;padding:7px 2px;font:700 12px system-ui;cursor:pointer}.apChips button.sel{background:#0f766e;color:#fff;border-color:#0f766e}';
+        D.head.appendChild(st2);
       } catch (e) { }
 
       /* ---- शेल: एक ही बॉक्स, ऊपर की परत, खींचकर हिलने वाला ---- */
-      function sizeShell(el) { var z = SZ[cfg().size] || SZ.m; el.style.setProperty('--ps', z.ps); el.style.width = 'min(' + z.w + 'px,94vw)'; }
+      function sizeShell(el) {
+        var c = cfg(), k = c.pct / 100, ps = Math.max(.55, Math.min(1.7, .4 + .6 * k));
+        el.style.setProperty('--ps', ps); el.style.setProperty('--tp', c.tp);
+        if (el.classList.contains('apRound')) { var D2 = Math.round(Math.min(270 * k, W.innerWidth * .92, W.innerHeight * .86)); el.style.setProperty('--D', D2 + 'px'); el.style.width = D2 + 'px'; el.style.height = D2 + 'px'; }
+        else { el.style.removeProperty('--D'); el.style.height = ''; el.style.width = 'min(' + Math.round(310 * k) + 'px,94vw)'; }
+      }
       function place(el) {
         if (!el || !el.isConnected || !el.classList.contains('apFl')) return;
         var c = cfg(), vw = W.innerWidth, vh = W.innerHeight, w = el.offsetWidth, h = el.offsetHeight, L, T;
@@ -18562,8 +18586,12 @@ function gnDedupe(list) {
       function setTx(n, t) { t = String(t == null ? '' : t); if (n.__t !== t) { n.__t = t; n.textContent = t; } }
       function paint(el, o) {
         var c = cfg(), an = o.an || c.anim, stt = o.state || 'proc';
-        if (el.__an !== an) { el.__an = an; el.querySelector('.apSvW').innerHTML = svg(an); el.__st = null; }
-        if (el.__st !== stt) { el.__st = stt; el.classList.toggle('ok', stt === 'ok' || stt === 'er'); el.classList.toggle('er', stt === 'er'); applyTheme(el, an, stt); }
+        var bodyH = o.body !== undefined ? o.body : (el.querySelector('.apBd').__h || ''), rd = c.shape === 'round' && !bodyH;
+        el.classList.toggle('apRound', rd);
+        var key = an + (rd ? '|R|' + stt : '');
+        if (el.__an !== key) { el.__an = key; el.querySelector('.apSvW').innerHTML = svgR(an, rd, stt); el.__st = null; }
+        if (el.__st !== stt) { el.__st = stt; el.classList.toggle('ok', stt === 'ok' || stt === 'er'); el.classList.toggle('er', stt === 'er'); }
+        applyTheme(el, an, stt, rd);
         setTx(el.querySelector('.apT'), o.title); setTx(el.querySelector('.apSb'), o.sub || '');
         if (o.body !== undefined) { var b = el.querySelector('.apBd'); if (b.__h !== o.body) { b.__h = o.body; b.innerHTML = o.body; } }
         sizeShell(el); place(el);
@@ -18627,29 +18655,54 @@ function gnDedupe(list) {
       }
       /* लोडिंग/प्लीज़-वेट स्क्रीन के लिए इनलाइन ब्लॉक */
       function waitHtml(title, sub) {
-        var c = cfg(), t = themeFor(c.anim, 'proc'), v = ['a', 'ab', 'bg', 'at', 'tr'].map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
-        return '<div class="apS apInl" style="' + v + ';--ps:1"><div class="apHd"><div class="apSvW">' + svg(c.anim) + '</div><div class="apT">' + esc2(title) + '</div><div class="apSb">' + esc2(sub || '') + '</div><div class="apPg"><i></i></div></div></div>';
+        var c = cfg(), rd = c.shape === 'round', t = themeFor(c.anim, 'proc', rd), v = ['a', 'ab', 'bg', 'at', 'tr'].map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+        return '<div class="apS apInl' + (rd ? ' apRound' : '') + '" style="' + v + ';--ps:1;--tp:' + c.tp + ';--D:' + Math.round(Math.min(260 * c.pct / 100, W.innerWidth * .9)) + 'px"><div class="apHd"><div class="apSvW">' + svgR(c.anim, rd, 'proc') + '</div><div class="apT">' + esc2(title) + '</div><div class="apSb">' + esc2(sub || '') + '</div><div class="apPg"><i></i></div></div></div>';
       }
       /* ---- सेटिंग्स में चुनाव वाला हिस्सा ---- */
       function curTxt() {
         var c = cfg(), n = c.anim; ANIMS.forEach(function (a) { if (a.id === c.anim) n = a.n; });
-        return 'चुना हुआ: ' + n + ' · साइज़: ' + ({ s: 'छोटा', m: 'मध्यम', l: 'बड़ा' }[c.size] || 'मध्यम');
+        return 'चुना हुआ: ' + n + ' · ' + (c.shape === 'round' ? 'गोल' : 'कार्ड') + ' · साइज़: ' + c.pct + '% · पारदर्शिता: ' + c.tp + '%';
       }
       function updCur(d) { var e = d.querySelector('.advPopCur'); if (e) e.textContent = curTxt(); }
+      function gridInner() {
+        var c = cfg(), rd = c.shape === 'round', h = '';
+        ANIMS.forEach(function (a) {
+          var t = themeFor(a.id, 'proc', rd), v = ['a', 'ab', 'bg', 'at', 'tr'].map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
+          h += '<button type="button" class="apOpt' + (a.id === c.anim ? ' sel' : '') + '" data-an="' + a.id + '"><div class="apS apTh' + (rd ? ' apRound' : '') + '" style="' + v + ';--ps:.6;--tp:' + c.tp + '"><div class="apHd"><div class="apSvW">' + svgR(a.id, rd, 'proc') + '</div></div></div><span>' + a.n + '</span></button>';
+        });
+        return h;
+      }
+      function chips(attr, vals, cur, suf) { return '<div class="apChips">' + vals.map(function (v) { return '<button type="button" ' + attr + '="' + v + '"' + (cur === v ? ' class="sel"' : '') + '>' + v + (suf || '') + '</button>'; }).join('') + '</div>'; }
+      function ctrlHtml() {
+        var c = cfg();
+        return '<div class="small" style="margin-top:6px">आकार:</div><div class="apRow"><button type="button" data-shape="card"' + (c.shape === 'card' ? ' class="sel"' : '') + '>▭ कार्ड</button><button type="button" data-shape="round"' + (c.shape === 'round' ? ' class="sel"' : '') + '>⚪ गोल (Round)</button></div>' +
+          '<div class="small" style="margin-top:6px">साइज़ (%):</div><div class="apPct"><button type="button" data-pd="pct:-5">−</button><span class="apVal" data-val="pct">' + c.pct + '%</span><button type="button" data-pd="pct:5">+</button></div>' + chips('data-pp', [60, 80, 100, 120, 150], c.pct, '') +
+          '<div class="small" style="margin-top:8px">बैकग्राउंड पारदर्शिता (%) — 0 = ठोस, ज़्यादा = ज़्यादा पारदर्शी:</div><div class="apPct"><button type="button" data-pd="tp:-5">−</button><span class="apVal" data-val="tp">' + c.tp + '%</span><button type="button" data-pd="tp:5">+</button></div>' + chips('data-tpp', [0, 25, 50, 75, 90], c.tp, '');
+      }
       function optsHtml() {
         var c = cfg(), h = '<b>🎬 पॉपअप एनिमेशन</b><div class="small" style="margin:4px 0 2px">सर्वर-अपडेट, लोडिंग और सारे संदेश एक ही बॉक्स में आएँगे। नीचे से अपना एनिमेशन चुनिए। बॉक्स को ऊपर की पट्टी पकड़कर कहीं भी खींचा जा सकता है।</div><div class="apOpts">';
-        ANIMS.forEach(function (a) {
-          var t = a.t, v = ['a', 'ab', 'bg', 'at', 'tr'].map(function (k) { return '--' + k + ':' + t[k]; }).join(';');
-          h += '<button type="button" class="apOpt' + (a.id === c.anim ? ' sel' : '') + '" data-an="' + a.id + '"><div class="apS apTh" style="' + v + ';--ps:.6"><div class="apHd"><div class="apSvW">' + a.f() + '</div></div></div><span>' + a.n + '</span></button>';
-        });
-        h += '</div><div class="small" style="margin-top:4px">साइज़:</div><div class="apRow">' + [['s', 'छोटा'], ['m', 'मध्यम'], ['l', 'बड़ा']].map(function (z) { return '<button type="button" data-sz="' + z[0] + '"' + (c.size === z[0] ? ' class="sel"' : '') + '>' + z[1] + '</button>'; }).join('') + '</div><div class="advPopCur">' + curTxt() + '</div><div class="small" style="margin-top:6px">प्रीव्यू देखें:</div><div class="apRow"><button type="button" data-act="demo">▶ पूरा टेस्ट</button><button type="button" data-act="pv-proc">⏳ प्रोसेसिंग</button><button type="button" data-act="pv-ok">✅ सफल</button><button type="button" data-act="pv-er">⛔ त्रुटि</button></div><div class="apRow"><button type="button" data-act="reset">↺ जगह रीसेट (ऊपर)</button></div><div class="small" style="margin-top:4px">पॉपअप की ऊपरी पट्टी पकड़कर उसे कहीं भी खिसका सकते हैं।</div>';
+        h += gridInner();
+        h += '</div>' + ctrlHtml() + '<div class="advPopCur">' + curTxt() + '</div><div class="small" style="margin-top:6px">प्रीव्यू देखें:</div><div class="apRow"><button type="button" data-act="demo">▶ पूरा टेस्ट</button><button type="button" data-act="pv-proc">⏳ प्रोसेसिंग</button><button type="button" data-act="pv-ok">✅ सफल</button><button type="button" data-act="pv-er">⛔ त्रुटि</button></div><div class="apRow"><button type="button" data-act="reset">↺ जगह रीसेट (ऊपर)</button></div><div class="small" style="margin-top:4px">पॉपअप की ऊपरी पट्टी पकड़कर उसे कहीं भी खिसका सकते हैं।</div>';
         return h;
       }
       function bindOpts(d) {
         d.addEventListener('click', function (e) {
           var b = e.target.closest('button'); if (!b) return;
           if (b.getAttribute('data-an')) { save({ anim: b.getAttribute('data-an') }); [].forEach.call(d.querySelectorAll('.apOpt'), function (x) { x.classList.toggle('sel', x === b); }); refreshAll(); updCur(d); demo(); }
-          else if (b.getAttribute('data-sz')) { save({ size: b.getAttribute('data-sz') }); [].forEach.call(d.querySelectorAll('[data-sz]'), function (x) { x.classList.toggle('sel', x === b); }); refreshAll(); updCur(d); demo(); }
+          else if (b.hasAttribute('data-shape') || b.hasAttribute('data-pd') || b.hasAttribute('data-pp') || b.hasAttribute('data-tpp')) {
+            var c0 = cfg(), o2 = {};
+            if (b.hasAttribute('data-shape')) o2.shape = b.getAttribute('data-shape');
+            if (b.hasAttribute('data-pd')) { var q = b.getAttribute('data-pd').split(':'), dl = parseInt(q[1], 10); if (q[0] === 'pct') o2.pct = Math.max(40, Math.min(200, c0.pct + dl)); else o2.tp = Math.max(0, Math.min(90, c0.tp + dl)); }
+            if (b.hasAttribute('data-pp')) o2.pct = parseInt(b.getAttribute('data-pp'), 10);
+            if (b.hasAttribute('data-tpp')) o2.tp = parseInt(b.getAttribute('data-tpp'), 10);
+            save(o2); var c1 = cfg(), g = d.querySelector('.apOpts'); if (g) g.innerHTML = gridInner();
+            [].forEach.call(d.querySelectorAll('[data-shape]'), function (x) { x.classList.toggle('sel', x.getAttribute('data-shape') === c1.shape); });
+            [].forEach.call(d.querySelectorAll('[data-pp]'), function (x) { x.classList.toggle('sel', parseInt(x.getAttribute('data-pp'), 10) === c1.pct); });
+            [].forEach.call(d.querySelectorAll('[data-tpp]'), function (x) { x.classList.toggle('sel', parseInt(x.getAttribute('data-tpp'), 10) === c1.tp); });
+            var v1 = d.querySelector('[data-val="pct"]'), v2 = d.querySelector('[data-val="tp"]'); if (v1) v1.textContent = c1.pct + '%'; if (v2) v2.textContent = c1.tp + '%';
+            var el0 = D.getElementById('advPopT'); if (el0) el0.__an = null;
+            refreshAll(); updCur(d); toast('सर्वर पर भेजा जा रहा है…', { state: 'proc', dur: 3000, force: 1 });
+          }
           else if (b.getAttribute('data-act') === 'demo') demo();
           else if (b.getAttribute('data-act') === 'pv-proc') toast('सर्वर पर भेजा जा रहा है…', { state: 'proc', dur: 3000, force: 1 });
           else if (b.getAttribute('data-act') === 'pv-ok') toast('ओके — सर्वर पर पहुँच गया', { state: 'ok', dur: 2600, force: 1 });
