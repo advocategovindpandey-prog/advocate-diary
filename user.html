@@ -1,5 +1,84 @@
 <!doctype html>
-<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Advocate Diary</title><style>html,body{margin:0;background:#142b4a;color:#fff;font:600 16px sans-serif}</style></head><body><div style="padding:40vh 20px 0;text-align:center">⚖️ Advocate Diary…</div>
+<html lang="hi">
+<!--
+[APK NOTE] WhatsApp 'फोटो+टेक्स्ट' बटन सीधे नंबर पर भेजने के लिए नेटिव कोड
+(यह सिर्फ़ APK बनाने वाले के लिए नोट है; ऐप के चलने पर इसका कोई असर नहीं)
+
+APK ke liye native code (AdvocateBridge plugin me ek method jodna hai)
+=====================================================================
+Ye method add hone ke baad hi APK me "📲 फोटो+टेक्स्ट" button seedhe usi number
+par JPG + caption bhejega. Jab tak ye nahi jodte, APK me bhi browser wala tarika chalega.
+
+1) AdvocateBridge plugin class (Java) me ye method jodein:
+
+import android.content.Intent;
+import android.net.Uri;
+import android.util.Base64;
+import androidx.core.content.FileProvider;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import java.io.File;
+import java.io.FileOutputStream;
+
+@PluginMethod
+public void shareWhatsAppFile(PluginCall call) {
+    String phone = call.getString("phone", "").replaceAll("[^0-9]", "");
+    String text = call.getString("text", "");
+    String data = call.getString("data", "");
+    if (phone.isEmpty() || data.isEmpty()) { call.reject("phone/data missing"); return; }
+    try {
+        byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+        File dir = new File(getContext().getCacheDir(), "share");
+        dir.mkdirs();
+        File f = new File(dir, "case-update.jpg");
+        FileOutputStream o = new FileOutputStream(f);
+        o.write(bytes);
+        o.close();
+        Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+        String[] pkgs = {"com.whatsapp", "com.whatsapp.w4b"};
+        for (String pkg : pkgs) {
+            try {
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("image/jpeg");
+                i.putExtra(Intent.EXTRA_STREAM, uri);
+                i.putExtra(Intent.EXTRA_TEXT, text);
+                i.putExtra("jid", phone + "@s.whatsapp.net");
+                i.setPackage(pkg);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+                return;
+            } catch (Exception ignore) { }
+        }
+        call.reject("WhatsApp not installed");
+    } catch (Exception e) {
+        call.reject(e.getMessage());
+    }
+}
+
+2) AndroidManifest.xml ke <application> ke andar (agar pehle se nahi hai):
+
+<provider
+    android:name="androidx.core.content.FileProvider"
+    android:authorities="${applicationId}.fileprovider"
+    android:exported="false"
+    android:grantUriPermissions="true">
+    <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+               android:resource="@xml/file_paths" />
+</provider>
+
+3) res/xml/file_paths.xml (agar pehle se nahi hai):
+
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="share" path="share/" />
+</paths>
+
+Dhyan: number country code ke saath jata hai (10 ank ho to 91 apne-aap lagta hai).
+Isko maine yahan compile ya Android par test nahi kiya hai.
+
+-->
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Advocate Diary</title><style>html,body{margin:0;background:#142b4a;color:#fff;font:600 16px sans-serif}</style></head><body><div style="padding:40vh 20px 0;text-align:center">⚖️ Advocate Diary…</div>
 <script type="text/plain" id="advApp"><!doctype html>
 <html lang="hi">
 <head><script id="adv-perf">(function(){
@@ -1677,10 +1756,11 @@ function closeResend(){_rsc=null;$('resendOverlay').classList.add('hidden');if($
 function resendOk(){if(!_rsc)return;if($('rsInput').value.trim()!==_rsc.code)return alert('Captcha सही नहीं है।');let f=_rsc.fn;_rsc=null;closeResend();f()}
 function resendRow(id,kind,idx,mode){let c=cases.find(x=>x.id===id);let r=c&&recips(c).find(x=>x.kind===kind&&x.idx===idx);if(!r)return;askResend(()=>{window._fk=window._fk||{};window._fk[nk(r.num)]=1;(kind==='mk'?sendMukhtar:doSend)(id,idx,mode)})}
 function resendEmail(id,idx){let c=cases.find(x=>x.id===id),e=c&&emailList(c)[idx];if(!e)return;askResend(()=>{window._fk=window._fk||{};window._fk[nk(e)]=1;doSend(id,idx,'email')})}
-function recRow(c,id,r){let done=isSent(c,r.num),fn=r.kind==='mk'?'sendMukhtar':'doSend',bs='style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:8px;border:1.5px solid '+(done?'#e2e8f0':'#d9a441')+';border-radius:10px;background:'+(done?'#f1f5f9':'#fffdf5')+'"';return `<div ${bs}><span style="flex:1;min-width:130px;${done?'opacity:.45':''}"><b>${esc(r.name)}</b> <span class="small">(${r.role})</span><div class="small">${esc(r.num)}</div></span>`+(done?`<button class="btn sm gray" disabled>✅ भेजा गया</button><button class="btn sm gray" onclick="resendRow('${id}','${r.kind}',${r.idx},'whatsapp')">🔁 WhatsApp</button><button class="btn sm gray" onclick="resendRow('${id}','${r.kind}',${r.idx},'sms')">🔁 SMS</button>`:`<button class="btn sm green" onclick="${fn}('${id}',${r.idx},'whatsapp')">🟢 WhatsApp</button><button class="btn sm gray" onclick="${fn}('${id}',${r.idx},'sms')">💬 SMS</button>`)+`</div>`}
+function recRow(c,id,r){let done=isSent(c,r.num),fn=r.kind==='mk'?'sendMukhtar':'doSend',bs='style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:8px;border:1.5px solid '+(done?'#e2e8f0':'#d9a441')+';border-radius:10px;background:'+(done?'#f1f5f9':'#fffdf5')+'"';return `<div ${bs}><span style="flex:1;min-width:130px;${done?'opacity:.45':''}"><b>${esc(r.name)}</b> <span class="small">(${r.role})</span><div class="small">${esc(r.num)}</div></span>`+waPhotoBtn(id,r.num)+(done?`<button class="btn sm gray" disabled>✅ भेजा गया</button><button class="btn sm gray" onclick="resendRow('${id}','${r.kind}',${r.idx},'whatsapp')">🔁 WhatsApp</button><button class="btn sm gray" onclick="resendRow('${id}','${r.kind}',${r.idx},'sms')">🔁 SMS</button>`:`<button class="btn sm green" onclick="${fn}('${id}',${r.idx},'whatsapp')">🟢 WhatsApp</button><button class="btn sm gray" onclick="${fn}('${id}',${r.idx},'sms')">💬 SMS</button>`)+`</div>`}
 function emailRow(c,id,e,i){let done=isSent(c,e);return `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:8px;border:1.5px solid #e2e8f0;border-radius:10px;background:${done?'#f1f5f9':'#fff'}"><span style="flex:1;min-width:130px;${done?'opacity:.45':''}" class="small">${esc(e)}</span>`+(done?`<button class="btn sm gray" disabled>✅ भेजा गया</button><button class="btn sm gray" onclick="resendEmail('${id}',${i})">🔁 दोबारा</button>`:`<button class="btn sm green" onclick="doSend('${id}',${i},'email')">✉️ Email</button>`)+`</div>`}
 function waFmtGet(){try{return localStorage.getItem('advWaFmt')||''}catch(e){return ''}}
 function waFmtSet(v){try{localStorage.setItem('advWaFmt',v)}catch(e){}}
+function waPhotoBtn(id,num){return `<button class="btn sm" style="background:#128c7e;color:#fff" onclick="waPhotoTo('${id}','${esc(num)}')">📲 फोटो+टेक्स्ट</button>`}
 function waFmtRow(id){var f=waFmtGet();var lab=f==='email'?'📧 ईमेल':f==='mobile'?'📱 मोबाइल':'अभी चुना नहीं';return '<div class="small" style="margin:10px 0 4px;color:#0f2a4a;font-weight:800">📱 WhatsApp फॉर्मेट: '+lab+'</div><div class="actions compact"><button class="btn sm" onclick="waFmtPickSet(\'email\',\''+id+'\')">📧 ईमेल फॉर्मेट</button><button class="btn sm" onclick="waFmtPickSet(\'mobile\',\''+id+'\')">📱 मोबाइल फॉर्मेट</button></div><div class="actions compact" style="margin-top:6px"><button class="btn green" onclick="waSendCase(\''+id+'\')">📲 WhatsApp (फोटो + टेक्स्ट)</button></div>'}
 function waFmtPickSet(v,id){waFmtSet(v);try{toast('WhatsApp फॉर्मेट: '+(v==='email'?'ईमेल':'मोबाइल')+' सेट')}catch(e){};openSendOptions(id)}
 function openSendOptions(id){
@@ -2967,7 +3047,7 @@ function rem2Section(c,id){
   let html=`<div style="margin:10px 0;padding:10px;border-radius:10px;background:#fff7e6;border:1.5px solid #d9a441"><b>🔔 2nd Reminder — केस की तारीख से ${rem2DaysLeft(c)} दिन बाकी</b>`;
   recips(c).forEach(r=>{
     let done=isSent(c,r.num);
-    html+=`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:8px;border:1.5px solid ${done?'#e2e8f0':'#d9a441'};border-radius:10px;background:${done?'#f1f5f9':'#fffdf5'}"><span style="flex:1;min-width:130px;${done?'opacity:.45':''}"><b>${esc(r.name)}</b> <span class="small">(${r.role})</span><div class="small">${esc(r.num)}</div></span>`+(done?`<button class="btn sm gray" disabled>✅ भेजा गया</button><button class="btn sm gray" onclick="rem2Resend('${id}','${r.kind}',${r.idx},'whatsapp')">🔁 WhatsApp</button><button class="btn sm gray" onclick="rem2Resend('${id}','${r.kind}',${r.idx},'sms')">🔁 SMS</button>`:`<button class="btn sm green" onclick="rem2Send('${id}','${r.kind}',${r.idx},'whatsapp')">🟢 WhatsApp</button><button class="btn sm gray" onclick="rem2Send('${id}','${r.kind}',${r.idx},'sms')">💬 SMS</button>`)+`</div>`;
+    html+=`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0;padding:8px;border:1.5px solid ${done?'#e2e8f0':'#d9a441'};border-radius:10px;background:${done?'#f1f5f9':'#fffdf5'}"><span style="flex:1;min-width:130px;${done?'opacity:.45':''}"><b>${esc(r.name)}</b> <span class="small">(${r.role})</span><div class="small">${esc(r.num)}</div></span>`+waPhotoBtn(id,r.num)+(done?`<button class="btn sm gray" disabled>✅ भेजा गया</button><button class="btn sm gray" onclick="rem2Resend('${id}','${r.kind}',${r.idx},'whatsapp')">🔁 WhatsApp</button><button class="btn sm gray" onclick="rem2Resend('${id}','${r.kind}',${r.idx},'sms')">🔁 SMS</button>`:`<button class="btn sm green" onclick="rem2Send('${id}','${r.kind}',${r.idx},'whatsapp')">🟢 WhatsApp</button><button class="btn sm gray" onclick="rem2Send('${id}','${r.kind}',${r.idx},'sms')">💬 SMS</button>`)+`</div>`;
   });
   return html+'</div>';
 }
@@ -17194,15 +17274,44 @@ function gnDedupe(list) {
       if (f === 'email' || f === 'mobile') return waPick(i, f);
       waFmtAsk(i, true);
     }
-    function waFmtAsk(i, thenSend) {
+    function waFmtAsk(i, thenSend, cb) {
       var p = pop('<b style="font-size:15px">📱 WhatsApp फॉर्मेट चुनें</b><div style="font-size:12px;color:#64748b;margin:4px 0">जो चुनेंगे वह अगली बार अपने-आप लगेगा।</div>');
-      p.b.appendChild(mk('📧 ईमेल फॉर्मेट', '#1d4ed8', function () { p.o.remove(); waFmtSet('email'); if (thenSend) waPick(i, 'email'); }));
-      p.b.appendChild(mk('📱 मोबाइल फॉर्मेट', '#16a34a', function () { p.o.remove(); waFmtSet('mobile'); if (thenSend) waPick(i, 'mobile'); }));
+      p.b.appendChild(mk('📧 ईमेल फॉर्मेट', '#1d4ed8', function () { p.o.remove(); waFmtSet('email'); if (thenSend) { if (cb) cb('email'); else waPick(i, 'email'); } }));
+      p.b.appendChild(mk('📱 मोबाइल फॉर्मेट', '#16a34a', function () { p.o.remove(); waFmtSet('mobile'); if (thenSend) { if (cb) cb('mobile'); else waPick(i, 'mobile'); } }));
       p.b.appendChild(mk('✕', '#e2e8f0', function () { p.o.remove(); }));
     }
     window.waSendCase = function (id) {
       var c = cases.find(function (x) { return x && x.id === id; }); if (!c) return;
       waGo(mInfo({ c: c, changes: [], by: '', at: Date.now(), title: '⚖️ केस सूचना', due: 1 }));
+    };
+    /* हर मुख्तार/पक्षकार के सामने: उसी नंबर पर JPG + टेक्स्ट */
+    function waBridge() { try { var cap = window.Capacitor, P = cap && cap.Plugins, b = P && P.AdvocateBridge; if (b && typeof b.shareWhatsAppFile === 'function') return b; } catch (e) { } return null; }
+    function waB64(bl) { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { var v = String(fr.result || '').split(',')[1]; v ? res(v) : rej(new Error('b64')); }; fr.onerror = function () { rej(new Error('read')); }; fr.readAsDataURL(bl); }); }
+    function waClipOpen(cv, url, i, fmt) {
+      if (!(navigator.clipboard && window.ClipboardItem && navigator.clipboard.write)) { toast('इस ब्राउज़र में सीधे नंबर पर फोटो नहीं जा सकती — Share Sheet से चैट खुद चुनें'); return waShareJpg(i, fmt); }
+      var pr = new Promise(function (res, rej) { cv.toBlob(function (b) { b ? res(b) : rej(new Error('blob')); }, 'image/png'); });
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': pr })]).then(function () {
+        toast('📋 फोटो कॉपी हुई — चैट खुलने पर टेक्स्ट बॉक्स में Paste दबाकर Send करें');
+        var w = window.open(url, '_blank'); if (!w) location.href = url;
+      }, function () { toast('फोटो कॉपी नहीं हो सकी — Share Sheet से चैट खुद चुनें'); waShareJpg(i, fmt); });
+    }
+    function waPhotoSend(i, fmt, num) {
+      var txt = waTxt(i, fmt), cv; try { cv = mCanvas(i); } catch (e) { cv = null; }
+      if (!cv) return alert('⚠️ JPG तैयार नहीं हो सकी — कुछ भी भेजा नहीं गया।');
+      var url = mkUrl('whatsapp', num, txt), ph = String(num).replace(/\D/g, ''); if (ph.length === 10) ph = '91' + ph;
+      var br = waBridge();
+      if (!br) return waClipOpen(cv, url, i, fmt);
+      cv.toBlob(function (bl) {
+        if (!bl) return waClipOpen(cv, url, i, fmt);
+        waB64(bl).then(function (b64) { return br.shareWhatsAppFile({ phone: ph, text: txt, data: b64, mime: 'image/jpeg' }); })
+          .then(function () { toast('WhatsApp खुला — Send दबाएँ'); }, function (e) { if (/cancel|abort|dismiss/i.test(String((e && (e.message || e.name)) || e))) return; waClipOpen(cv, url, i, fmt); });
+      }, 'image/jpeg', 0.92);
+    }
+    window.waPhotoTo = function (id, num) {
+      var c = cases.find(function (x) { return x && x.id === id; }); if (!c) return;
+      var i = mInfo({ c: c, changes: [], by: '', at: Date.now(), title: '⚖️ केस सूचना', due: 1 }), f = waFmtGet();
+      if (f === 'email' || f === 'mobile') return waPhotoSend(i, f, num);
+      waFmtAsk(i, true, function (v) { waPhotoSend(i, v, num); });
     };
     function mailSample() {
       var c = gnCases().filter(function (z) { return z && z.nextDate; })[0] || { caseNo: '123/2026', type: 'Civil Suit', court: 'Civil Judge', vadiName: 'राम प्रसाद', prativadiName: 'श्याम लाल', nextDate: ymd(new Date(Date.now() + 864e5 * 14)) };
