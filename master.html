@@ -2004,6 +2004,7 @@ $('caseForm').addEventListener('submit',e=>{e.preventDefault();if(!getCaseAdvs('
  const doSaveCase=()=>{
   let advs=getCaseAdvs('caseAdvocateBox'),vadiName=$('vadiName').value.trim(),prativadiName=$('prativadiName').value.trim(),side=$('side').value||'vadi',nextDate=$('nextDate').value,subCaseType=$('subCaseType')?.value||'',customFields=collectCaseCustomFields(old,'new','new');let item={id,history:old?.history||[],customFields,advocateId:advs[0],advocateIds:advs,caseNo:$('caseNo').value.trim(),mukhtars:mkGet('mukhtarBox'),mukhtarAam:((mkGet('mukhtarBox').find(m=>m.name)||{}).name)||'',vadiName,prativadiName,vadiMobile:$('modalVadiMobile').value.trim(),vadiEmail:$('modalVadiEmail').value.trim(),prativadiMobile:$('modalPrativadiMobile').value.trim(),prativadiEmail:$('modalPrativadiEmail').value.trim(),side,smsGreetTarget:$('smsGreetTarget').value||'auto',remLang:$('remLang').value||'default',party:side==='prativadi'?prativadiName:vadiName,vadiMobile:$('vadiMobile').value.trim(),vadiEmail:$('vadiEmail').value.trim(),prativadiMobile:$('prativadiMobile').value.trim(),prativadiEmail:$('prativadiEmail').value.trim(),mobile:(side==='prativadi'?$('prativadiMobile').value.trim():$('vadiMobile').value.trim())||$('mobile').value.trim(),email:(side==='prativadi'?$('prativadiEmail').value.trim():$('vadiEmail').value.trim())||$('email').value.trim(),court:$('court').value.trim(),type:$('type').value.trim(),subCaseType,caseDate:$('caseDate').value,nextDate,time:$('time').value.trim(),notes:old?.notes||'',created:old?.created||new Date().toISOString(),reminderSentAt:old?.reminderSentAt||null,lastSent:old?.lastSent||null,sent:old?.sent||null,inactive:!!old?.inactive,inactiveReason:old?.inactiveReason||'',inactiveAt:old?.inactiveAt||null,updatedAt:(!old||old.nextDate!==nextDate)?new Date().toISOString():(old.updatedAt||old.created||new Date().toISOString())};let idx=cases.findIndex(c=>c.id===id);if(idx>=0)cases[idx]=item;else cases.push(item);persist();console.log('Part 1 Case Data:',JSON.parse(JSON.stringify(item)));resetForm();renderAll();try{lastSig='';if(getLN())schedule({ask:true});}catch(e){};alert((idx>=0?'Case अपडेट हो गया।':'नया केस सेव हो गया।')+'\nAdvocate: '+(caseAdvNames(item)||'—'))
  };
+ {const nq={id,caseNo:$('caseNo').value.trim(),type:$('type').value.trim(),court:$('court').value.trim(),vadiName:$('vadiName').value.trim(),prativadiName:$('prativadiName').value.trim()};const nz=v=>String(v||'').toLowerCase().replace(/\s+/g,'');const unchanged=old&&['caseNo','type','court','vadiName','prativadiName'].every(k=>nz(old[k]||(k==='vadiName'?old.party:''))===nz(nq[k]));let dupHit=false;if(!unchanged){try{dupHit=!!(window.__advDupAsk&&window.__advDupAsk(nq))}catch(e){}}if(dupHit)return;}
  if(old)checkAdvocateMismatch(old,doSaveCase);else doSaveCase();
 });
 function loadEdit(id){let c=cases.find(x=>x.id===id);if(!c)return;closeAllDialogs();setCaseAdvs('caseAdvocateBox',caseAdvIds(c));$('caseNo').value=c.caseNo||'';mkSet('mukhtarBox',caseMukhtars(c));$('vadiName').value=c.vadiName||c.party||'';$('prativadiName').value=c.prativadiName||'';$('vadiMobile').value=c.vadiMobile||((c.side||'vadi')==='vadi'?c.mobile||'':'');$('vadiEmail').value=c.vadiEmail||((c.side||'vadi')==='vadi'?c.email||'':'');$('prativadiMobile').value=c.prativadiMobile||((c.side||'vadi')==='prativadi'?c.mobile||'':'');$('prativadiEmail').value=c.prativadiEmail||((c.side||'vadi')==='prativadi'?c.email||'':'');$('side').value=c.side||'vadi';$('smsGreetTarget').value=c.smsGreetTarget||'auto';$('remLang').value=c.remLang||'default';$('mobile').value=c.mobile||'';$('email').value=c.email||'';$('court').value=c.court||'';$('type').value=c.type||'';renderCaseTypeSelects();$('type').value=c.type||'';renderSubCaseTypeSelect('type','subCaseType',c.type||'');$('subCaseType').value=c.subCaseType||'';$('caseDate').value=c.caseDate||'';$('nextDate').value=c.nextDate||'';$('time').value=c.time||'';$('editId').value=id;renderCaseCustomFieldsForm('caseCustomFieldsNew','new','new',c);showTab('new',false);setTimeout(()=>{let el=$('new');if(el)window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+window.scrollY-8),behavior:'smooth'})},80)}
@@ -15041,16 +15042,17 @@ async function initFb() {
     } catch (e) { toast(errText(e)); }
     shOpen();
   }
+  window.__advVoOf = function (a) { var p = a && a.perms; return !!p && p.create === false && p.date === false && p.edit === false && p.del !== true; };
   async function viewToggle(id) {
     var a = acctById(id); if (!a || role() !== 'master') return;
-    var F = S.fb, vo = !!(a.perms && a.perms.edit === false), nvo = !vo;
-    var np = Object.assign({}, a.perms || {}, { edit: !nvo });
+    var F = S.fb, vo = window.__advVoOf(a), nvo = !vo;
+    var np = Object.assign({}, a.perms || {}, nvo ? { create: false, date: false, edit: false, del: false } : { create: true, date: true, edit: true, del: false });
     try {
-      await F.updateDoc(ref('users/' + id), { perms: np, updatedAt: F.serverTimestamp() }); a.perms = np;
+      await F.updateDoc(ref('users/' + id), { perms: np, updatedAt: F.serverTimestamp() }); a.perms = np; S.listAt = 0;
       alert(nvo ? '👁 View only ON\n' + (a.name || a.email) + ' अब सिर्फ़ ऐप देख सकता है, कुछ बदल नहीं सकता।' : '✏ View only OFF\n' + (a.name || a.email) + ' अब केस देख और बदल सकता है।');
     } catch (e) { toast(errText(e)); }
     try { await fetchList(); } catch (e) { }
-    shOpen();
+    shOpen(); if (document.getElementById('ccPerms')) { try { permsOpen(id); } catch (e) { } }
   }
   async function shMigrate() {
     if (role() !== 'master') return; var F = S.fb, L = (S.list || []).concat([S.prof]), nu = 0, nc = 0, nm = 0, sh = {};
@@ -15104,7 +15106,7 @@ function shOpen() {
     var L = shGroupOrder(S.list || []);
     var rows = L.map(function (x) { var a = x.a; var gc = x.hdr ? (x.a.role === 'master' ? 'AD000' : String(x.a.groupCode || '').replace(/^AD(\d+)$/i, function (m, d) { return 'AD' + ('000' + parseInt(d, 10)).slice(-3); })) : '';
       var hd = x.hdr ? '<div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#0f2a4a;background:#e2e8f0;border-radius:8px;padding:6px 8px;margin-top:10px"><span style="flex:1;min-width:0">' + esc(x.hdr) + '</span>' + (gc ? '<span style="display:inline-block;font-size:12px;font-weight:800;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:999px;padding:1px 8px;white-space:nowrap">👥 ' + esc(gc) + '</span>' : '') + '</div>' : '';
-      var on = a.shareOn !== false, blk = a.status === 'blocked', vo = !!(a.perms && a.perms.edit === false);
+      var on = a.shareOn !== false, blk = a.status === 'blocked', vo = window.__advVoOf(a);
       if (a.role === 'master') { var nmM = String(a.name || a.email || ''), ini = nmM.trim().split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join('').toUpperCase() || 'M'; return hd + '<div style="display:flex;align-items:center;gap:12px;border-radius:14px;padding:12px 14px;margin:8px 0 4px;background:linear-gradient(135deg,#0f2a4a 0%,#1e4a7a 100%);border:1.5px solid #d4a017;box-shadow:0 2px 8px rgba(15,42,74,.25)"><div style="flex:0 0 auto;width:48px;height:48px;border-radius:12px;background:#1b2a41;border:2px solid #d4a017;display:flex;align-items:center;justify-content:center;font:800 19px system-ui;color:#f5c542">' + esc(ini) + '</div><div style="flex:1;min-width:0"><div style="font:800 18px system-ui;color:#fff;line-height:1.2;word-break:break-word">👑 ' + esc(nmM) + '</div><div style="display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;background:#f5c542;color:#3b2a00;font:800 10.5px system-ui;letter-spacing:.4px">MASTER · ग्रुप के मालिक</div><div style="font:600 11px system-ui;color:#cbd5e1;margin-top:4px;word-break:break-all">' + esc(a.email || '') + '</div></div></div>'; }
       return hd + '<div style="display:flex;flex-wrap:nowrap;align-items:center;gap:5px;border-bottom:1px solid #e2e8f0;padding:9px 0"><div style="flex:1;min-width:0"><div style="font-weight:800;word-break:break-word;line-height:1.25;cursor:pointer;border-bottom:1px dotted #94a3b8;display:inline-block" onclick="var e=this.parentNode.querySelector(\'.shEm\');if(e)e.style.display=e.style.display===\'none\'?\'block\':\'none\'">' + (a.role === 'admin' ? '🧑‍💼 ' : '👤 ') + esc(a.name || a.email) + '</div><div class="shEm" style="display:none;font-size:11px;font-weight:700;color:#1d4ed8;word-break:break-all;margin-top:2px">✉ ' + esc(a.email || '—') + '</div><div style="font-size:11px;color:#64748b">' + esc(a.role) + (blk ? ' · 🚫 ब्लॉक' : '') + (a.wipeId ? (a.wipeDoneId === a.wipeId ? ' · ✔ फोन वाइप हो गया' : ' · ⏳ वाइप आदेश भेजा, फोन ऑनलाइन होना बाकी') : '') + '</div></div>'
         + '<button style="border:0;border-radius:8px;padding:5px 7px;font:800 11px system-ui;white-space:nowrap;background:' + (on ? '#137547' : '#94a3b8') + ';color:#fff" onclick="advCloud.shToggle(\'' + esc(a.id) + '\')">शेयर ' + (on ? 'ON' : 'OFF') + '</button>'
@@ -15139,11 +15141,12 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
       /* एक ही केस (वादी+प्रतिवादी+केस नंबर+कोर्ट+प्रकार) सर्वर पर दोबारा नहीं बनेगा: जो पहले से है उसी में अपडेट/कुछ नहीं */
       var advIdKey = function (x) { return [x.type, x.caseNo, x.court, x.vadiName, x.prativadiName].map(function (v) { return nno(v); }).join('|'); };
       var advById = {};
-      Object.keys(TS.docs || {}).forEach(function (k) { var d = TS.docs[k]; if (!d || d.del === true || !d.c) return; try { var x = typeof d.c === 'string' ? JSON.parse(d.c) : d.c; if (x && x.caseNo && !advById[advIdKey(x)]) advById[advIdKey(x)] = { key: k, doc: d }; } catch (e) { } });
+      Object.keys(TS.docs || {}).forEach(function (k) { var d = TS.docs[k]; if (!d || d.del === true || !d.c) return; try { var x = typeof d.c === 'string' ? JSON.parse(d.c) : d.c; if (x && x.caseNo && !x.dupKeep && !advById[advIdKey(x)]) advById[advIdKey(x)] = { key: k, doc: d }; } catch (e) { } });
       var advUpd = [];
       ops = ops.filter(function (o) {
         if (!o || o.del || !o.data || !o.data.c || TS.docs[me + '__' + o.id]) return true;
         var c0 = null; try { c0 = JSON.parse(o.data.c); } catch (e) { c0 = null; }
+        if (c0 && c0.dupKeep) return true;
         var hit = (c0 && c0.caseNo) ? advById[advIdKey(c0)] : null;
         if (!hit) return true;
         TS.pushed[o.id] = o.h;
@@ -15516,7 +15519,7 @@ function tsApply(snap) {
     try { var au = S.auth && S.auth.currentUser; dg += dl('Firebase लॉगिन', au ? (au.uid === me ? '✔ UID मेल खाता है' : '❌ UID अलग है') : '❌ लॉगिन नहीं (सिर्फ़ ऑफ़लाइन कैश)'); } catch (e) { }
     try { if (role() === 'user' && S.prof.parentId) { var pdoc = await F.getDoc(ref('users/' + S.prof.parentId)); dg += dl('एडमिन/मास्टर प्रोफ़ाइल', pdoc.exists() ? '✔ दिख रही है' : '❌ नहीं मिली'); } } catch (e) { dg += dl('एडमिन/मास्टर प्रोफ़ाइल', '❌ ' + (e.code || e.message)); }
     try { await F.getDocs(F.query(col('teams/' + TS.id + '/cases'), F.limit(1))); dg += dl('टीम पढ़ने की जाँच', '✔ चल गई'); } catch (e) { dg += dl('टीम पढ़ने की जाँच', '❌ ' + (e.code || e.message)); }
-    if (role() === 'user') dg += dl('ग्रुप में अपडेट का अधिकार', (S.prof.canEditMaster === true || (S.prof.perms && S.prof.perms.grpEdit === true)) ? '✔ मिला' : '— Master ने नहीं दिया');
+    if (role() === 'user') dg += dl('ग्रुप में अपडेट का अधिकार', '✔ मिला (ग्रुप में सबके केस देख/अपडेट)');
     dg += '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#0e7490;color:#fff" onclick="advCloud.teamRestart()">🔄 सर्वर से दोबारा जुड़ो</button>';
     var ex = S.prof.expiresAt, exMs = ex && ex.toMillis ? ex.toMillis() : (ex && ex.seconds ? ex.seconds * 1000 : (+ex || 0)), exOk = !exMs || exMs > Date.now(), stOk = (S.prof.status || 'active') === 'active';
     var validRow = '<div style="border-bottom:1px solid #e2e8f0;padding:6px 0">' + (exOk && stOk ? '✔ खाता चालू' + (exMs ? ' · वैधता ' + fmt(exMs) + ' तक' : '') : '<b style="color:#b91c1c">⚠ खाता बंद या वैधता ख़त्म (' + esc(String(S.prof.status || '')) + (exMs ? ' · ' + fmt(exMs) : '') + ') — इस वजह से सर्वर पढ़ना-लिखना रुका रहता है। Master से वैधता बढ़वाइए।</b>') + '</div>';
@@ -15661,12 +15664,12 @@ function permsOpen(id) {
   var grp = ((a.perms && a.perms.grpEdit) === true || a.canEditMaster === true);
   modalBox('ccPerms', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔑 अधिकार — ' + esc(a.name || a.email) + '</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccPerms\').remove()">✕</button></div>' +
     '<div style="font-size:12px;color:#334155;background:#f1f5f9;border-radius:8px;padding:8px;margin-top:8px;line-height:1.5">हर अधिकार के आगे बटन है। <b>✅ मिला है (हरा)</b> = यूज़र यह कर सकता है। <b>⛔ नहीं मिला (भूरा)</b> = यूज़र यह नहीं कर सकता। बटन दबाकर बदलें, फिर नीचे 💾 सेव करें।</div>' +
-    '<div style="margin-top:6px">' +
+    '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;font:800 13px system-ui;color:#fff;background:' + (window.__advVoOf(a) ? '#b91c1c' : '#137547') + '">' + (window.__advVoOf(a) ? '👁 View only: ON — यूज़र सिर्फ़ देख सकता है' : '✏ View only: OFF — यूज़र बदलाव कर सकता है') + '</div><div style="margin-top:6px">' +
     pg('date', '📅 तारीख़, समय और नोट बदल सकता है', p.date) +
     pg('edit', '✏ बाकी फ़ील्ड बदल सकता है (नाम, कोर्ट, मोबाइल)', p.edit) +
     pg('create', '➕ नया केस बना सकता है', p.create) +
     pg('del', '🗑 केस हटा सकता है', p.del) +
-    pg('grpEdit', '👥 ग्रुप के सभी केस/यूज़र का डेटा अपडेट कर सकता है (Master की मंज़ूरी से)', grp) +
+    '<div style="display:flex;align-items:center;gap:10px;margin:10px 0;padding:8px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px"><button type="button" disabled style="flex:0 0 118px;border:0;border-radius:8px;padding:8px 6px;font:800 12px system-ui;color:#fff;background:#137547">✅ सबको मिला</button><span style="font-weight:700;font-size:13px;line-height:1.4">👥 ग्रुप के किसी भी यूज़र के केस देख और अपडेट (तारीख़ आदि) कर सकता है — सब पर हमेशा चालू</span><input type="checkbox" id="ccp_grpEdit" hidden ' + (grp ? 'checked' : '') + '></div>' +
     pg('srv', '☁ नए केस सर्वर (क्लाउड) पर सेव हों', !(a.perms && a.perms.noSrv === true)) +
     '<div style="font-size:12px;color:#64748b;margin:-4px 0 6px 2px;line-height:1.5">☁ अगर <b>⛔ नहीं मिला</b> है: नए केस सिर्फ़ यूज़र के फ़ोन में रहेंगे। पुराने सर्वर वाले केस अपने-आप नहीं हटेंगे; उसके लिए कार्ड पर 🧹 सर्वर साफ़ करें दबाएँ।</div>' +
     pg('notif', '🔔 ग्रुप के अपडेट का नोटिफिकेशन', (a.perms && a.perms.notif) !== false) +
@@ -15681,7 +15684,7 @@ function permsOpen(id) {
 }
 async function permsSave(id) {
     var g = function (k) { var e = document.getElementById('ccp_' + k); return !!(e && e.checked); };
-    try { await S.fb.updateDoc(ref('users/' + id), { perms: { create: g('create'), date: g('date'), edit: g('edit'), del: g('del'), grpEdit: g('grpEdit'), noSrv: !g('srv'), notif: g('notif'), nNew: g('nNew'), nUpd: g('nUpd'), nDel: g('nDel'), nMail: g('nMail') }, needsApproval: g('appr'), canEditMaster: g('grpEdit'), updatedAt: S.fb.serverTimestamp() }); var m = document.getElementById('ccPerms'); if (m) m.remove(); toast('✔ अधिकार सेव हो गए'); S.listAt = 0; try { await fetchList(); } catch (x) { } draw(); } catch (e) { toast(errText(e)); }
+    try { await S.fb.updateDoc(ref('users/' + id), { perms: { create: g('create'), date: g('date'), edit: g('edit'), del: g('del'), grpEdit: g('grpEdit'), noSrv: !g('srv'), notif: g('notif'), nNew: g('nNew'), nUpd: g('nUpd'), nDel: g('nDel'), nMail: g('nMail') }, needsApproval: g('appr'), canEditMaster: g('grpEdit'), updatedAt: S.fb.serverTimestamp() }); var m = document.getElementById('ccPerms'); if (m) m.remove(); toast('✔ अधिकार सेव हो गए'); S.listAt = 0; try { await fetchList(); } catch (x) { } draw(); if (document.getElementById('ccSh')) { try { shOpen(); } catch (x) { } } } catch (e) { toast(errText(e)); }
   }
 
   /* ---------- Part 3 source filter ---------- */
@@ -17813,21 +17816,20 @@ function gnDedupe(list) {
     function waBridge() { try { var cap = window.Capacitor, P = cap && cap.Plugins, b = P && P.AdvocateBridge; if (b && typeof b.shareWhatsAppFile === 'function') return b; } catch (e) { } return null; }
     function waB64(bl) { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { var v = String(fr.result || '').split(',')[1]; v ? res(v) : rej(new Error('b64')); }; fr.onerror = function () { rej(new Error('read')); }; fr.readAsDataURL(bl); }); }
     function waClipOpen(cv, url, i, fmt) {
-      if (!(navigator.clipboard && window.ClipboardItem && navigator.clipboard.write)) { toast('इस ब्राउज़र में सीधे नंबर पर फोटो नहीं जा सकती — Share Sheet से चैट खुद चुनें'); return waShareJpg(i, fmt); }
+      if (!(navigator.clipboard && window.ClipboardItem && navigator.clipboard.write)) { toast('इस नंबर की चैट खुल रही है — टेक्स्ट भरा हुआ है (फोटो अलग से भेजनी होगी)'); var w0 = window.open(url, '_blank'); if (!w0) location.href = url; return; }
       var pr = new Promise(function (res, rej) { cv.toBlob(function (b) { b ? res(b) : rej(new Error('blob')); }, 'image/png'); });
       navigator.clipboard.write([new ClipboardItem({ 'image/png': pr })]).then(function () {
         toast('📋 फोटो कॉपी हुई — चैट खुलने पर टेक्स्ट बॉक्स में Paste दबाकर Send करें');
         var w = window.open(url, '_blank'); if (!w) location.href = url;
-      }, function () { toast('फोटो कॉपी नहीं हो सकी — Share Sheet से चैट खुद चुनें'); waShareJpg(i, fmt); });
+      }, function () { toast('फोटो कॉपी नहीं हो सकी — सिर्फ़ टेक्स्ट वाली चैट खुल रही है'); var w1 = window.open(url, '_blank'); if (!w1) location.href = url; });
     }
     function waPhotoSend(i, fmt, num) {
+      try { toast('📲 ' + num + ' की WhatsApp चैट खुल रही है…', { dur: 2500 }); } catch (e) { }
       var txt = waTxt(i, fmt), cv; try { cv = mCanvas(i); } catch (e) { cv = null; }
       if (!cv) return alert('⚠️ JPG तैयार नहीं हो सकी — कुछ भी भेजा नहीं गया।');
       var url = mkUrl('whatsapp', num, txt), ph = String(num).replace(/\D/g, ''); if (ph.length === 10) ph = '91' + ph;
       var br = waBridge();
       if (!br) {
-        var cs = false; try { cs = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.jpg', { type: 'image/jpeg' })] })); } catch (e) { }
-        if (cs) { try { toast('👉 WhatsApp में यह नंबर चुनें: ' + num, { dur: 4500 }); } catch (e) { toast('👉 WhatsApp में यह नंबर चुनें: ' + num); } return waShareJpg(i, fmt); }
         return waClipOpen(cv, url, i, fmt);
       }
       cv.toBlob(function (bl) {
@@ -18187,7 +18189,24 @@ function gnDedupe(list) {
           P((sc && sc.name || u) + (sc && sc.team ? ' [टीम]' : '') + ': ' + raw.length + ' केस' + (dr ? ' · ' + dr + ' दोहरी कॉपी छुपी' : '') + (sel ? '' : ' · ❌ इस खाते को दिखाने की अनुमति/ग्रुप नहीं'));
         });
         if (!uids.length) P('⚠️ कोई सर्वर-स्रोत लोड नहीं हुआ', 1);
-        H('सिर्फ़ इस फोन में हैं, सर्वर पर नहीं मिले');
+        H('सर्वर की सूची से सीधा मिलान (टीम डॉक्यूमेंट)');
+        try {
+          var docs = TS.docs || {}, live = Object.keys(docs).filter(function (k) { var d = docs[k]; return d && d.del !== true && d.c; }), byO = {}, keyMap = {}, me = S.prof && S.prof.id;
+          live.forEach(function (k) { var d = docs[k]; byO[d.ownerName || d.owner] = (byO[d.ownerName || d.owner] || 0) + 1; try { var x = typeof d.c === 'string' ? JSON.parse(d.c) : d.c; if (x) keyMap[ckey(x)] = k; } catch (e) { } });
+          P('सर्वर पर चालू केस कुल: ' + live.length + '   ' + Object.keys(byO).map(function (n) { return n + '=' + byO[n]; }).join(', '));
+          P('कनेक्शन: ' + (TS.off ? 'जुड़ा' : '❌ बंद') + (S.tsErr ? ' · त्रुटि ' + S.tsErr : '') + (TS.first ? ' · पहला डेटा आना बाकी' : '') + (TS.busy ? ' · भेजना जारी' : '') + (window.__advViewOnly ? ' · ⚠ अभी सिर्फ़ देखने वाला दृश्य (भेजना बंद)' : ''), TS.first || !TS.off);
+          var miss = [];
+          own.forEach(function (c) {
+            if (docs[me + '__' + c.id] && docs[me + '__' + c.id].del !== true) return;
+            var why = ''; try { if (isBlankCase(c)) why = 'केस लगभग खाली है (भेजा नहीं जाता)'; } catch (e) { }
+            if (!why && keyMap[ckey(c)]) why = 'वही केस सर्वर पर दूसरी आईडी से है (दोहरा होने से नहीं भेजा)';
+            if (!why && TS.pushed && TS.pushed[c.id] !== undefined) why = 'फोन मानता है भेज दिया, पर सर्वर पर नहीं मिला';
+            if (!why) why = 'अभी भेजा ही नहीं गया';
+            miss.push({ c: c, why: why });
+          });
+          if (!miss.length) P('✔ इस फोन के सारे ' + own.length + ' केस सर्वर पर मौजूद हैं'); else { P('❌ ' + miss.length + ' केस सर्वर पर नहीं हैं:', 1); miss.forEach(function (m) { P('• ' + lab(m.c) + '\n   कारण: ' + m.why, 1); }); }
+        } catch (e) { P('मिलान नहीं हो सका: ' + e.message, 1); }
+        H('(पुरानी जाँच — सिर्फ़ यूज़र वाले फोन पर सही; Master पर ऊपर वाला मिलान देखें)');
         var only = own.filter(function (c) { return !c.caseNo || !allNo[nno(c.caseNo)]; });
         if (!only.length) P('✔ कोई नहीं — सब अपने केस सर्वर पर हैं'); else only.slice(0, 40).forEach(function (c) { P('• ' + lab(c) + (c.caseNo ? '' : '  ← केस नंबर खाली'), 1); });
         H('छुपी हुई दोहरी कॉपियाँ (सूची)');
@@ -18207,11 +18226,186 @@ function gnDedupe(list) {
         var row = E('div', 'display:flex;gap:8px;margin-top:12px');
         function bt(t, bg, col, fn) { var b = E('button', 'flex:1;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:' + bg + ';color:' + col, t); b.type = 'button'; b.onclick = fn; return b; }
         row.appendChild(bt('📋 रिपोर्ट कॉपी', '#e2e8f0', '#0f2a4a', function () { try { navigator.clipboard.writeText(d.R); toast('रिपोर्ट कॉपी हो गई'); } catch (e) { alert(d.R); } }));
+        row.appendChild(bt('⬆ अभी भेजें', '#dcfce7', '#166534', function () { try { TS.force = false; teamPush(); toast('सर्वर पर भेजना शुरू'); setTimeout(function () { open(); }, 2500); } catch (e) { alert(e.message); } }));
         row.appendChild(bt('🔄 दोबारा मिलान', '#fef3c7', '#92400e', function () { try { ovApply(); } catch (e) { } open(); }));
         row.appendChild(bt('✕ बंद', '#0f2a4a', '#fff', function () { o.remove(); }));
         c.appendChild(row); o.appendChild(c); o.addEventListener('click', function (e) { if (e.target === o) o.remove(); }); D.body.appendChild(o);
       }
       window.__advCaseDiag = { open: open };
+    })();
+    /* ===== final-20261218c: कॉपी केस रोकना — वही केस पहले से है तो सेव नहीं होगा, किसने बनाया/अगली तारीख बताएगा ===== */
+    (function () {
+      var D = document;
+      function dtf(s) { try { var p = String(s || '').split('-'); return p.length === 3 ? p[2] + '-' + p[1] + '-' + p[0] : (s || '—'); } catch (e) { return s || '—'; } }
+      function k1(c) { return nno(c.type) + '|' + nno(c.caseNo) + '|' + nno(c.court) + '|' + nno(c.vadiName) + '|' + nno(c.prativadiName); }
+      function k2(c) { return nno(c.caseNo) + '|' + nno(c.vadiName) + '|' + nno(c.prativadiName); }
+      function k4(c) { return nno(c.caseNo) + '|' + nno(c.court) + '|' + nno(c.vadiName || c.party) + '|' + nno(c.prativadiName); }
+      function same(a, b) { return !!(nno(a.caseNo) && nno(b.caseNo) && k4(a) === k4(b)); }
+      function find(q) {
+        var me = S.prof && S.prof.id, hit = null;
+        try { (cases || []).forEach(function (c) { if (hit || !c || String(c.id) === String(q.id) || String(c._ownId || '') === String(q.id)) return; if (same(q, c)) hit = { c: c, by: c._ov ? (c.createdByName || (OV.srcs[c._srcUid] || {}).name || 'ग्रुप का सदस्य') : 'आपने खुद (इसी फोन में)' }; }); } catch (e) { }
+        if (hit) return hit;
+        try { var docs = TS.docs || {}; Object.keys(docs).forEach(function (k) { var d = docs[k]; if (hit || !d || d.del === true || !d.c) return; if (me && k === me + '__' + q.id) return; var x; try { x = typeof d.c === 'string' ? JSON.parse(d.c) : d.c; } catch (e) { return; } if (x && same(q, x)) hit = { c: x, by: d.ownerName || d.by || 'ग्रुप का सदस्य' }; }); } catch (e) { }
+        if (hit) return hit;
+        try { Object.keys(OV.srcs || {}).forEach(function (u) { var sc = OV.srcs[u]; (srcCases(u) || []).forEach(function (c) { if (hit || !c) return; if (same(q, c)) hit = { c: c, by: (sc && sc.name) || 'ग्रुप का सदस्य' }; }); }); } catch (e) { }
+        return hit;
+      }
+      function show(h) {
+        var c = h.c, old = D.getElementById('advDupBox'); if (old) old.remove();
+        var o = D.createElement('div'); o.id = 'advDupBox'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483200;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:14px;font-family:system-ui,sans-serif';
+        function row(a, b) { return '<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #fde4b5"><span style="flex:0 0 38%;color:#7c4a03;font-weight:700">' + a + '</span><b style="flex:1;overflow-wrap:anywhere">' + esc(b || '—') + '</b></div>'; }
+        o.innerHTML = '<div style="background:#fff;border-radius:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto;padding:16px;border:3px solid #f59e0b"><div style="font:900 18px system-ui;color:#b45309">⚠️ यह कॉपी केस है — सेव नहीं हुआ</div><div style="font:600 13.5px/1.5 system-ui;color:#475569;margin:6px 0 8px">यही केस पहले से मौजूद है, इसलिए दोबारा नहीं बनेगा। नीचे उसकी जानकारी है — वहीं जाकर देखें/अपडेट करें।</div><div style="background:#fff8e6;border-radius:12px;padding:6px 12px;font-size:14px">' +
+          row('👤 किसने बनाया', h.by) + row('केस नंबर', c.caseNo) + row('वादी', c.vadiName) + row('प्रतिवादी', c.prativadiName) + row('कोर्ट', c.court) + row('केस प्रकार', c.type) + row('पिछली तारीख', dtf(c.caseDate)) + row('📅 अगली तारीख', dtf(c.nextDate)) + (c.time ? row('समय', c.time) : '') + '</div><button type="button" style="width:100%;margin-top:12px;border:0;border-radius:12px;padding:12px;font:800 15px system-ui;background:#0f2a4a;color:#fff">ठीक है</button></div>';
+        o.querySelector('button').onclick = function () { o.remove(); }; D.body.appendChild(o);
+      }
+      window.__advDupAsk = function (q) { var h = null; try { h = find(q); } catch (e) { } if (!h) return false; show(h); return true; };
+    })();
+    /* ===== final-20261218d: कॉपी केस अपने-आप हटना (हर फोन पर) + विवरण पॉपअप + प्रीव्यू/PDF ===== */
+    (function () {
+      var D = document, LOG = 'advDupLog', BK = 'advDupTrash', busy = 0, lastRun = 0;
+      function ld(k) { try { return JSON.parse(localStorage.getItem(k) || '[]') || []; } catch (e) { return []; } }
+      function sv(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+      function k4(c) { return nno(c.caseNo) + '|' + nno(c.court) + '|' + nno(c.vadiName || c.party) + '|' + nno(c.prativadiName); }
+      function dtf(s) { var p = String(s || '').split('-'); return p.length === 3 && p[0].length === 4 ? p[2] + '-' + p[1] + '-' + p[0] : (s || '—'); }
+      function tms(c, d) { var t = Date.parse((c && c.created) || ''); if (!isNaN(t)) return t; try { var h = (c && c.hist) || [], m = 0; h.forEach(function (x) { if (x && x.at && (!m || x.at < m)) m = x.at; }); if (m) return m; } catch (e) { } if (d && d.at && d.at.toMillis) { try { return d.at.toMillis(); } catch (e) { } } return 0; }
+      function live(d) { return d && d.del !== true && d.c; }
+      function parse(d) { try { return typeof d.c === 'string' ? JSON.parse(d.c) : d.c; } catch (e) { return null; } }
+      function sweep() {
+        if (busy) return; busy = 1;
+        try {
+          if (!S.prof || !TS.id || TS.first || !TS.off || window.__advViewOnly || document.hidden) return;
+          if (window.__advSlGate && !window.__advSlGate()) return;
+          var me = S.prof.id, docs = TS.docs || {}, mine = [], oth = [], rem = [], gone = {};
+          (cases || []).forEach(function (c) { if (!c) return; if (c._ov || String(c.id).indexOf('ov_') === 0) { if (c.dupKeep) return; oth.push({ c: c, by: c.createdByName || (OV.srcs[c._srcUid] || {}).name || 'ग्रुप का सदस्य', srv: 1, t: tms(c) }); } else if (c.caseNo && !c.dupKeep) mine.push(c); });
+          Object.keys(docs).forEach(function (k) { var d = docs[k]; if (!live(d) || d.owner === me || k.indexOf(me + '__') === 0) return; var x = parse(d); if (x && x.caseNo && !x.dupKeep) oth.push({ c: x, by: d.ownerName || 'ग्रुप का सदस्य', srv: 1, t: tms(x, d) }); });
+          var onSrv = function (c) { var d = docs[me + '__' + c.id]; return !!(live(d)); };
+          mine.sort(function (a, b) { return tms(a) - tms(b); });
+          mine.forEach(function (c) {
+            if (gone[c.id]) return; var k = k4(c), hit = null, mySrv = onSrv(c);
+            oth.forEach(function (o) { if (!hit && k4(o.c) === k) hit = { c: o.c, by: o.by, t: o.t }; });
+            if (hit) { if (!mySrv) { rem.push({ c: c, keep: hit }); gone[c.id] = 1; return; } var ot = hit.t || 0, mt = tms(c); if (ot && mt && ot < mt) { rem.push({ c: c, keep: hit }); gone[c.id] = 1; return; } if (ot && mt && ot === mt && String(hit.c.id || '') < String(c.id)) { rem.push({ c: c, keep: hit }); gone[c.id] = 1; return; } }
+            mine.forEach(function (o) { if (o === c || gone[o.id] || gone[c.id] || k4(o) !== k) return; var oSrv = onSrv(o), drop = null, keepC = null; if (mySrv && !oSrv) { drop = o; keepC = c; } else if (!mySrv && oSrv) { drop = c; keepC = o; } else { drop = tms(o) >= tms(c) ? o : c; keepC = drop === o ? c : o; } rem.push({ c: drop, keep: { c: keepC, by: 'आप (इसी फोन में)', t: tms(keepC) } }); gone[drop.id] = 1; });
+          });
+          if (!rem.length) return; if (rem.length > 30) { try { toast('⚠️ ' + rem.length + ' कॉपी केस मिले — बहुत ज़्यादा हैं, अपने-आप नहीं हटाए। 🔢 केस गिनती जाँच देखें।'); } catch (e) { } return; }
+          var ids = {}; rem.forEach(function (r) { ids[String(r.c.id)] = 1; });
+          var bk = ld(BK); rem.forEach(function (r) { bk.push({ at: Date.now(), c: r.c }); }); sv(BK, bk.slice(-200));
+          edOwn(function () { cases = cases.filter(function (c) { return !(c && !c._ov && ids[String(c.id)]); }); });
+          var lg = ld(LOG), now = Date.now(), recs = rem.map(function (r) { return { at: now, rem: r.c, keep: r.keep.c, by: r.keep.by }; });
+          sv(LOG, lg.concat(recs).slice(-100)); try { setTimeout(function () { teamPush(); }, 600); } catch (e) { }
+          try { window.__advDupReport && window.__advDupReport(recs); } catch (e) { } show(recs, true);
+        } catch (e) { try { console.error(e); } catch (x) { } } finally { busy = 0; }
+      }
+      var FL = [['caseNo', 'केस नंबर'], ['court', 'कोर्ट'], ['type', 'केस प्रकार'], ['vadiName', 'वादी'], ['prativadiName', 'प्रतिवादी'], ['caseDate', 'पिछली तारीख'], ['nextDate', 'अगली तारीख'], ['time', 'समय'], ['mobile', 'मोबाइल'], ['notes', 'नोट'], ['created', 'बनने का समय']];
+      function val(c, f) { var v = c ? c[f] : ''; if (f === 'vadiName' && !v) v = c && c.party; if (f === 'caseDate' || f === 'nextDate') return dtf(v); if (f === 'created') { var t = Date.parse(v || ''); return isNaN(t) ? '—' : new Date(t).toLocaleString(); } return v ? String(v) : '—'; }
+      function X(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+      function diffs(r) { var o = []; FL.forEach(function (f) { if (f[0] === 'created') return; if (val(r.rem, f[0]) !== val(r.keep, f[0])) o.push(f[1]); }); return o; }
+      function reportHtml(recs) {
+        var h = '<html><head><meta charset="utf-8"><title>कॉपी केस रिपोर्ट</title><style>body{font-family:Arial,"Noto Sans Devanagari",sans-serif;padding:14px;color:#142b4a}h1{font-size:19px;margin:0 0 4px}.m{color:#64748b;font-size:12px;margin-bottom:12px}.c{border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;margin:0 0 14px;page-break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left;vertical-align:top}th{background:#eef2ff}.d{background:#fff1f0;font-weight:700}.ok{color:#137547;font-weight:800}.bad{color:#b42318;font-weight:800}@media print{button{display:none}}</style></head><body><h1>⚠️ कॉपी केस रिपोर्ट</h1><div class="m">बनाई गई: ' + X(new Date().toLocaleString()) + ' · खाता: ' + X((S.prof && (S.prof.name || S.prof.email)) || '') + ' · कुल ' + recs.length + ' कॉपी केस</div>';
+        recs.forEach(function (r, i) {
+          var df = diffs(r);
+          h += '<div class="c"><b>' + (i + 1) + '. केस ' + X(r.rem.caseNo) + ' — ' + X(val(r.rem, 'vadiName')) + ' vs ' + X(val(r.rem, 'prativadiName')) + '</b><div style="margin:4px 0 6px">मूल केस बनाने वाला/रखने वाला: <b>' + X(r.by || '—') + '</b> · ' + (df.length ? '<span class="bad">अंतर: ' + X(df.join(', ')) + '</span>' : '<span class="ok">सारा डेटा मेल खाता है</span>') + '</div><table><tr><th>विवरण</th><th>हटाई गई कॉपी</th><th>रखा गया मूल केस</th></tr>';
+          FL.forEach(function (f) { var a = val(r.rem, f[0]), b = val(r.keep, f[0]); h += '<tr><td>' + f[1] + '</td><td class="' + (a !== b && f[0] !== 'created' ? 'd' : '') + '">' + X(a) + '</td><td class="' + (a !== b && f[0] !== 'created' ? 'd' : '') + '">' + X(b) + '</td></tr>'; });
+          h += '</table></div>';
+        });
+        return h + '</body></html>';
+      }
+      function preview(recs) {
+        var o = D.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#fff;display:flex;flex-direction:column'; o.id = 'advDupPrev';
+        var bar = D.createElement('div'); bar.style.cssText = 'display:flex;gap:8px;padding:8px;background:#0f2a4a'; var fr = D.createElement('iframe'); fr.style.cssText = 'flex:1;border:0;width:100%;background:#fff'; fr.srcdoc = reportHtml(recs);
+        function b(t, bg, col, fn) { var x = D.createElement('button'); x.type = 'button'; x.textContent = t; x.style.cssText = 'flex:1;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:' + bg + ';color:' + col; x.onclick = fn; bar.appendChild(x); }
+        b('🖨 Print / PDF सेव करें', '#16a34a', '#fff', function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { alert('Print नहीं खुला: ' + e.message); } });
+        b('✕ बंद', '#e2e8f0', '#0f2a4a', function () { o.remove(); }); o.appendChild(bar); o.appendChild(fr); D.body.appendChild(o);
+      }
+      function show(recs, auto) {
+        var old = D.getElementById('advDupAuto'); if (old) old.remove();
+        var o = D.createElement('div'); o.id = 'advDupAuto'; o.style.cssText = 'position:fixed;inset:0;z-index:2147483645;background:rgba(15,23,42,.65);display:flex;align-items:center;justify-content:center;padding:12px;font-family:system-ui,sans-serif';
+        var h = '<div style="background:#fff;border-radius:18px;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:14px;border:3px solid #f59e0b"><div style="font:900 17px system-ui;color:#b45309">⚠️ ' + (auto ? recs.length + ' कॉपी केस हटाए गए' : 'कॉपी केस रिपोर्ट') + '</div><div style="font:600 13px/1.5 system-ui;color:#475569;margin:5px 0 8px">' + (auto ? 'ये केस पहले से मौजूद थे (केस नंबर + कोर्ट + वादी + प्रतिवादी मेल खाए), इसलिए ऐप और सर्वर पर नहीं रखे गए।' : 'पहले हटे कॉपी केसों की सूची।') + '</div>';
+        recs.forEach(function (r, i) {
+          var df = diffs(r), same = !df.length;
+          h += '<div style="border:1.5px solid #fde4b5;background:#fff8e6;border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:13.5px"><b>' + (i + 1) + '. ' + X(r.rem.caseNo) + ' · ' + X(val(r.rem, 'vadiName')) + ' vs ' + X(val(r.rem, 'prativadiName')) + '</b><div style="color:#475569">' + X(val(r.rem, 'court')) + '</div>' +
+            '<div style="margin-top:4px">👤 मूल केस: <b>' + X(r.by || '—') + '</b></div><div>📅 मूल केस की अगली तारीख: <b>' + X(dtf(r.keep.nextDate)) + '</b>' + (same ? '' : ' <span style="color:#b42318">(हटाई गई कॉपी की: ' + X(dtf(r.rem.nextDate)) + ')</span>') + '</div><div style="margin-top:3px;font-weight:800;color:' + (same ? '#137547' : '#b42318') + '">' + (same ? '✔ पिछले केस से सारा डेटा मेल खाता है' : '≠ अंतर: ' + X(df.join(', '))) + '</div></div>';
+        });
+        h += '<div style="display:flex;gap:8px;margin-top:6px"><button type="button" id="dupPv" style="flex:1;border:0;border-radius:12px;padding:12px;font:800 14px system-ui;background:#fef3c7;color:#92400e">🖨 प्रीव्यू / PDF</button><button type="button" id="dupOk" style="flex:1;border:0;border-radius:12px;padding:12px;font:800 15px system-ui;background:#0f2a4a;color:#fff">ठीक है</button></div></div>';
+        o.innerHTML = h; D.body.appendChild(o); o.querySelector('#dupOk').onclick = function () { o.remove(); }; o.querySelector('#dupPv').onclick = function () { preview(recs); };
+      }
+      setInterval(sweep, 8000); setTimeout(sweep, 5000);
+      window.__advDupPreview = preview; window.__advDupSweep = sweep; window.__advDupLogOpen = function () { var l = ld(LOG); if (!l.length) { try { toast('कोई कॉपी केस रिकॉर्ड नहीं है'); } catch (e) { } return; } show(l.slice(-30), false); };
+    })();
+    /* ===== final-20261218e: हर चेकबॉक्स — गहरा बॉर्डर + टच पर हरा ✓ ===== */
+    (function () {
+      try {
+        var A = '#p2AdvBox,#caseAdvocateBox,#updAdvBox,#nextAdvBox,#catAdvBox,#reportAdvBox';
+        var sel = function (suf) { return A.split(',').map(function (i) { return 'html body ' + i + ' .opt input[type=checkbox]' + suf + ',html body ' + i + ' .msel-panel input[type=checkbox]' + suf; }).join(','); };
+        var css = 'html body input[type=checkbox]:not([hidden]):not([data-adv-nostyle]){-webkit-appearance:none;appearance:none;display:inline-block;width:24px;height:24px;min-width:24px;flex:0 0 24px;margin:0 8px 0 0;padding:0;border:2.5px solid #1e293b!important;border-radius:7px!important;background:#fff!important;position:relative;vertical-align:middle;box-sizing:border-box;cursor:pointer;box-shadow:none}' +
+          'html body input[type=checkbox]:not([hidden]):not([data-adv-nostyle]):checked{background:#16a34a!important;border-color:#0b5d2a!important}' +
+          'html body input[type=checkbox]:not([hidden]):not([data-adv-nostyle]):checked::after{content:"";position:absolute;left:6.5px;top:1.5px;width:6px;height:12px;border:solid #fff;border-width:0 3.2px 3.2px 0;transform:rotate(45deg)}' +
+          'html body input[type=checkbox]:not([hidden]):not([data-adv-nostyle]):active{transform:scale(.92)}' +
+          sel('') + '{width:24px!important;height:24px!important;min-width:24px;border:2.5px solid #1e293b!important;border-radius:7px!important;background:#fff!important;box-shadow:none!important}' +
+          sel(':checked') + '{background:#16a34a!important;border-color:#0b5d2a!important;box-shadow:none!important}' +
+          sel(':checked::after') + '{content:"";position:absolute;left:6.5px;top:1.5px;width:6px;height:12px;border:solid #fff;border-width:0 3.2px 3.2px 0;transform:rotate(45deg);background:none}';
+        var st = document.createElement('style'); st.id = 'advTickCss'; st.textContent = css; document.head.appendChild(st);
+      } catch (e) { }
+    })();
+    /* ===== final-20261218e: हटाए कॉपी केस → Master/Admin तक + रिस्टोर ===== */
+    (function () {
+      var D = document, Q = 'advDupOut', DUP = { docs: {}, offs: {}, uid: '', n: 0, err: '' };
+      function ld(k) { try { return JSON.parse(localStorage.getItem(k) || '[]') || []; } catch (e) { return []; } }
+      function sv(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+      function X(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+      function pj(s) { try { return typeof s === 'string' ? JSON.parse(s) : (s || {}); } catch (e) { return {}; } }
+      function dtf(s) { var p = String(s || '').split('-'); return p.length === 3 && p[0].length === 4 ? p[2] + '-' + p[1] + '-' + p[0] : (s || '—'); }
+      window.__advDupReport = function (recs) {
+        var q = ld(Q); recs.forEach(function (r) { q.push({ id: String(r.at) + '_' + String(r.rem.id), at: r.at, rem: JSON.stringify(r.rem), keep: JSON.stringify(r.keep), by: r.by || '' }); });
+        sv(Q, q.slice(-100)); flush();
+      };
+      var fb = 0;
+      async function flush() {
+        if (fb || !S.fb || !S.prof || !TS.id || !navigator.onLine) return; var q = ld(Q); if (!q.length) return; fb = 1; var left = [], F = S.fb;
+        try {
+          for (var i = 0; i < q.length; i++) {
+            var it = q[i], c = pj(it.rem);
+            try { await F.addDoc(col('teams/' + TS.id + '/conflicts'), { kind: 'dup', status: 'dup', caseKey: S.prof.id + '__' + c.id, cid: String(c.id), caseNo: String(c.caseNo || ''), c: it.rem, keepC: it.keep, keepBy: it.by, byUid: S.prof.id, byName: S.prof.name || S.prof.email || '', byEmail: S.prof.email || '', at: F.serverTimestamp(), atMs: it.at }); }
+            catch (e) { left.push(it); DUP.err = (e && (e.code || e.message)) || 'error'; }
+          }
+          if (left.length === 0) DUP.err = '';
+        } finally { sv(Q, left); fb = 0; }
+      }
+      function tick() {
+        try { flush(); } catch (e) { }
+        if (!S.prof || !S.fb || !S.db || (role() !== 'master' && role() !== 'admin')) return;
+        if (DUP.uid !== S.prof.id) { Object.keys(DUP.offs).forEach(function (t) { try { DUP.offs[t](); } catch (e) { } }); DUP.offs = {}; DUP.docs = {}; DUP.uid = S.prof.id; }
+        var tids = [S.prof.id]; if (role() === 'master') (S.list || []).forEach(function (x) { if (x.role === 'admin' && tids.indexOf(x.id) < 0) tids.push(x.id); });
+        tids.forEach(function (t) {
+          if (DUP.offs[t]) return; DUP.offs[t] = function () { }; var first = true;
+          try { DUP.offs[t] = S.fb.onSnapshot(S.fb.query(col('teams/' + t + '/conflicts'), S.fb.where('status', '==', 'dup')), function (snap) { var m = {}, fresh = 0; snap.forEach(function (d) { m[d.id] = d.data(); if (!DUP.docs[t] || !DUP.docs[t][d.id]) fresh++; }); DUP.docs[t] = m; if (!first && fresh) { try { toast('🗑 ' + fresh + ' कॉपी केस अपने-आप हटे — टूल्स → हटाए कॉपी केस'); } catch (e) { } } first = false; if (D.getElementById('ccDupMgr')) mgr(); }, function () { }); } catch (e) { }
+        });
+      }
+      function rows() { var o = []; Object.keys(DUP.docs).forEach(function (t) { Object.keys(DUP.docs[t]).forEach(function (id) { o.push({ t: t, id: id, d: DUP.docs[t][id] }); }); }); o.sort(function (a, b) { return (b.d.atMs || 0) - (a.d.atMs || 0); }); return o; }
+      function recOf(r) { return { rem: pj(r.d.c), keep: pj(r.d.keepC), by: r.d.keepBy || '', at: r.d.atMs || 0 }; }
+      function mgr() {
+        var L = rows(), q = ld(Q), h = '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🗑 हटाए कॉपी केस (' + L.length + ')</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccDupMgr\').remove()">✕</button></div><div style="font-size:12px;color:#64748b;margin:4px 0">ये केस किसी फ़ोन पर पहले से मौजूद केस की कॉपी निकले, इसलिए अपने-आप हटे। ♻ रिस्टोर दबाने पर केस <b>आपकी अपनी सूची</b> में नई कॉपी के रूप में आ जाता है और दोबारा नहीं हटेगा।' + (q.length ? ' <span style="color:#b45309">⏳ ' + q.length + ' रिकॉर्ड इस फ़ोन से सर्वर पर जाना बाकी' + (DUP.err ? ' (' + X(DUP.err) + ')' : '') + '</span>' : '') + '</div>';
+        if (L.length) h += '<button style="width:100%;border:0;border-radius:10px;padding:10px;margin:6px 0;font:800 13px system-ui;background:#fef3c7;color:#92400e" onclick="window.__advDupMgrPrint()">🖨 सबकी रिपोर्ट — प्रीव्यू / PDF</button>';
+        h += L.map(function (r, i) {
+          var rc = pj(r.d.c), kc = pj(r.d.keepC), when = ''; try { when = r.d.at && r.d.at.toDate ? r.d.at.toDate().toLocaleString() : new Date(r.d.atMs || 0).toLocaleString(); } catch (e) { }
+          var same = ['caseDate', 'nextDate', 'time', 'type', 'notes', 'vadiMobile'].every(function (k) { return String(rc[k] || '') === String(kc[k] || ''); });
+          return '<div style="border:1.5px solid #fde4b5;background:#fff8e6;border-radius:12px;padding:9px 10px;margin:8px 0;font-size:13px"><b>' + X(rc.caseNo || r.d.caseNo || '') + ' · ' + X((rc.vadiName || rc.party || '—') + ' बनाम ' + (rc.prativadiName || '—')) + '</b><div style="color:#475569">' + X(rc.court || '') + '</div><div style="margin-top:3px">📱 हटा: <b>' + X(r.d.byName || '') + '</b> के फ़ोन से · ' + X(when) + '</div><div>👤 मूल केस: <b>' + X(r.d.keepBy || '—') + '</b> · अगली तारीख: <b>' + X(dtf(kc.nextDate)) + '</b>' + (String(rc.nextDate || '') !== String(kc.nextDate || '') ? ' <span style="color:#b42318">(कॉपी की: ' + X(dtf(rc.nextDate)) + ')</span>' : '') + '</div><div style="font-weight:800;color:' + (same ? '#137547' : '#b42318') + '">' + (same ? '✔ डेटा मेल खाता है' : '≠ कुछ डेटा अलग था') + '</div><div style="display:flex;gap:6px;margin-top:7px"><button style="flex:1;border:0;border-radius:8px;padding:9px;font:800 12px system-ui;background:#137547;color:#fff" onclick="window.__advDupRestore(\'' + r.t + '\',\'' + r.id + '\')">♻ रिस्टोर</button><button style="flex:1;border:0;border-radius:8px;padding:9px;font:800 12px system-ui;background:#e0e7ff;color:#1e3a8a" onclick="window.__advDupMgrPrint(' + i + ')">🖨 रिपोर्ट</button><button style="flex:1;border:0;border-radius:8px;padding:9px;font:800 12px system-ui;background:#e2e8f0;color:#0f2a4a" onclick="window.__advDupDismiss(\'' + r.t + '\',\'' + r.id + '\')">✕ हटाएँ</button></div></div>';
+        }).join('') || '<div style="color:#64748b;margin:12px 0">अभी कोई हटा हुआ कॉपी केस नहीं है।</div>';
+        modalBox('ccDupMgr', h);
+      }
+      window.__advDupMgr = mgr;
+      window.__advDupMgrPrint = function (i) { var L = rows().map(recOf); if (typeof i === 'number') L = [L[i]]; if (window.__advDupPreview && L.length) window.__advDupPreview(L); };
+      window.__advDupRestore = async function (t, id) {
+        var r = DUP.docs[t] && DUP.docs[t][id]; if (!r) return; var c = pj(r.c); if (!c || !c.caseNo) { toast('❌ केस का डेटा नहीं मिला'); return; }
+        try {
+          delete c._ov; delete c._srcUid; delete c._rawId; delete c._disp; c.id = 'rs' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); c.dupKeep = true; c.restoredFrom = r.byName || '';
+          edOwn(function () { cases.push(c); });
+          await S.fb.updateDoc(ref('teams/' + t + '/conflicts/' + id), { status: 'restored', resolvedBy: S.prof.id, resolvedAt: S.fb.serverTimestamp() });
+          toast('♻ केस ' + c.caseNo + ' रिस्टोर हो गया (आपकी सूची में)'); try { setTimeout(function () { teamPush(); }, 500); } catch (e) { }
+          if (DUP.docs[t]) delete DUP.docs[t][id]; mgr();
+        } catch (e) { toast('❌ ' + ((e && (e.code || e.message)) || 'error')); }
+      };
+      window.__advDupDismiss = async function (t, id) { try { await S.fb.updateDoc(ref('teams/' + t + '/conflicts/' + id), { status: 'dismissed', resolvedBy: S.prof.id, resolvedAt: S.fb.serverTimestamp() }); if (DUP.docs[t]) delete DUP.docs[t][id]; mgr(); } catch (e) { toast('❌ ' + ((e && (e.code || e.message)) || 'error')); } };
+      setInterval(tick, 6000); setTimeout(tick, 4000);
     })();
     function mailSample() {
       var c = gnCases().filter(function (z) { return z && z.nextDate; })[0] || { caseNo: '123/2026', type: 'Civil Suit', court: 'Civil Judge', vadiName: 'राम प्रसाद', prativadiName: 'श्याम लाल', nextDate: ymd(new Date(Date.now() + 864e5 * 14)) };
@@ -19569,7 +19763,7 @@ function gnDedupe(list) {
           ['🔍', 'सिंक जाँच', function () { syncCheck(); }],
           ['🧩', 'छिपे / मर्ज केस', function () { api.hiddenCases(); }],
           ['📜', 'अपडेट इतिहास', function () { api.updHistory(); }]
-        ], m = D.createElement('div'); m.id = 'ccToolsList'; if (window.__advWish && window.__advWish.open) items.push(['🎉', 'त्योहार विश', function () { window.__advWish.open(); }]); if (window.__advCaseDiag) items.push(['🔢', 'केस गिनती जाँच', function () { window.__advCaseDiag.open(); }]);
+        ], m = D.createElement('div'); m.id = 'ccToolsList'; if (window.__advWish && window.__advWish.open) items.push(['🎉', 'त्योहार विश', function () { window.__advWish.open(); }]); if (window.__advCaseDiag) items.push(['🔢', 'केस गिनती जाँच', function () { window.__advCaseDiag.open(); }]); if (window.__advDupMgr) items.push(['🗑', 'हटाए कॉपी केस (Master)', function () { window.__advDupMgr(); }]); if (window.__advDupLogOpen) items.push(['🧾', 'कॉपी केस रिपोर्ट', function () { window.__advDupLogOpen(); }]);
         items.forEach(function (it) {
           var x = D.createElement('button'); x.type = 'button'; x.innerHTML = '<span style="font-size:18px;width:24px;text-align:center">' + it[0] + '</span><span>' + it[1] + '</span>';
           x.onclick = function () { closeT(); try { it[2](); } catch (e) { try { toast('⚠ ' + (e && e.message ? e.message : 'नहीं खुल पाया')); } catch (e2) { } } }; m.appendChild(x);
