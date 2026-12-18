@@ -15488,6 +15488,7 @@ function tsApply(snap) {
     var row = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding:6px 0"><span style="flex:0 0 auto">' + a + '</span><b style="text-align:right;overflow-wrap:anywhere">' + b + '</b></div>'; };
     var h = '';
     if (S.prof && S.prof.email) h += row('ईमेल', esc(S.prof.email));
+    if (S.prof && (S.prof.userId || S.prof.role === 'master')) h += row('User ID', esc(S.prof.userId || 'AD000'));
     if (S.prevLogin) h += row('Last login', esc(S.prevLogin));
     try { h += '<pre style="white-space:pre-wrap;font-size:10px;line-height:1.35;margin:6px 0;max-height:170px;overflow:auto;background:#f1f5f9;border-radius:8px;padding:6px">' + esc(DBG.slice(-25).join('\n')) + '</pre>'; } catch (e) { }
     if (S.shErr) h += row('Shared-data error', '<span style="color:#b91c1c">' + esc(String(S.shErr)) + '</span>');
@@ -16939,7 +16940,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
           var n = gNum(a), fl = a.firstLogin || a.createdAt, self = a === S.prof;
           return '<tr><td>' + (ri + 1) + '</td>'
             + '<td>' + esc(a.name || '—') + '<br>' + esc(self ? 'Master' : effLabel(a) === 'admin' ? 'Admin' : 'User') + '<br>ID: ' + esc(a.userId || (self ? 'AD000' : '—')) + '</td>'
-            + '<td>' + esc(maskEm(a.email || '', MK.em)) + (a.mobile ? '<br>📱 ' + esc(maskMob(a.mobile, MK.mob)) : '') + '</td>'
+            + '<td>' + esc(maskEm(a.email || '', MK.em)) + (a.userId ? '<br>🆔 ' + esc(a.userId) : '') + (a.mobile ? '<br>📱 ' + esc(maskMob(a.mobile, MK.mob)) : '') + '</td>'
             + '<td>' + (roleSegs(a).length ? segCell(a, fl) : 'First: ' + fmtT(fl) + '<br>Last: ' + fmtT(a.lastLogin) + '<br>Experience: ' + esc(expTxt(fl))) + (a.expiresAt && !self ? '<br>Validity: ' + fmt(a.expiresAt) : '') + '</td>'
             + (G.show !== 'nums' ? '<td>' + (n == null ? '—' : n) + '</td>' : '')
             + (G.show !== 'count' ? '<td>' + (n == null ? 'सिंक नहीं' : esc(gNos(a).join(', '))) + '</td>' : '') + '</tr>';
@@ -17867,6 +17868,7 @@ function gnDedupe(list) {
       function dataBlob(u) { var p = String(u || '').split(','), bin = atob(p[1] || ''), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: 'image/jpeg' }); }
       function wishText(w) { return (w.title ? w.title + '\n\n' : '') + (w.text || ''); }
       function shareW(w) {
+        w = Object.assign({}, w, { photo: w.photo || (w.slides && w.slides[0]) || '' });
         var txt = wishText(w), title = w.title || 'शुभकामना'; ignoreUntil = Date.now() + 90000;
         var fail = function () { alert('⚠️ इस फोन/ऐप में फोटो + टेक्स्ट एक साथ शेयर नहीं हो सका। कुछ भी भेजा नहीं गया।'); };
         if (!w.photo) { try { if (navigator.share) { navigator.share({ title: title, text: txt }).catch(function () { }); return; } } catch (e) { } location.href = 'https://wa.me/?text=' + encodeURIComponent(txt); return; }
@@ -17875,6 +17877,41 @@ function gnDedupe(list) {
         var nat = function () { if (typeof waNativeShare !== 'function') return fail(); waNativeShare(bl, title, txt).then(function (r) { if (r === 'abort') return; if (!r) fail(); }); };
         if (ok) navigator.share({ files: [f], title: title, text: txt }).catch(function (e) { if (e && e.name === 'AbortError') return; nat(); }); else nat();
       }
+      var FX = { none: 'कोई नहीं', confetti: '🎊 कॉन्फ़ेटी (रंगीन बरसात)', fireworks: '🎆 आतिशबाज़ी', diya: '🪔 दीये और चमक', balloons: '🎈 गुब्बारे', petals: '🌸 फूलों की बरसात' };
+      var FXS = { confetti: ['🎊', '🎉', '✨', '🟡', '🔴'], fireworks: ['🎆', '🎇', '✨', '💥'], diya: ['🪔', '✨', '🌟'], balloons: ['🎈', '🎈', '🎈'], petals: ['🌸', '🌼', '🌺', '🌷'] };
+      function fxLayer(k) {
+        if (!k || !FXS[k]) return null;
+        try { if (!D.getElementById('advWishFxCss')) { var c = D.createElement('style'); c.id = 'advWishFxCss'; c.textContent = '@keyframes advwFall{0%{transform:translateY(-12vh) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(112vh) rotate(360deg);opacity:.9}}@keyframes advwRise{0%{transform:translateY(112vh) scale(.8);opacity:0}15%{opacity:1}100%{transform:translateY(-15vh) scale(1.1);opacity:.9}}@keyframes advwPop{0%{transform:scale(0);opacity:0}30%{opacity:1;transform:scale(1.3)}100%{transform:scale(.6);opacity:0}}'; D.head.appendChild(c); } } catch (e) { }
+        var L = E('div', 'position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0'), set = FXS[k];
+        for (var i = 0; i < 26; i++) {
+          var sp = E('span', 'position:absolute;left:' + Math.round(Math.random() * 96) + '%;font-size:' + (18 + Math.round(Math.random() * 22)) + 'px;opacity:0;will-change:transform'), dl = (Math.random() * 6).toFixed(2), du = (4 + Math.random() * 5).toFixed(2);
+          sp.textContent = set[i % set.length];
+          if (k === 'fireworks') { sp.style.top = Math.round(Math.random() * 80) + '%'; sp.style.animation = 'advwPop ' + (1.4 + Math.random()).toFixed(2) + 's ' + dl + 's infinite'; }
+          else if (k === 'balloons' || k === 'diya') { sp.style.top = '0'; sp.style.animation = 'advwRise ' + du + 's ' + dl + 's linear infinite'; }
+          else { sp.style.top = '0'; sp.style.animation = 'advwFall ' + du + 's ' + dl + 's linear infinite'; }
+          L.appendChild(sp);
+        }
+        return L;
+      }
+      function ytId(u) { var m = String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/); return m ? m[1] : ''; }
+      function mediaView(w) {
+        var box = E('div', 'width:100%;border-radius:12px;overflow:hidden;background:#f1f5f9');
+        if (w.video || w.vurl) {
+          var y = ytId(w.vurl);
+          if (!w.video && y) { var f = E('iframe', 'display:block;width:100%;aspect-ratio:16/9;border:0'); f.src = 'https://www.youtube.com/embed/' + y + '?autoplay=1&mute=1&playsinline=1&rel=0'; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.setAttribute('allowfullscreen', ''); box.appendChild(f); return box; }
+          var v = E('video', 'display:block;width:100%;max-height:56vh;background:#000'); v.src = w.video || w.vurl; v.autoplay = true; v.muted = true; v.loop = true; v.controls = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); box.appendChild(v); try { v.play(); } catch (e) { } return box;
+        }
+        var sl = (w.slides || []).filter(Boolean);
+        if (sl.length > 1) {
+          box.style.cssText += ';position:relative;aspect-ratio:1/1;max-height:56vh';
+          var ims = sl.map(function (u, i) { var im = E('img', 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .9s;opacity:' + (i ? 0 : 1)); im.src = u; box.appendChild(im); return im; }), n = 0, sec = Math.max(1, +w.sec || 3);
+          var tm = setInterval(function () { if (!box.isConnected) { clearInterval(tm); return; } ims[n].style.opacity = 0; n = (n + 1) % ims.length; ims[n].style.opacity = 1; }, sec * 1000);
+          return box;
+        }
+        var one = sl[0] || w.photo; if (!one) return null;
+        var im1 = E('img', 'display:block;width:100%;max-height:56vh;object-fit:contain'); im1.src = one; box.appendChild(im1); return box;
+      }
+      function hasMedia(x) { return !!(x.photo || x.video || x.vurl || (x.slides && x.slides.length)); }
       function closeCur() { if (cur) { try { cur.remove(); } catch (e) { } cur = null; } }
       function render(w, opt) {
         opt = opt || {}; closeCur();
@@ -17882,12 +17919,13 @@ function gnDedupe(list) {
         var card = E('div', 'width:min(94vw,460px);margin:auto;background:#fff;border-radius:18px;padding:14px;box-shadow:0 14px 50px rgba(0,0,0,.5);font-family:system-ui,sans-serif');
         if (opt.preview) card.appendChild(E('div', 'background:#fef3c7;color:#92400e;border-radius:10px;padding:6px 10px;font:800 13px system-ui;margin-bottom:8px;text-align:center', '👁 प्रीव्यू — यूज़र/एडमिन को ऐसा दिखेगा'));
         if (w.title) card.appendChild(E('div', 'font:900 20px/1.3 system-ui,sans-serif;color:#0f2a4a;text-align:center;margin:2px 0 10px', w.title));
-        if (w.photo) { var im = E('img', 'display:block;width:100%;max-height:56vh;object-fit:contain;border-radius:12px;background:#f1f5f9'); im.src = w.photo; card.appendChild(im); }
+        var mv = mediaView(w); if (mv) card.appendChild(mv);
         if (w.text) card.appendChild(E('div', 'white-space:pre-wrap;font:600 16px/1.55 system-ui,sans-serif;color:#1e293b;margin:12px 2px', w.text));
         card.appendChild(E('div', 'display:flex;gap:8px;flex-wrap:wrap;margin-top:10px', null, [
           B('📲 WhatsApp पर शेयर', '#16a34a', '#fff', function () { shareW(w); }),
           B('✕ बंद करें', '#e2e8f0', '#0f2a4a', function () { closeCur(); if (!opt.preview) nextQ(); })
         ]));
+        card.style.position = 'relative'; card.style.zIndex = '1'; var fxl = fxLayer(w.fx); if (fxl) el.appendChild(fxl);
         el.appendChild(card); top(el); cur = el;
         if (!opt.preview) mark(w);
       }
@@ -17921,24 +17959,79 @@ function gnDedupe(list) {
         if (sz > 900000) { alert('सभी विश की फोटो मिलाकर बहुत बड़ी हो गई (' + Math.round(sz / 1000) + ' KB, सीमा लगभग 900 KB)। कोई पुरानी/खत्म विश हटा दें या छोटी फोटो चुनें।'); return Promise.reject(new Error('big')); }
         return S.fb.setDoc(ref('config/wishes'), { items: list, updatedAtMs: Date.now() }).then(function () { edItems = list; items = list; sv(LSK, list); lastFetch = Date.now(); try { toast(okMsg || '✅ विश सेव हो गई'); } catch (e) { } });
       }
-      function pickImg(cb) {
-        var inp = D.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+      function shrink(src, lim, cb, bad) {
+        var im = new Image();
+        im.onload = function () {
+          var max = 900, u = '';
+          for (var k = 0; k < 5; k++) {
+            var s = Math.min(1, max / Math.max(im.width, im.height)), c = D.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * s)); c.height = Math.max(1, Math.round(im.height * s));
+            var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+            var q = 0.82; u = c.toDataURL('image/jpeg', q); while (u.length > lim && q > 0.4) { q -= 0.1; u = c.toDataURL('image/jpeg', q); }
+            if (u.length <= lim) break; max = Math.round(max * 0.78);
+          }
+          cb(u);
+        };
+        im.onerror = function () { if (bad) bad(); else alert('यह फोटो खुल नहीं पाई, दूसरी चुनें।'); };
+        im.src = src;
+      }
+      function pickImg(cb, multi, lim) {
+        var inp = D.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if (multi) inp.multiple = true; lim = lim || 230000;
         inp.onchange = function () {
-          var f = inp.files && inp.files[0]; if (!f) return; var url = URL.createObjectURL(f), im = new Image();
-          im.onload = function () {
-            var max = 900, u = '';
-            for (var k = 0; k < 4; k++) {
-              var s = Math.min(1, max / Math.max(im.width, im.height)), c = D.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * s)); c.height = Math.max(1, Math.round(im.height * s));
-              var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
-              var q = 0.82; u = c.toDataURL('image/jpeg', q); while (u.length > 230000 && q > 0.4) { q -= 0.1; u = c.toDataURL('image/jpeg', q); }
-              if (u.length <= 230000) break; max = Math.round(max * 0.78);
-            }
-            URL.revokeObjectURL(url); cb(u);
-          };
-          im.onerror = function () { alert('यह फोटो खुल नहीं पाई, दूसरी चुनें।'); };
-          im.src = url;
+          var fs = [].slice.call(inp.files || [], 0, multi ? 8 : 1); if (!fs.length) return;
+          fs.forEach(function (f) { var url = URL.createObjectURL(f); shrink(url, lim, function (u) { URL.revokeObjectURL(url); cb(u); }, function () { URL.revokeObjectURL(url); alert('एक फोटो खुल नहीं पाई।'); }); });
         };
         inp.click();
+      }
+      /* ---- पोस्टर मेकर: टेक्स्ट से तस्वीर (टेम्पलेट + इमोजी + रंग) ---- */
+      var THEMES = {
+        diwali: { n: '🪔 दीपावली', g: ['#2b0a3d', '#7a1f5c', '#f59e0b'], em: ['🪔', '✨', '🎆', '🪔', '🌟'], tc: '#fff3c4' },
+        dussehra: { n: '🏹 दशहरा', g: ['#7c2d12', '#ea580c', '#fde047'], em: ['🏹', '🔥', '🚩', '✨', '🏹'], tc: '#fff7ed' },
+        holi: { n: '🎨 होली', g: ['#be185d', '#7c3aed', '#06b6d4'], em: ['🎨', '🌈', '💦', '🎉', '🌸'], tc: '#ffffff' },
+        eid: { n: '🌙 ईद', g: ['#064e3b', '#047857', '#34d399'], em: ['🌙', '⭐', '🕌', '✨', '🌙'], tc: '#ffffff' },
+        xmas: { n: '🎄 क्रिसमस', g: ['#7f1d1d', '#166534', '#15803d'], em: ['🎄', '🎁', '⭐', '❄️', '🔔'], tc: '#ffffff' },
+        newyear: { n: '🎉 नववर्ष', g: ['#0f172a', '#1e3a8a', '#9333ea'], em: ['🎉', '🥂', '🎆', '✨', '🎊'], tc: '#fde68a' },
+        india: { n: '🇮🇳 राष्ट्रीय पर्व', g: ['#ff9933', '#ffffff', '#138808'], em: ['🇮🇳', '🇮🇳', '✨', '🕊️', '🇮🇳'], tc: '#0b2a6b' },
+        raksha: { n: '🧿 रक्षाबंधन', g: ['#9d174d', '#e11d48', '#fb923c'], em: ['🧿', '🌸', '✨', '🎁', '🧿'], tc: '#fff1f2' },
+        general: { n: '🌟 सामान्य शुभकामना', g: ['#0f2a4a', '#1d4ed8', '#38bdf8'], em: ['🌟', '✨', '🎉', '🌼', '🌟'], tc: '#ffffff' }
+      };
+      function rnd(seed) { var a = seed || 1; return function () { a = (a * 1664525 + 1013904223) % 4294967296; return a / 4294967296; }; }
+      function wrapT(x, t, maxW) { var words = String(t).split(/\s+/), lines = [], ln = ''; words.forEach(function (w) { var tt = ln ? ln + ' ' + w : w; if (x.measureText(tt).width > maxW && ln) { lines.push(ln); ln = w; } else ln = tt; }); if (ln) lines.push(ln); return lines; }
+      function drawPoster(cv, o) {
+        var th = THEMES[o.theme] || THEMES.general, S0 = cv.width, x = cv.getContext('2d'), r = rnd(o.seed || 7);
+        var gr = x.createLinearGradient(0, 0, S0, S0); gr.addColorStop(0, th.g[0]); gr.addColorStop(.55, th.g[1]); gr.addColorStop(1, th.g[2]); x.fillStyle = gr; x.fillRect(0, 0, S0, S0);
+        for (var i = 0; i < 50; i++) { x.beginPath(); x.fillStyle = 'rgba(255,255,255,' + (0.08 + r() * 0.25).toFixed(2) + ')'; x.arc(r() * S0, r() * S0, 2 + r() * 7, 0, 7); x.fill(); }
+        x.lineWidth = 8; x.strokeStyle = 'rgba(255,255,255,.55)'; x.strokeRect(24, 24, S0 - 48, S0 - 48);
+        x.textAlign = 'center'; x.textBaseline = 'middle';
+        for (var j = 0; j < 14; j++) { x.font = Math.round(S0 * (0.07 + r() * 0.1)) + 'px serif'; x.globalAlpha = .9; var ex = j < 5 ? S0 * (.1 + .2 * j) : (r() < .5 ? S0 * (.07 + r() * .12) : S0 * (.81 + r() * .12)), ey = j < 5 ? S0 * .1 : (j < 10 ? S0 * .9 : S0 * (.2 + r() * .6)); x.fillText(th.em[j % th.em.length], ex, ey); }
+        x.globalAlpha = 1;
+        var fam = '"Noto Sans Devanagari",Poppins,system-ui,sans-serif', main = o.title || '', sub = o.sub || '';
+        var fs = Math.round(S0 * .105), lines; do { x.font = '900 ' + fs + 'px ' + fam; lines = wrapT(x, main, S0 * .78); fs -= 4; } while ((lines.length * fs * 1.25 > S0 * .42 || lines.length > 4) && fs > 28);
+        var lh = fs * 1.25, y0 = S0 * (sub ? .38 : .5) - (lines.length - 1) * lh / 2;
+        x.fillStyle = o.color || th.tc; x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 14; x.shadowOffsetY = 4;
+        lines.forEach(function (l, k) { x.fillText(l, S0 / 2, y0 + k * lh); });
+        if (sub) { var f2 = Math.round(S0 * .05), l2; do { x.font = '700 ' + f2 + 'px ' + fam; l2 = wrapT(x, sub, S0 * .76); f2 -= 2; } while (l2.length > 5 && f2 > 20); l2.slice(0, 5).forEach(function (l, k) { x.fillText(l, S0 / 2, S0 * .68 + k * f2 * 1.3); }); }
+        x.shadowBlur = 0; x.shadowOffsetY = 0;
+      }
+      function posterView(init, done) {
+        var card = edShell(), st = { theme: 'diwali', seed: 7, title: init.title || '', sub: (init.text || '').split('\n')[0] || '', color: '' };
+        card.appendChild(E('div', 'font:900 18px system-ui;color:#0f2a4a', '🎨 पोस्टर बनाएँ (टेक्स्ट से तस्वीर)'));
+        card.appendChild(E('div', 'font:600 12.5px system-ui;color:#64748b;margin:4px 0 6px', 'त्योहार चुनें और लिखें — तस्वीर में टेक्स्ट अपने-आप जुड़ जाएगा। (यह टेम्पलेट वाला पोस्टर-मेकर है, इंटरनेट/AI की ज़रूरत नहीं।)'));
+        var cv = D.createElement('canvas'); cv.width = 800; cv.height = 800; cv.style.cssText = 'width:100%;border-radius:12px;background:#e2e8f0';
+        function redraw() { try { drawPoster(cv, st); } catch (e) { } }
+        card.appendChild(lab('त्योहार / डिज़ाइन')); var ts = E('select', 'width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font:700 14px system-ui;background:#fff;color:#0f172a;-webkit-appearance:auto;appearance:auto');
+        Object.keys(THEMES).forEach(function (k) { var o = E('option', null, THEMES[k].n); o.value = k; ts.appendChild(o); }); ts.onchange = function () { st.theme = ts.value; redraw(); }; card.appendChild(ts);
+        card.appendChild(lab('बड़ी लाइन (जैसे: दीपावली की हार्दिक शुभकामनाएँ)')); var t1 = inp('text', st.title); t1.oninput = function () { st.title = t1.value; redraw(); }; card.appendChild(t1);
+        card.appendChild(lab('छोटी लाइन (जैसे: आपके परिवार को — नाम/संदेश)')); var t2 = inp('text', st.sub); t2.oninput = function () { st.sub = t2.value; redraw(); }; card.appendChild(t2);
+        card.appendChild(lab('टेक्स्ट का रंग (खाली = अपने-आप)')); var cc = inp('text', '', '#ffd700 या खाली'); cc.oninput = function () { st.color = /^#[0-9a-f]{3,8}$/i.test(cc.value.trim()) ? cc.value.trim() : ''; redraw(); }; card.appendChild(cc);
+        card.appendChild(E('div', 'height:8px')); card.appendChild(cv);
+        function out() { var u = '', q = .85; u = cv.toDataURL('image/jpeg', q); while (u.length > 230000 && q > .4) { q -= .1; u = cv.toDataURL('image/jpeg', q); } return u; }
+        card.appendChild(E('div', 'display:flex;gap:8px;flex-wrap:wrap;margin-top:12px', null, [
+          B('🔄 नया डिज़ाइन', '#e2e8f0', '#0f2a4a', function () { st.seed = Math.floor(Math.random() * 99999) + 1; redraw(); }),
+          B('✔ फोटो बनाएँ', '#16a34a', '#fff', function () { done(out(), 'photo'); }),
+          B('➕ स्लाइड में जोड़ें', '#0f2a4a', '#fff', function () { done(out(), 'slide'); }),
+          B('← वापस', '#fee2e2', '#991b1b', function () { done(null); })
+        ]));
+        redraw();
       }
       function inp(type, val, ph) { var i = E('input', 'width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font:600 15px system-ui,sans-serif;background:#fff;color:#0f172a;-webkit-appearance:auto;appearance:auto'); i.type = type; i.value = val || ''; if (ph) i.placeholder = ph; return i; }
       function lab(t) { return E('div', 'font:800 13px system-ui,sans-serif;color:#334155;margin:10px 0 4px', t); }
@@ -17957,8 +18050,8 @@ function gnDedupe(list) {
         if (!edItems.length) card.appendChild(E('div', 'text-align:center;color:#94a3b8;padding:22px 0;font:700 14px system-ui', 'अभी कोई विश नहीं है'));
         edItems.forEach(function (w) {
           var st = stat(w), row = E('div', 'display:flex;gap:10px;align-items:center;margin-top:10px;padding:8px;border:1.5px solid #e2e8f0;border-radius:12px');
-          var th = E('div', 'width:58px;height:58px;border-radius:10px;background:#f1f5f9;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px', w.photo ? null : '🎉');
-          if (w.photo) { var im = E('img', 'width:100%;height:100%;object-fit:cover'); im.src = w.photo; th.appendChild(im); }
+          var th = E('div', 'width:58px;height:58px;border-radius:10px;background:#f1f5f9;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px', (w.photo || (w.slides && w.slides[0])) ? null : (w.video || w.vurl ? '🎬' : '🎉'));
+          var tp0 = w.photo || (w.slides && w.slides[0]); if (tp0) { var im = E('img', 'width:100%;height:100%;object-fit:cover'); im.src = tp0; th.appendChild(im); }
           row.appendChild(th);
           row.appendChild(E('div', 'flex:1;min-width:0', null, [
             E('div', 'font:800 15px system-ui;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', w.title || '(बिना नाम)'),
@@ -17980,7 +18073,7 @@ function gnDedupe(list) {
       }
       function formView(w) {
         var card = edShell(), d0 = new Date(), d1 = new Date(Date.now() + 2 * 864e5);
-        var cur_ = w ? Object.assign({}, w) : { id: 'w' + Date.now().toString(36), title: '', text: '', photo: '', from: ymdOf(d0), to: ymdOf(d1), freq: 'every', on: true };
+        var cur_ = w ? Object.assign({}, w) : { id: 'w' + Date.now().toString(36), title: '', text: '', photo: '', from: ymdOf(d0), to: ymdOf(d1), freq: 'every', on: true }; if (!cur_.slides) cur_.slides = [];
         card.appendChild(E('div', 'font:900 18px system-ui;color:#0f2a4a', w ? '✏ विश बदलें' : '➕ नई विश'));
         card.appendChild(lab('त्योहार / शीर्षक (जैसे: 🪔 दीपावली की शुभकामनाएँ)')); var ti = inp('text', cur_.title); card.appendChild(ti);
         card.appendChild(lab('विश का टेक्स्ट')); var tx = E('textarea', 'width:100%;min-height:110px;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font:600 15px system-ui,sans-serif;background:#fff;color:#0f172a;-webkit-appearance:auto;appearance:auto'); tx.value = cur_.text || ''; card.appendChild(tx);
@@ -17991,15 +18084,40 @@ function gnDedupe(list) {
           B('🖼 फोटो चुनें', '#e2e8f0', '#0f2a4a', function () { pickImg(function (u) { cur_.photo = u; paintPh(); }); }),
           B('✕ फोटो हटाएँ', '#fee2e2', '#991b1b', function () { cur_.photo = ''; paintPh(); })
         ]));
+        card.appendChild(E('div', 'display:flex;gap:8px;flex-wrap:wrap;margin-top:6px', null, [
+          B('🎨 पोस्टर बनाएँ (टेक्स्ट से)', '#ede9fe', '#5b21b6', function () {
+            var keep = { title: ti.value, text: tx.value }; cur_.title = ti.value.trim(); cur_.text = tx.value.trim();
+            posterView(keep, function (u, how) { var c2 = collect(); if (u) { if (how === 'slide') { cur_.slides = (cur_.slides || []).concat([u]).slice(0, 8); } else cur_.photo = u; } formView(Object.assign({}, c2, { photo: cur_.photo, slides: cur_.slides })); });
+          })
+        ]));
+        card.appendChild(lab('🖼 स्लाइड शो — कई फोटो (एक के बाद एक अपने-आप बदलेंगी)')); var sl = E('div', 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px');
+        function paintSl() { sl.innerHTML = ''; (cur_.slides || []).forEach(function (u, i) { var c = E('div', 'position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden;background:#f1f5f9'); var im = E('img', 'width:100%;height:100%;object-fit:cover'); im.src = u; c.appendChild(im); var x = E('button', 'position:absolute;top:0;right:0;border:0;background:rgba(220,38,38,.9);color:#fff;font:800 12px system-ui;padding:2px 6px;border-radius:0 0 0 8px', '✕'); x.type = 'button'; x.onclick = function () { cur_.slides.splice(i, 1); paintSl(); }; c.appendChild(x); sl.appendChild(c); }); if (!(cur_.slides || []).length) sl.appendChild(E('div', 'color:#94a3b8;font:700 13px system-ui;padding:6px', 'कोई स्लाइड नहीं (2 या ज़्यादा फोटो जोड़ने पर स्लाइड शो बनेगा)')); }
+        paintSl(); card.appendChild(sl);
+        var secS = E('select', 'border:1.5px solid #cbd5e1;border-radius:10px;padding:8px;font:700 14px system-ui;background:#fff;color:#0f172a;-webkit-appearance:auto;appearance:auto'); [2, 3, 4, 5, 8].forEach(function (n) { var o = E('option', null, 'हर फोटो ' + n + ' सेकंड'); o.value = n; if ((+cur_.sec || 3) === n) o.selected = true; secS.appendChild(o); });
+        card.appendChild(E('div', 'display:flex;gap:8px;flex-wrap:wrap;align-items:center', null, [
+          B('➕ फोटो जोड़ें (कई एक साथ)', '#e2e8f0', '#0f2a4a', function () { pickImg(function (u) { if ((cur_.slides || []).length < 8) { cur_.slides = (cur_.slides || []).concat([u]); paintSl(); } }, true, 110000); }), secS]));
+        card.appendChild(lab('🎬 वीडियो (वैकल्पिक)')); var vinfo = E('div', 'font:700 12.5px system-ui;color:#475569;margin-bottom:4px');
+        function paintV() { vinfo.textContent = cur_.video ? ('✔ वीडियो जुड़ा है (' + Math.round(cur_.video.length / 1000) + ' KB)') : 'कोई वीडियो फ़ाइल नहीं'; } paintV(); card.appendChild(vinfo);
+        card.appendChild(E('div', 'display:flex;gap:8px;flex-wrap:wrap', null, [
+          B('🎬 छोटा वीडियो चुनें', '#e2e8f0', '#0f2a4a', function () {
+            var i2 = D.createElement('input'); i2.type = 'file'; i2.accept = 'video/*';
+            i2.onchange = function () { var f = i2.files && i2.files[0]; if (!f) return; if (f.size > 520000) return alert('वीडियो बहुत बड़ा है (' + Math.round(f.size / 1000) + ' KB)। सीमा लगभग 500 KB (कुछ सेकंड की क्लिप) है। बड़े वीडियो के लिए नीचे वीडियो का लिंक डालें (YouTube/mp4)।'); var rd = new FileReader(); rd.onload = function () { cur_.video = String(rd.result); paintV(); }; rd.readAsDataURL(f); };
+            i2.click();
+          }),
+          B('✕ वीडियो हटाएँ', '#fee2e2', '#991b1b', function () { cur_.video = ''; paintV(); })
+        ]));
+        var vu = inp('text', cur_.vurl || '', 'या वीडियो लिंक: YouTube / .mp4'); vu.style.marginTop = '6px'; card.appendChild(vu);
+        card.appendChild(lab('✨ एनीमेशन इफ़ेक्ट (पॉपअप पर)')); var fxS = E('select', 'width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font:700 14px system-ui,sans-serif;background:#fff;color:#0f172a;-webkit-appearance:auto;appearance:auto');
+        Object.keys(FX).forEach(function (k) { var o = E('option', null, FX[k]); o.value = k; if ((cur_.fx || 'none') === k) o.selected = true; fxS.appendChild(o); }); card.appendChild(fxS);
         card.appendChild(lab('कब से कब तक चलेगी')); var df = inp('date', cur_.from), dt = inp('date', cur_.to);
         card.appendChild(E('div', 'display:flex;gap:8px', null, [E('div', 'flex:1', null, [E('div', 'font:700 11.5px system-ui;color:#64748b;margin-bottom:2px', 'शुरू'), df]), E('div', 'flex:1', null, [E('div', 'font:700 11.5px system-ui;color:#64748b;margin-bottom:2px', 'खत्म (इस दिन तक)'), dt])]));
         card.appendChild(lab('पॉपअप कितनी बार आए')); var fs = E('select', 'width:100%;border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;font:700 14px system-ui,sans-serif;background:#fff;color:#0f172a;-webkit-appearance:auto;appearance:auto');
         Object.keys(FREQ).forEach(function (k) { var o = E('option', null, FREQ[k]); o.value = k; if ((cur_.freq || 'every') === k) o.selected = true; fs.appendChild(o); }); card.appendChild(fs);
-        function collect() { return Object.assign({}, cur_, { title: ti.value.trim(), text: tx.value.trim(), from: df.value, to: dt.value, freq: fs.value, on: cur_.on !== false }); }
+        function collect() { return Object.assign({}, cur_, { title: ti.value.trim(), text: tx.value.trim(), from: df.value, to: dt.value, freq: fs.value, on: cur_.on !== false, slides: cur_.slides || [], sec: +secS.value || 3, video: cur_.video || '', vurl: vu.value.trim(), fx: fxS.value }); }
         card.appendChild(E('div', 'display:flex;gap:8px;flex-wrap:wrap;margin-top:14px', null, [
-          B('👁 प्रीव्यू देखें', '#fef3c7', '#92400e', function () { var x = collect(); if (!x.title && !x.text && !x.photo) return alert('कम से कम फोटो या टेक्स्ट डालें।'); render(x, { preview: true }); }),
+          B('👁 प्रीव्यू देखें', '#fef3c7', '#92400e', function () { var x = collect(); if (!x.title && !x.text && !hasMedia(x)) return alert('कम से कम फोटो या टेक्स्ट डालें।'); render(x, { preview: true }); }),
           B('💾 सेव करें', '#16a34a', '#fff', function () {
-            var x = collect(); if (!x.title && !x.text && !x.photo) return alert('कम से कम फोटो या टेक्स्ट डालें।');
+            var x = collect(); if (!x.title && !x.text && !hasMedia(x)) return alert('कम से कम फोटो या टेक्स्ट डालें।');
             if (!x.from || !x.to) return alert('शुरू और खत्म दोनों तारीखें चुनें।'); if (x.to < x.from) return alert('खत्म की तारीख शुरू से पहले नहीं हो सकती।');
             var l = edItems.some(function (y) { return y.id === x.id; }) ? edItems.map(function (y) { return y.id === x.id ? x : y; }) : edItems.concat([x]);
             saveAll(l).then(listView, function () { });
@@ -18014,6 +18132,33 @@ function gnDedupe(list) {
       }
 /*EDITOR_END*/
       window.__advWish = { show: render, trigger: trigger, active: active, eligible: eligible, open: (typeof openEditor === 'function' ? openEditor : null) };
+    })();
+    /* ===== final-20261217b: हर जगह User ID (जहाँ ईमेल दिखे, वहाँ 🆔 ID भी) ===== */
+    (function () {
+      var D = document, EM = /[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+/, busy = 0;
+      function accs() { var l = []; try { l = (S.list || []).slice(); if (S.prof) l.push(S.prof); } catch (e) { } return l; }
+      function idOf(a) { if (!a) return ''; if (a.userId) return String(a.userId); try { if (S.prof && a.id === S.prof.id && S.prof.role === 'master') return 'AD000'; } catch (e) { } return ''; }
+      function maps() { var byE = {}, byI = {}; accs().forEach(function (a) { var id = idOf(a); if (!id) return; if (a.email) byE[String(a.email).toLowerCase()] = id; if (a.id) byI[a.id] = id; }); return { e: byE, i: byI }; }
+      function deco(root) {
+        if (busy) return; busy = 1;
+        try {
+          var m = maps(); if (!Object.keys(m.e).length && !Object.keys(m.i).length) return;
+          var nodes = root.querySelectorAll ? root.querySelectorAll('div,small,span,td,p,b,label,li') : [];
+          for (var k = 0; k < nodes.length; k++) {
+            var n = nodes[k]; if (n.__idd || n.children.length) continue;
+            var t = n.textContent; if (!t || t.length > 200 || /AD\d{3,}/.test(t)) continue;
+            var mm = t.match(EM); if (!mm) continue; var id = m.e[mm[0].toLowerCase()]; if (!id) continue;
+            n.__idd = 1; n.textContent = t.replace(mm[0], mm[0] + ' · 🆔 ' + id);
+          }
+          var os = root.querySelectorAll ? root.querySelectorAll('option[value]') : [];
+          for (var j = 0; j < os.length; j++) { var o = os[j], id2 = m.i[o.value]; if (id2 && !o.__idd && !/AD\d{3,}/.test(o.textContent)) { o.__idd = 1; o.textContent = o.textContent + ' · ' + id2; } }
+          var cb = root.querySelectorAll ? root.querySelectorAll('input.ccTx') : [];
+          for (var q = 0; q < cb.length; q++) { var c = cb[q], id3 = m.i[c.value], lb = c.parentNode; if (id3 && lb && !lb.__idd && !/AD\d{3,}/.test(lb.textContent)) { lb.__idd = 1; var sp = D.createElement('small'); sp.style.cssText = 'color:#0f766e;font-weight:800;margin-left:4px'; sp.textContent = '🆔 ' + id3; lb.appendChild(sp); } }
+        } catch (e) { } finally { busy = 0; }
+      }
+      var tm = 0;
+      try { new MutationObserver(function (ms) { clearTimeout(tm); tm = setTimeout(function () { deco(D.body); }, 250); }).observe(D.body, { childList: true, subtree: true }); } catch (e) { }
+      window.__advIdDeco = deco;
     })();
     function mailSample() {
       var c = gnCases().filter(function (z) { return z && z.nextDate; })[0] || { caseNo: '123/2026', type: 'Civil Suit', court: 'Civil Judge', vadiName: 'राम प्रसाद', prativadiName: 'श्याम लाल', nextDate: ymd(new Date(Date.now() + 864e5 * 14)) };
