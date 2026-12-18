@@ -18151,7 +18151,7 @@ function gnDedupe(list) {
           for (var k = 0; k < nodes.length; k++) {
             var n = nodes[k]; if (n.__idd || n.children.length) continue;
             var t = n.textContent; if (!t || t.length > 200 || /AD\d{3,}/.test(t)) continue;
-            var mm = t.match(EM); if (!mm) continue; var id = m.e[mm[0].toLowerCase()]; if (!id) continue;
+            var mm = t.match(EM); if (!mm) continue; var id = m.e[mm[0].toLowerCase()]; if (!id) continue; if (n.parentNode && n.parentNode.textContent.indexOf(id) > -1) continue;
             n.__idd = 1; n.textContent = t.replace(mm[0], mm[0] + ' · 🆔 ' + id);
           }
           var os = root.querySelectorAll ? root.querySelectorAll('option[value]') : [];
