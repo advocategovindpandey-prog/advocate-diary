@@ -18164,6 +18164,55 @@ function gnDedupe(list) {
       try { new MutationObserver(function (ms) { clearTimeout(tm); tm = setTimeout(function () { deco(D.body); }, 250); }).observe(D.body, { childList: true, subtree: true }); } catch (e) { }
       window.__advIdDeco = deco;
     })();
+    /* ===== final-20261218: केस गिनती जाँच (मास्टर/एडमिन/यूज़र में केस कम-ज़्यादा क्यों — कारण सीधे दिखाए) ===== */
+    (function () {
+      var D = document;
+      function E(tag, st, txt) { var e = D.createElement(tag); if (st) e.style.cssText = st; if (txt != null) e.textContent = txt; return e; }
+      function lab(c) { return [c && c.caseNo || '(नंबर नहीं)', (c && c.vadiName || '') + ' vs ' + (c && c.prativadiName || ''), c && c.court || ''].join(' · '); }
+      function build() {
+        var L = [], R = [];
+        function H(t) { L.push({ h: t }); R.push('\n== ' + t + ' =='); }
+        function P(t, bad) { L.push({ t: t, bad: bad }); R.push(t); }
+        var role0 = '', nm0 = ''; try { role0 = role(); nm0 = (S.prof && (S.prof.name || S.prof.email)) || ''; } catch (e) { }
+        H('खाता'); P(role0 + ' · ' + nm0 + (S.prof && S.prof.userId ? ' · ' + S.prof.userId : ''));
+        var own = (OV.own || []), shown = 0, ovn = 0; try { shown = cases.length; ovn = cases.filter(function (c) { return c && c._ov; }).length; } catch (e) { }
+        H('गिनती'); P('इस फोन के अपने केस: ' + own.length); P('स्क्रीन पर कुल केस: ' + shown + '  (दूसरों/सर्वर से आए: ' + ovn + ')');
+        P('अपने केस जो सर्वर की कॉपी से मिलाकर छुपाए: ' + (OV.hidden || []).length); P('दोहरी कॉपी जो छुपाई (एक ही केस दो जगह): ' + (OV.dropped || []).length);
+        var allNo = {}, uids = Object.keys(OV.srcs || {});
+        H('सर्वर के स्रोत (कितने केस आए)');
+        uids.forEach(function (u) {
+          var sc = OV.srcs[u], raw = []; try { raw = srcCases(u) || []; } catch (e) { }
+          raw.forEach(function (c) { if (c && c.caseNo) allNo[nno(c.caseNo)] = 1; });
+          var dr = (OV.dropped || []).filter(function (x) { return x.uid === u; }).length, sel = true; try { sel = (role0 === 'master' || inGroup(u)); } catch (e) { }
+          P((sc && sc.name || u) + (sc && sc.team ? ' [टीम]' : '') + ': ' + raw.length + ' केस' + (dr ? ' · ' + dr + ' दोहरी कॉपी छुपी' : '') + (sel ? '' : ' · ❌ इस खाते को दिखाने की अनुमति/ग्रुप नहीं'));
+        });
+        if (!uids.length) P('⚠️ कोई सर्वर-स्रोत लोड नहीं हुआ', 1);
+        H('सिर्फ़ इस फोन में हैं, सर्वर पर नहीं मिले');
+        var only = own.filter(function (c) { return !c.caseNo || !allNo[nno(c.caseNo)]; });
+        if (!only.length) P('✔ कोई नहीं — सब अपने केस सर्वर पर हैं'); else only.slice(0, 40).forEach(function (c) { P('• ' + lab(c) + (c.caseNo ? '' : '  ← केस नंबर खाली'), 1); });
+        H('छुपी हुई दोहरी कॉपियाँ (सूची)');
+        var dp = (OV.dropped || []); if (!dp.length) P('कोई नहीं'); else dp.slice(0, 30).forEach(function (x) { P('• ' + lab(x.c) + '  (' + ((OV.srcs[x.uid] || {}).name || x.uid) + ')'); });
+        H('अपने केस जो सर्वर की कॉपी में मिला दिए');
+        var mp = (OV.mergedP || []); if (!mp.length) P('कोई नहीं'); else mp.slice(0, 30).forEach(function (x) { P('• ' + lab(x.own)); });
+        return { L: L, R: R.join('\n') };
+      }
+      function open() {
+        var old = D.getElementById('advCaseDiag'); if (old) old.remove();
+        var o = E('div', 'position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.6);display:flex;align-items:flex-start;justify-content:center;padding:10px;overflow:auto;font-family:system-ui,sans-serif'); o.id = 'advCaseDiag';
+        var c = E('div', 'background:#fff;color:#142b4a;border-radius:16px;width:100%;max-width:460px;padding:12px 14px 14px;margin-top:6px'), d;
+        try { d = build(); } catch (e) { d = { L: [{ t: 'जाँच नहीं हो सकी: ' + e.message, bad: 1 }], R: String(e) }; }
+        c.appendChild(E('div', 'font:900 17px system-ui', '🔢 केस गिनती जाँच'));
+        c.appendChild(E('div', 'font:600 12.5px system-ui;color:#64748b;margin:3px 0 6px', 'यही जाँच Master और User दोनों फोन पर खोलकर दोनों के स्क्रीनशॉट भेजें — फ़र्क़ का असली कारण यहीं दिख जाएगा।'));
+        d.L.forEach(function (x) { if (x.h) c.appendChild(E('div', 'font:800 13.5px system-ui;background:#eef2ff;color:#3730a3;border-radius:8px;padding:5px 8px;margin:10px 0 4px', x.h)); else c.appendChild(E('div', 'font:600 13.5px/1.45 system-ui;overflow-wrap:anywhere;padding:2px 4px;color:' + (x.bad ? '#b42318' : '#142b4a'), x.t)); });
+        var row = E('div', 'display:flex;gap:8px;margin-top:12px');
+        function bt(t, bg, col, fn) { var b = E('button', 'flex:1;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:' + bg + ';color:' + col, t); b.type = 'button'; b.onclick = fn; return b; }
+        row.appendChild(bt('📋 रिपोर्ट कॉपी', '#e2e8f0', '#0f2a4a', function () { try { navigator.clipboard.writeText(d.R); toast('रिपोर्ट कॉपी हो गई'); } catch (e) { alert(d.R); } }));
+        row.appendChild(bt('🔄 दोबारा मिलान', '#fef3c7', '#92400e', function () { try { ovApply(); } catch (e) { } open(); }));
+        row.appendChild(bt('✕ बंद', '#0f2a4a', '#fff', function () { o.remove(); }));
+        c.appendChild(row); o.appendChild(c); o.addEventListener('click', function (e) { if (e.target === o) o.remove(); }); D.body.appendChild(o);
+      }
+      window.__advCaseDiag = { open: open };
+    })();
     function mailSample() {
       var c = gnCases().filter(function (z) { return z && z.nextDate; })[0] || { caseNo: '123/2026', type: 'Civil Suit', court: 'Civil Judge', vadiName: 'राम प्रसाद', prativadiName: 'श्याम लाल', nextDate: ymd(new Date(Date.now() + 864e5 * 14)) };
       mailPreview(mInfo({ c: c, by: (S.prof && S.prof.name) || 'Gopal', byEmail: (S.prof && S.prof.email) || '', at: Date.now(), changes: [{ f: 'nextDate', o: c.caseDate || ymd(new Date()), n: c.nextDate }, { f: 'notes', o: '', n: 'अगली पेशी पर गवाही' }] }));
@@ -19520,7 +19569,7 @@ function gnDedupe(list) {
           ['🔍', 'सिंक जाँच', function () { syncCheck(); }],
           ['🧩', 'छिपे / मर्ज केस', function () { api.hiddenCases(); }],
           ['📜', 'अपडेट इतिहास', function () { api.updHistory(); }]
-        ], m = D.createElement('div'); m.id = 'ccToolsList'; if (window.__advWish && window.__advWish.open) items.push(['🎉', 'त्योहार विश', function () { window.__advWish.open(); }]);
+        ], m = D.createElement('div'); m.id = 'ccToolsList'; if (window.__advWish && window.__advWish.open) items.push(['🎉', 'त्योहार विश', function () { window.__advWish.open(); }]); if (window.__advCaseDiag) items.push(['🔢', 'केस गिनती जाँच', function () { window.__advCaseDiag.open(); }]);
         items.forEach(function (it) {
           var x = D.createElement('button'); x.type = 'button'; x.innerHTML = '<span style="font-size:18px;width:24px;text-align:center">' + it[0] + '</span><span>' + it[1] + '</span>';
           x.onclick = function () { closeT(); try { it[2](); } catch (e) { try { toast('⚠ ' + (e && e.message ? e.message : 'नहीं खुल पाया')); } catch (e2) { } } }; m.appendChild(x);
