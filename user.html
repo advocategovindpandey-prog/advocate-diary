@@ -16024,7 +16024,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     var h = '<div class="acc accx st-' + stateOf(a) + '"><div class="accx-h" onclick="advCloud.accTog(\'' + id + '\')">' +
       '<span class="acc-av">' + esc(String(a.name || a.email || '?').trim().charAt(0).toUpperCase()) + '</span>' +
       '<div class="acc-nm"><b>' + esc(a.name || '(no name)') + '<span class="acc-role ' + a.role + '">' + (a.role === 'admin' ? 'Admin' : 'User') + '</span></b>' +
-      '<small>' + esc(a.email || '') + (showMob && a.mobile ? ' · ' + esc(a.mobile) : '') + (a.userId ? ' · 🆔 ' + esc(a.userId) : '') + '</small>' +
+      '<small>' + esc(a.email || '') + '</small><small>' + (a.userId ? '🆔 ' + esc(a.userId) : (S.prof && a.id === S.prof.id && S.prof.role === 'master' ? '🆔 AD000' : '🆔 —')) + (showMob && a.mobile ? ' · 📱 ' + esc(a.mobile) : '') + '</small>' +
       '<small>👥 ' + esc(accGrp(a)) + ' · 📅 ' + fmt(a.expiresAt) + ' · ' + (d < 0 ? 'समाप्त' : d + ' दिन') + '</small></div>' +
       badgeOf(a) + '<span class="accx-ar">' + (open ? '▲' : '▼') + '</span></div>';
     if (open) h += '<div class="accx-b">' + accInfo(a, {}) + accRights(a) + accPerm(a) + accActs(a) + (kids || '') + '</div>';
@@ -16063,7 +16063,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
   function accPar(a) { return (S.list || []).filter(function (x) { return x.id === a.parentId; })[0]; }
   function accHead(a) {
     return '<div class="acc-h"><span class="acc-av">' + esc(String(a.name || a.email || '?').trim().charAt(0).toUpperCase()) + '</span><div class="acc-nm"><b>' + esc(a.name || '(no name)') +
-      '<span class="acc-role ' + a.role + '">' + (a.role === 'admin' ? 'Admin' : 'User') + '</span>' + (a.role === 'admin' && a.groupCode ? '<span class="acc-role grp">👥 ' + esc(a.groupCode) + '</span>' : '') + '</b><small>' + esc(a.email || '') + (a.mobile ? ' · ' + esc(a.mobile) : '') + '</small></div>' + badgeOf(a) + '</div>';
+      '<span class="acc-role ' + a.role + '">' + (a.role === 'admin' ? 'Admin' : 'User') + '</span>' + (a.role === 'admin' && a.groupCode ? '<span class="acc-role grp">👥 ' + esc(a.groupCode) + '</span>' : '') + '</b><small>' + esc(a.email || '') + '</small><small>' + (a.userId ? '🆔 ' + esc(a.userId) : '🆔 —') + (a.mobile ? ' · 📱 ' + esc(a.mobile) : '') + '</small></div>' + badgeOf(a) + '</div>';
   }
   function accInfo(a, o) {
     var d = daysLeft(a.expiresAt), par = accPar(a), isM = role() === 'master', c = [];
@@ -17303,7 +17303,11 @@ function gnDedupe(list) {
       if (!cv) return alert('⚠️ JPG तैयार नहीं हो सकी — कुछ भी भेजा नहीं गया।');
       var url = mkUrl('whatsapp', num, txt), ph = String(num).replace(/\D/g, ''); if (ph.length === 10) ph = '91' + ph;
       var br = waBridge();
-      if (!br) return waClipOpen(cv, url, i, fmt);
+      if (!br) {
+        var cs = false; try { cs = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'a.jpg', { type: 'image/jpeg' })] })); } catch (e) { }
+        if (cs) { try { toast('👉 WhatsApp में यह नंबर चुनें: ' + num, { dur: 4500 }); } catch (e) { toast('👉 WhatsApp में यह नंबर चुनें: ' + num); } return waShareJpg(i, fmt); }
+        return waClipOpen(cv, url, i, fmt);
+      }
       cv.toBlob(function (bl) {
         if (!bl) return waClipOpen(cv, url, i, fmt);
         waB64(bl).then(function (b64) { return br.shareWhatsAppFile({ phone: ph, text: txt, data: b64, mime: 'image/jpeg' }); })
@@ -20446,7 +20450,8 @@ html body #cc-root .cc-tabs button{flex:0 0 auto!important;white-space:nowrap!im
 .accx{padding:0!important;overflow:hidden}
 .accx-h{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer}
 .accx-h .acc-nm{flex:1;min-width:0}
-.accx-h .acc-nm small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.accx-h .acc-nm small{display:block;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.acc-h .acc-nm small,.gp-mh .acc-nm small,.gp-t small{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 .accx-ar{flex:0 0 34px;height:34px;border-radius:8px;background:#e8eef8;color:#2b4670;display:flex;align-items:center;justify-content:center;font-weight:900}
 .accx-b{padding:4px 12px 12px;border-top:1px solid #e3e8f0}
 .accx-k{margin:8px 0 0 6px;border-left:3px solid #ccd8ec;padding-left:8px}
