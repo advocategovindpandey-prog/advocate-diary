@@ -17734,18 +17734,29 @@ function gnDedupe(list) {
       }
       setInterval(repair, 20000);
       window.__advRepairPush = function () { last = 0; repair(); };
-      /* Master: सबके केस सबको दिखें (शेयर ON) */
+      /* Master: सबके केस सबको दिखें — खाते (gid/शेयर) + केस (sh) ठीक करके सर्वर से दोबारा पढ़कर पुष्टि */
       window.__advShareAll = async function () {
-        if (role() !== 'master' || !S.fb) return; var F = S.fb, docs = TS.docs || {}, owners = {}, nAcc = 0, nDoc = 0;
-        Object.keys(docs).forEach(function (k) { var d = docs[k]; if (d && d.owner && d.del !== true && d.sh !== true) owners[d.owner] = 1; });
+        if (role() !== 'master' || !S.fb) return; var F = S.fb, heads = [S.prof.id], nAcc = 0, fix = 0, tot = 0, bad = [], rep = [];
+        (S.list || []).forEach(function (a) { if (a.role === 'admin' && heads.indexOf(a.id) < 0) heads.push(a.id); });
         try {
-          var refs = [];
-          Object.keys(docs).forEach(function (k) { var d = docs[k]; if (d && d.owner && d.del !== true && d.sh !== true) refs.push(k); });
-          for (var i = 0; i < refs.length; i += 400) { var b = F.writeBatch(S.db); refs.slice(i, i + 400).forEach(function (k) { b.update(ref('teams/' + TS.id + '/cases/' + k), { sh: true }); }); await b.commit(); nDoc += Math.min(400, refs.length - i); }
-          var off = (S.list || []).filter(function (a) { return a.shareOn === false; });
-          for (var j = 0; j < off.length; j++) { try { await F.updateDoc(ref('users/' + off[j].id), { shareOn: true, updatedAt: F.serverTimestamp() }); off[j].shareOn = true; nAcc++; } catch (e) { } }
-          toast('👁 ' + nDoc + ' केस सबको दिखने लगे' + (nAcc ? ' · ' + nAcc + ' खाते का शेयर ON' : ''));
-        } catch (e) { toast('❌ ' + ((e && (e.code || e.message)) || 'error')); }
+          toast('⏳ सर्वर पर जाँच और सुधार चल रहा है…');
+          var L = (S.list || []).concat([S.prof]);
+          for (var i = 0; i < L.length; i++) {
+            var u = L[i], p = {};
+            if (!u.gid) { var g = u.role === 'user' ? (u.parentId || '') : u.id; if (g) p.gid = g; }
+            if (u.shareOn !== true) p.shareOn = true;
+            if (Object.keys(p).length) { try { p.updatedAt = F.serverTimestamp(); await F.updateDoc(ref('users/' + u.id), p); delete p.updatedAt; Object.assign(u, p); nAcc++; } catch (e) { rep.push('खाता ' + (u.name || u.email) + ': ' + ((e && (e.code || e.message)) || 'error')); } }
+          }
+          for (var h = 0; h < heads.length; h++) {
+            var sn = await F.getDocs(col('teams/' + heads[h] + '/cases')), todo = [];
+            sn.docs.forEach(function (d) { var x = d.data(); if (!x || !x.cid || x.del === true) return; tot++; if (x.sh !== true) todo.push(d.ref); });
+            for (var j = 0; j < todo.length; j += 400) { var b = F.writeBatch(S.db); todo.slice(j, j + 400).forEach(function (r) { b.update(r, { sh: true }); }); await b.commit(); fix += Math.min(400, todo.length - j); }
+            var sn2 = await F.getDocs(col('teams/' + heads[h] + '/cases'));
+            sn2.docs.forEach(function (d) { var x = d.data(); if (x && x.cid && x.del !== true && x.sh !== true) { var cc = {}; try { cc = JSON.parse(x.c || '{}'); } catch (e) { } bad.push((x.ownerName || x.owner || '?') + ' · ' + (cc.caseNo || x.cid) + ' (sh=' + String(x.sh) + ')'); } });
+          }
+          var msg = '👁 सबके केस सबको दिखाएँ — नतीजा\n\n• सर्वर पर चालू केस: ' + tot + '\n• अभी ठीक किए: ' + fix + '\n• खाते ठीक किए (gid/शेयर): ' + nAcc + '\n• सुधार के बाद भी बंद: ' + bad.length + (bad.length ? '\n   ' + bad.slice(0, 8).join('\n   ') : '') + (rep.length ? '\n\nत्रुटियाँ:\n' + rep.join('\n') : '') + (bad.length || rep.length ? '\n\n(सर्वर ने लिखना मना किया हो तो Firestore Rules जाँचने होंगे।)' : '\n\n✔ अब हर यूज़र के फ़ोन पर ये केस आ जाएँगे (ऐप रिफ़्रेश करें)।');
+          alert(msg);
+        } catch (e) { alert('❌ ' + ((e && (e.code || e.message)) || 'error') + (fix ? '\nअभी तक ' + fix + ' केस ठीक हुए' : '')); }
       };
     })();
     /* ===== final-20261219b: तारीख बदलते ही OK तक स्क्रॉल · तारीख-बॉक्स की ऊपरी लकीर हटी · हटाए केस इतिहास ===== */
@@ -17785,6 +17796,50 @@ function gnDedupe(list) {
           'html body #importOverlay label.opt{display:flex;align-items:center;font-size:15px;line-height:1.45;padding:12px 10px}';
         document.head.appendChild(st);
       } catch (e) { }
+    })();
+    /* ===== final-20261219d: मास्टर — सर्वर पर न पहुँचे केस की सूची + भेजने के बटन ===== */
+    (function () {
+      function X(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+      function k4(c) { return nno(c.caseNo) + '|' + nno(c.court) + '|' + nno(c.vadiName || c.party) + '|' + nno(c.prativadiName); }
+      function pj(d) { try { return typeof d.c === 'string' ? JSON.parse(d.c) : d.c; } catch (e) { return null; } }
+      var LST = [];
+      function scan() {
+        var me = S.prof.id, docs = TS.docs || {}, liveK = {}, out = [], seenK = {};
+        Object.keys(docs).forEach(function (k) { var d = docs[k]; if (!d || d.del === true || !d.c) return; var x = pj(d); if (x && x.caseNo) { (liveK[k4(x)] = liveK[k4(x)] || []).push({ key: k, by: d.ownerName || d.owner }); } });
+        var isLive = function (key) { var d = docs[key]; return !!(d && d.del !== true && d.c); };
+        var add = function (c, uid, name, own) {
+          if (!c || !c.caseNo || isBlankCase(c)) return; var key = uid + '__' + c.id; if (isLive(key)) return;
+          var kk = k4(c), same = (liveK[kk] || []).filter(function (z) { return z.key !== key; })[0];
+          var dd = docs[key], why = same ? 'यही केस सर्वर पर ' + same.by + ' के नाम से पहले से है' : (dd && dd.del === true ? 'सर्वर पर "हटाया हुआ" दर्ज है' : 'सर्वर पर है ही नहीं');
+          var sk = uid + '|' + kk; if (seenK[sk]) return; seenK[sk] = 1;
+          out.push({ c: c, uid: uid, name: name, own: own, why: why, dup: !!same });
+        };
+        var own = (typeof OV !== 'undefined' && OV.own && OV.own.length) ? OV.own : (cases || []).filter(function (c) { return c && !c._ov && String(c.id).indexOf('ov_') !== 0; });
+        own.forEach(function (c) { add(c, me, (S.prof.name || 'मास्टर') + ' (अपना)', true); });
+        Object.keys(OV.srcs || {}).forEach(function (u) { var sc = OV.srcs[u]; if (!sc || u === me) return; (sc.cases || []).forEach(function (c) { add(c, u, sc.name || u, false); }); });
+        return out;
+      }
+      function lab(c) { return X(c.caseNo) + ' · ' + X((c.vadiName || c.party || '—') + ' बनाम ' + (c.prativadiName || '—')) + (c.court ? ' · ' + X(c.court) : ''); }
+      function open() {
+        if (role() !== 'master' || !S.prof) { try { toast('यह सिर्फ़ Master के लिए है'); } catch (e) { } return; }
+        LST = scan(); var send = LST.filter(function (r) { return !r.dup; }).length;
+        var h = '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">⬆ सर्वर पर न पहुँचे केस (' + LST.length + ')</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSrvMiss\').remove()">✕</button></div><div style="font-size:12px;color:#64748b;margin:4px 0">मास्टर की स्क्रीन पर दिखने वाले वे केस, जो सर्वर पर चालू रूप में नहीं मिले। भेजने पर केस मास्टर के नाम से सर्वर पर जाएगा और सबको दिखेगा (फ़ोन वाइप होने के बाद भी)।</div>';
+        if (send) h += '<button style="width:100%;border:0;border-radius:10px;padding:11px;margin:6px 0;font:800 14px system-ui;background:#137547;color:#fff" onclick="window.__advSrvSendAll()">⬆ सब भेजें (' + send + ')</button>';
+        h += LST.map(function (r, i) {
+          return '<div style="border:1.5px solid ' + (r.dup ? '#bbf7d0' : '#fecaca') + ';background:' + (r.dup ? '#f0fdf4' : '#fff5f5') + ';border-radius:12px;padding:9px 10px;margin:8px 0;font-size:13px"><b>' + lab(r.c) + '</b><div style="color:#475569">👤 ' + X(r.name) + ' · अगली तारीख: ' + X(r.c.nextDate || '—') + '</div><div style="font-weight:800;color:' + (r.dup ? '#137547' : '#b42318') + '">' + (r.dup ? '✔ ' : '❌ ') + X(r.why) + '</div>' + (r.dup ? '' : '<button style="margin-top:6px;width:100%;border:0;border-radius:8px;padding:9px;font:800 12px system-ui;background:#1d4ed8;color:#fff" onclick="window.__advSrvSend(' + i + ')">⬆ सर्वर पर भेजें</button>') + '</div>';
+        }).join('') || '<div style="color:#137547;font-weight:800;margin:12px 0">✔ सारे केस सर्वर पर मौजूद हैं।</div>';
+        modalBox('ccSrvMiss', h);
+      }
+      function sendOne(r) {
+        var c = r.c;
+        if (r.own) { try { delete TS.pushed[c.id]; } catch (e) { } return true; }
+        var c2 = JSON.parse(JSON.stringify(c)); ['_ov', '_srcUid', '_rawId', '_disp', '_merged', '_ownId', '_sel'].forEach(function (k) { delete c2[k]; });
+        c2.id = 'ad' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); c2.dupKeep = true;
+        edOwn(function () { cases.push(c2); }); return true;
+      }
+      window.__advSrvSend = function (i) { var r = LST[i]; if (!r) return; try { sendOne(r); TS.force = false; setTimeout(function () { try { teamPush(); } catch (e) { } }, 400); toast('⬆ भेजा जा रहा है: ' + r.c.caseNo); setTimeout(open, 3500); } catch (e) { alert('❌ ' + e.message); } };
+      window.__advSrvSendAll = function () { var n = 0; try { LST.forEach(function (r) { if (!r.dup) { sendOne(r); n++; } }); TS.force = false; setTimeout(function () { try { teamPush(); } catch (e) { } }, 400); toast('⬆ ' + n + ' केस भेजे जा रहे हैं'); setTimeout(open, 4000); } catch (e) { alert('❌ ' + e.message); } };
+      window.__advSrvMiss = { open: open };
     })();
     function mailSample() {
       var c = gnCases().filter(function (z) { return z && z.nextDate; })[0] || { caseNo: '123/2026', type: 'Civil Suit', court: 'Civil Judge', vadiName: 'राम प्रसाद', prativadiName: 'श्याम लाल', nextDate: ymd(new Date(Date.now() + 864e5 * 14)) };
