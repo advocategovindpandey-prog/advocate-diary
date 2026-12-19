@@ -15006,13 +15006,13 @@ async function initFb() {
     } catch (e) { toast(errText(e)); }
     try { await fetchList(); } catch (e) { }
     if (ok) toast('✔ शेयर ' + (nv ? 'ON' : 'OFF') + ' · ' + n + ' केस सर्वर पर अपडेट');
-    shOpen();
+    shOpen(); if (document.getElementById('ccPerms')) { try { permsOpen(id); } catch (e) { } }
   }
   async function shBlock(id) {
     var a = acctById(id); if (!a || role() !== 'master') return; var nv = a.status === 'blocked' ? 'active' : 'blocked';
     if (nv === 'blocked' && !confirm('यह खाता ब्लॉक करें?')) return;
     try { await S.fb.updateDoc(ref('users/' + id), { status: nv, updatedAt: S.fb.serverTimestamp() }); a.status = nv; toast(nv === 'blocked' ? '🚫 ब्लॉक हो गया' : '✔ अनब्लॉक हो गया'); } catch (e) { toast(errText(e)); }
-    shOpen();
+    shOpen(); if (document.getElementById('ccPerms')) { try { permsOpen(id); } catch (e) { } }
   }
   async function shWipe(id) {
     var a = acctById(id); if (!a || role() !== 'master') return;
@@ -15048,9 +15048,10 @@ async function initFb() {
   async function viewToggle(id) {
     var a = acctById(id); if (!a || role() !== 'master') return;
     var F = S.fb, vo = window.__advVoOf(a), nvo = !vo;
-    var np = Object.assign({}, a.perms || {}, nvo ? { create: false, date: false, edit: false, del: false } : { create: true, date: true, edit: true, del: false });
+    var p0 = permsOf(a), pv = nvo ? { create: p0.create, date: p0.date, edit: p0.edit, del: p0.del } : (a.permsPrev || { create: true, date: true, edit: true, del: false });
+    var np = Object.assign({}, a.perms || {}, nvo ? { create: false, date: false, edit: false, del: false } : { create: !!pv.create, date: !!pv.date, edit: !!pv.edit, del: !!pv.del });
     try {
-      await F.updateDoc(ref('users/' + id), { perms: np, updatedAt: F.serverTimestamp() }); a.perms = np; S.listAt = 0;
+      var up = { perms: np, updatedAt: F.serverTimestamp() }; if (nvo) up.permsPrev = pv; await F.updateDoc(ref('users/' + id), up); a.perms = np; if (nvo) a.permsPrev = pv; S.listAt = 0;
       alert(nvo ? '👁 View only ON\n' + (a.name || a.email) + ' अब सिर्फ़ ऐप देख सकता है, कुछ बदल नहीं सकता।' : '✏ View only OFF\n' + (a.name || a.email) + ' अब केस देख और बदल सकता है।');
     } catch (e) { toast(errText(e)); }
     try { await fetchList(); } catch (e) { }
@@ -15653,11 +15654,14 @@ function tsApply(snap) {
 };
 function permsOpen(id) {
   var a = (S.list || []).filter(function (x) { return x.id === id; })[0]; if (!a) return; var p = permsOf(a);
+  var VO = window.__advVoOf(a), BL = a.status === 'blocked', SHO = a.shareOn === false;
+  var CH = function (t, on, bad) { return '<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:999px;font:800 12px system-ui;background:' + (on ? (bad ? '#b91c1c' : '#16a34a') : '#475569') + ';color:#fff">' + t + '</span>'; };
+  var lockOf = function (k) { if (BL) return '🚫 ब्लॉक है'; if (VO && ['create', 'date', 'edit', 'del'].indexOf(k) > -1) return '👁 View only चालू'; if (SHO && ['notif', 'nNew', 'nUpd', 'nDel', 'nMail'].indexOf(k) > -1) return '🔗 शेयर बंद'; return ''; };
   var capOff = function (k) { try { return role() === 'admin' && S.prof.perms && S.prof.perms[k] === false; } catch (e) { return false; } };
   var pg = function (k, t, v) {
-    var cp = capOff(k), on = !!v && !cp;
+    var lk = lockOf(k), cp = capOff(k) || !!lk, on = !!v && !cp;
     var btn = cp
-      ? '<button type="button" id="ccb_' + k + '" disabled style="flex:0 0 118px;border:0;border-radius:8px;padding:8px 6px;font:800 12px system-ui;color:#fff;background:#94a3b8">🔒 आपके पास नहीं</button>'
+      ? '<button type="button" id="ccb_' + k + '" disabled style="flex:0 0 118px;border:0;border-radius:8px;padding:8px 6px;font:800 12px system-ui;color:#fff;background:#94a3b8">🔒 ' + (lk ? lk.replace(/^\S+\s/, '') : 'आपके पास नहीं') + '</button>'
       : '<button type="button" id="ccb_' + k + '" onclick="advPgTog(\'' + k + '\')" style="flex:0 0 118px;border:0;border-radius:8px;padding:8px 6px;font:800 12px system-ui;color:#fff;background:' + (on ? '#137547' : '#64748b') + '">' + (on ? '✅ मिला है' : '⛔ नहीं मिला') + '</button>';
     return '<div style="display:flex;align-items:center;gap:10px;margin:10px 0;padding:8px;border:1px solid #e2e8f0;border-radius:10px">' + btn +
       '<span style="font-weight:700;font-size:13px;line-height:1.4">' + t + '</span>' +
@@ -15666,7 +15670,7 @@ function permsOpen(id) {
   var grp = ((a.perms && a.perms.grpEdit) === true || a.canEditMaster === true);
   modalBox('ccPerms', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔑 अधिकार — ' + esc(a.name || a.email) + '</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccPerms\').remove()">✕</button></div>' +
     '<div style="font-size:12px;color:#334155;background:#f1f5f9;border-radius:8px;padding:8px;margin-top:8px;line-height:1.5">हर अधिकार के आगे बटन है। <b>✅ मिला है (हरा)</b> = यूज़र यह कर सकता है। <b>⛔ नहीं मिला (भूरा)</b> = यूज़र यह नहीं कर सकता। बटन दबाकर बदलें, फिर नीचे 💾 सेव करें।</div>' +
-    '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;font:800 13px system-ui;color:#fff;background:' + (window.__advVoOf(a) ? '#b91c1c' : '#137547') + '">' + (window.__advVoOf(a) ? '👁 View only: ON — यूज़र सिर्फ़ देख सकता है' : '✏ View only: OFF — यूज़र बदलाव कर सकता है') + '</div><div style="margin-top:6px">' +
+    '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:#0f2a4a;color:#fff;font:600 12px/1.55 system-ui"><b>मुख्य बटन (सर्वर सूची) जो तय करते हैं:</b><br>' + CH('🔗 शेयर ' + (SHO ? 'OFF' : 'ON'), !SHO) + CH('👁 View only ' + (VO ? 'ON' : 'OFF'), VO, 1) + CH(BL ? '🚫 ब्लॉक' : '✔ चालू', BL, 1) + CH('🧹 वाइप ' + (a.wipeId && a.wipeDoneId !== a.wipeId ? 'आदेश भेजा' : 'नहीं'), !!(a.wipeId && a.wipeDoneId !== a.wipeId), 1) + '<br>वहाँ से जो बंद है वह यहाँ ताले 🔒 में दिखेगा; यहाँ के बटन दूसरे दर्जे के हैं।</div><div style="margin-top:6px">' +
     pg('date', '📅 तारीख़, समय और नोट बदल सकता है', p.date) +
     pg('edit', '✏ बाकी फ़ील्ड बदल सकता है (नाम, कोर्ट, मोबाइल)', p.edit) +
     pg('create', '➕ नया केस बना सकता है', p.create) +
@@ -18478,6 +18482,18 @@ function gnDedupe(list) {
         }).join('') || '<div style="color:#64748b;margin:12px 0">अभी कोई हटाया हुआ केस नहीं है।</div>';
         modalBox('ccTrashH', h);
       };
+    })();
+    /* ===== final-20261219c: रेडियो बटन बड़े + चुना हुआ बॉक्स हाईलाइट ===== */
+    (function () {
+      try {
+        var st = document.createElement('style'); st.id = 'advRadioCss';
+        st.textContent = 'html body input[type=radio]:not(.adv-filter-radio):not([hidden]):not([data-adv-nostyle]){-webkit-appearance:none;appearance:none;display:inline-block;width:26px!important;height:26px!important;min-width:26px;flex:0 0 26px;margin:0 10px 0 0;padding:0;border:2.5px solid #1e293b!important;border-radius:50%!important;background:#fff!important;position:relative;vertical-align:middle;box-sizing:border-box;box-shadow:none}' +
+          'html body input[type=radio]:not(.adv-filter-radio):not([hidden]):not([data-adv-nostyle]):checked{border-color:#0b5d2a!important;background:#16a34a!important;box-shadow:inset 0 0 0 5px #fff!important}' +
+          'html body label.opt:has(input[type=radio]:checked){background:#dcfce7!important;border:2.5px solid #16a34a!important;border-radius:12px!important;font-weight:800!important;color:#0b3d1e}' +
+          'html body label.opt:has(input[type=radio]:not(:checked)){border:2px solid #cbd5e1;border-radius:12px}' +
+          'html body #importOverlay label.opt{display:flex;align-items:center;font-size:15px;line-height:1.45;padding:12px 10px}';
+        document.head.appendChild(st);
+      } catch (e) { }
     })();
     function mailSample() {
       var c = gnCases().filter(function (z) { return z && z.nextDate; })[0] || { caseNo: '123/2026', type: 'Civil Suit', court: 'Civil Judge', vadiName: 'राम प्रसाद', prativadiName: 'श्याम लाल', nextDate: ymd(new Date(Date.now() + 864e5 * 14)) };

@@ -14775,7 +14775,7 @@ async function initFb() {
     var a = acctById(id); if (!a || role() !== 'master') return; var nv = a.status === 'blocked' ? 'active' : 'blocked';
     if (nv === 'blocked' && !confirm('यह खाता ब्लॉक करें?')) return;
     try { await S.fb.updateDoc(ref('users/' + id), { status: nv, updatedAt: S.fb.serverTimestamp() }); a.status = nv; toast(nv === 'blocked' ? '🚫 ब्लॉक हो गया' : '✔ अनब्लॉक हो गया'); } catch (e) { toast(errText(e)); }
-    shOpen();
+    shOpen(); if (document.getElementById('ccPerms')) { try { permsOpen(id); } catch (e) { } }
   }
   async function shMigrate() {
     if (role() !== 'master') return; var F = S.fb, L = (S.list || []).concat([S.prof]), nu = 0, nc = 0, nm = 0, sh = {};
@@ -17773,6 +17773,18 @@ function gnDedupe(list) {
         }).join('') || '<div style="color:#64748b;margin:12px 0">अभी कोई हटाया हुआ केस नहीं है।</div>';
         modalBox('ccTrashH', h);
       };
+    })();
+    /* ===== final-20261219c: रेडियो बटन बड़े + चुना हुआ बॉक्स हाईलाइट ===== */
+    (function () {
+      try {
+        var st = document.createElement('style'); st.id = 'advRadioCss';
+        st.textContent = 'html body input[type=radio]:not(.adv-filter-radio):not([hidden]):not([data-adv-nostyle]){-webkit-appearance:none;appearance:none;display:inline-block;width:26px!important;height:26px!important;min-width:26px;flex:0 0 26px;margin:0 10px 0 0;padding:0;border:2.5px solid #1e293b!important;border-radius:50%!important;background:#fff!important;position:relative;vertical-align:middle;box-sizing:border-box;box-shadow:none}' +
+          'html body input[type=radio]:not(.adv-filter-radio):not([hidden]):not([data-adv-nostyle]):checked{border-color:#0b5d2a!important;background:#16a34a!important;box-shadow:inset 0 0 0 5px #fff!important}' +
+          'html body label.opt:has(input[type=radio]:checked){background:#dcfce7!important;border:2.5px solid #16a34a!important;border-radius:12px!important;font-weight:800!important;color:#0b3d1e}' +
+          'html body label.opt:has(input[type=radio]:not(:checked)){border:2px solid #cbd5e1;border-radius:12px}' +
+          'html body #importOverlay label.opt{display:flex;align-items:center;font-size:15px;line-height:1.45;padding:12px 10px}';
+        document.head.appendChild(st);
+      } catch (e) { }
     })();
     function mailSample() {
       var c = gnCases().filter(function (z) { return z && z.nextDate; })[0] || { caseNo: '123/2026', type: 'Civil Suit', court: 'Civil Judge', vadiName: 'राम प्रसाद', prativadiName: 'श्याम लाल', nextDate: ymd(new Date(Date.now() + 864e5 * 14)) };
