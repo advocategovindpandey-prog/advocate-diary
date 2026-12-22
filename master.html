@@ -859,13 +859,13 @@ setInterval(tick,2000);window.addEventListener('online',tick);window.addEventLis
 <input type="hidden" id="editId">
 <div class="grid">
 <div class="field" style="grid-column:1/-1"><button type="button" class="btn green" onclick="savePart1All()">💾 Part 1 — सभी बदलाव Save करें</button><div class="small" style="margin-top:5px">Part 1 के Case Type, Sub Case Type और Fields में किए गए सभी बदलाव एक ही Save button से सुरक्षित करें।</div></div>
-<div class="field" style="grid-column:1/-1"><label>1️⃣ Case Type — पहले चुनें *</label><select id="type" required onchange="syncPart1CaseType();renderFieldManager();"><option value="">— Case Type चुनें —</option></select><div class="small">Case Type चुनने के बाद उससे जुड़े fields अपने-आप दिखेंगे।</div></div>
-<div class="field" style="grid-column:1/-1"><label>2️⃣ Sub Case Type <span class="small">(Optional)</span></label><select id="subCaseType"><option value="">— Sub Case Type नहीं —</option></select><div class="small">हर Case Type के लिए अपनी अलग Sub Case Type list बना सकते हैं।</div></div>
-<div class="field" style="grid-column:1/-1"><label>👤 Advocate Filter <span class="adv-multi-toggle"><input type="checkbox" data-adv-multi-part="caseAdvocateBox" onchange="setAdvFilterMultipleFromPart(this)"> Multiple Selection</span></label><div id="caseAdvocateBox" class="msel"></div></div>
+<div class="field" style="grid-column:1/-1"><div class="p1qRow"><label>1️⃣ Case Type — पहले चुनें *</label><button type="button" class="btn sm p1q" onclick="p1Quick('caseType','new')">➕ Case Type</button></div><select id="type" required onchange="syncPart1CaseType();renderFieldManager();"><option value="">— Case Type चुनें —</option></select><div class="small">Case Type चुनने के बाद उससे जुड़े fields अपने-आप दिखेंगे।</div></div>
+<div class="field" style="grid-column:1/-1"><div class="p1qRow"><label>2️⃣ Sub Case Type <span class="small">(Optional)</span></label><button type="button" class="btn sm p1q" onclick="p1Quick('subCaseType','new')">➕ Sub Case Type</button></div><select id="subCaseType"><option value="">— Sub Case Type नहीं —</option></select><div class="small">हर Case Type के लिए अपनी अलग Sub Case Type list बना सकते हैं।</div></div>
+<div class="field" style="grid-column:1/-1"><div class="p1qRow"><label>👤 Advocate Filter <span class="adv-multi-toggle"><input type="checkbox" data-adv-multi-part="caseAdvocateBox" onchange="setAdvFilterMultipleFromPart(this)"> Multiple Selection</span></label><button type="button" class="btn sm p1q" onclick="p1Quick('adv','new')">➕ Advocate</button></div><div id="caseAdvocateBox" class="msel"></div></div>
 <div class="field"><label>Case No. *</label><input id="caseNo" required placeholder="जैसे: 123/2026"></div>
-<div class="field" style="grid-column:1/-1"><label>मुख्तार आम / Power of Attorney (एक या ज़्यादा) — हर एक का अलग मोबाइल</label><div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><select id="part1MukhtarMaster" style="flex:1;min-width:220px" onchange="part1AddMukhtarFromMaster(this.value)"><option value="">— Create tab से Mukhtaar Aam चुनें —</option></select><button type="button" class="btn sm gray" onclick="part1OpenCreateMaster('mukhtar')">⚙ Create / Edit</button></div><div id="mukhtarBox"></div><button type="button" class="btn sm green" onclick="mkAdd('mukhtarBox')">➕ मुख्तार आम जोड़ें</button></div>
-<div class="field"><label>वादी / Plaintiff का नाम *</label><div style="display:flex;gap:6px;align-items:center"><select id="part1VadiPartyMaster" style="flex:1" onchange="part1FillParty('vadi',this.value)"><option value="">— Create tab से Party चुनें —</option></select><button type="button" class="btn sm gray" onclick="part1OpenCreateMaster('party')">⚙ Create / Edit</button></div><input id="vadiName" required placeholder="वादी का नाम" style="margin-top:6px"></div>
-<div class="field"><label>प्रतिवादी / Defendant का नाम *</label><div style="display:flex;gap:6px;align-items:center"><select id="part1PratiPartyMaster" style="flex:1" onchange="part1FillParty('prativadi',this.value)"><option value="">— Create tab से Party चुनें —</option></select><button type="button" class="btn sm gray" onclick="part1OpenCreateMaster('party')">⚙ Create / Edit</button></div><input id="prativadiName" required placeholder="प्रतिवादी का नाम" style="margin-top:6px"></div>
+<div class="field" style="grid-column:1/-1"><div class="p1qRow"><label>मुख्तार आम / Power of Attorney (एक या ज़्यादा) — हर एक का अलग मोबाइल</label><button type="button" class="btn sm p1q" onclick="p1Quick('mukhtar','new')">➕ मुख्तार आम</button></div><div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><select id="part1MukhtarMaster" style="flex:1;min-width:220px" onchange="part1AddMukhtarFromMaster(this.value)"><option value="">— Create tab से Mukhtaar Aam चुनें —</option></select><button type="button" class="btn sm gray" onclick="part1OpenCreateMaster('mukhtar')">➕ / ✏ मुख्तार</button></div><div id="mukhtarBox"></div><button type="button" class="btn sm green" onclick="mkAdd('mukhtarBox')">➕ मुख्तार आम जोड़ें</button></div>
+<div class="field"><label>वादी / Plaintiff का नाम *</label><div style="display:flex;gap:6px;align-items:center"><select id="part1VadiPartyMaster" style="flex:1" onchange="part1FillParty('vadi',this.value)"><option value="">— Create tab से Party चुनें —</option></select><button type="button" class="btn sm gray" onclick="part1OpenCreateMaster('party')">➕ / ✏ Party</button></div><input id="vadiName" required placeholder="वादी का नाम" style="margin-top:6px"></div>
+<div class="field"><label>प्रतिवादी / Defendant का नाम *</label><div style="display:flex;gap:6px;align-items:center"><select id="part1PratiPartyMaster" style="flex:1" onchange="part1FillParty('prativadi',this.value)"><option value="">— Create tab से Party चुनें —</option></select><button type="button" class="btn sm gray" onclick="part1OpenCreateMaster('party')">➕ / ✏ Party</button></div><input id="prativadiName" required placeholder="प्रतिवादी का नाम" style="margin-top:6px"></div>
 <div class="field"><label>वादी Mobile + Contact Import</label><div style="display:flex;gap:6px"><input id="vadiMobile" inputmode="tel" placeholder="वादी मोबाइल" style="flex:1"><button type="button" class="btn gray" onclick="importContact('vadiMobile')">📱 Contact</button><button type="button" class="btn gray" onclick="openVCardImport('vadiMobile')">📥 vCard</button></div></div>
 <div class="field"><label>वादी Email</label><div style="display:flex;gap:6px"><input id="vadiEmail" type="text" placeholder="वादी Email" style="flex:1"><button type="button" class="btn gray" onclick="addEmailDomain('vadiEmail','@gmail.com')">@gmail.com</button></div></div>
 <div class="field"><label>प्रतिवादी Mobile + Contact Import</label><div style="display:flex;gap:6px"><input id="prativadiMobile" inputmode="tel" placeholder="प्रतिवादी मोबाइल" style="flex:1"><button type="button" class="btn gray" onclick="importContact('prativadiMobile')">📱 Contact</button><button type="button" class="btn gray" onclick="openVCardImport('prativadiMobile')">📥 vCard</button></div></div>
@@ -875,7 +875,7 @@ setInterval(tick,2000);window.addEventListener('online',tick);window.addEventLis
 <div class="field"><label>Reminder किस भाषा में भेजें?</label><select id="remLang"><option value="default">Settings वाली भाषा</option><option value="both">हिंदी + English दोनों</option><option value="hi">केवल हिंदी</option><option value="en">केवल English</option></select></div>
 <div class="field"><label>Mobile No. (WhatsApp/SMS) — 1 से ज़्यादा हों तो कॉमा (,) से अलग करें</label><div style="display:flex;gap:6px"><input id="mobile" inputmode="tel" placeholder="जैसे 9876543210, 9123456780" style="flex:1"><button type="button" class="btn gray" style="padding:0 13px" onclick="importContact('mobile')" title="Phone Contacts से Mobile Import करें">📱 Contact</button><button type="button" class="btn gray" style="padding:0 10px;white-space:nowrap" onclick="openVCardImport('mobile')" title="vCard से Mobile Import करें">📥 vCard</button></div></div>
 <div class="field"><label>Email (वैकल्पिक, 1 से ज़्यादा हों तो कॉमा से अलग करें)</label><div style="display:flex;gap:6px"><input id="email" type="text" placeholder="जैसे: abc@example.com, xyz@example.com" style="flex:1"><button type="button" class="btn gray" style="padding:0 10px;white-space:nowrap" onclick="addEmailDomain('email','@gmail.com')" title="@gmail.com जोड़ें">@gmail.com</button></div></div>
-<div class="field"><label>🏛 Court Name — Create tab से चुनें</label><div class="part1-court-link-wrap"><input id="part1CourtSearch" type="search" class="part1-master-search" placeholder="🔍 Court Name / Court Type खोजें…" autocomplete="off"><div id="part1CourtResults" class="part1-master-results hidden"></div></div><select id="part1CourtMaster" class="part1-master-hidden-select" onchange="part1FillCourt(this.value)"><option value="">— Create tab से Court चुनें —</option></select><div class="actions compact" style="margin-top:6px"><button type="button" class="btn sm gray" onclick="part1OpenCreateMaster('court')">⚙ Create / Edit Court</button></div><input id="court" placeholder="न्यायालय का नाम" style="margin-top:6px"></div>
+<div class="field"><label>🏛 Court Name — Create tab से चुनें</label><div class="part1-court-link-wrap"><input id="part1CourtSearch" type="search" class="part1-master-search" placeholder="🔍 Court Name / Court Type खोजें…" autocomplete="off"><div id="part1CourtResults" class="part1-master-results hidden"></div></div><select id="part1CourtMaster" class="part1-master-hidden-select" onchange="part1FillCourt(this.value)"><option value="">— Create tab से Court चुनें —</option></select><div class="actions compact" style="margin-top:6px"><button type="button" class="btn sm gray" onclick="part1OpenCreateMaster('court')">➕ / ✏ Court</button></div><input id="court" placeholder="न्यायालय का नाम" style="margin-top:6px"></div>
 <div class="field"><label>Case Filing / Case Date</label><input id="caseDate" type="date"></div>
 <div class="field"><label>Next Date *</label><input id="nextDate" type="date" required></div>
 <div class="field"><label>समय / Court Room (वैकल्पिक)</label><input id="time" placeholder="जैसे 10:30 AM / Court Room 2"></div>
@@ -6438,6 +6438,54 @@ window.printPart4Report=function(){
   window.refreshPart1MasterLinks=fill;
 })();
 </script>
+<script id="p1-quick-create-20261222">
+(function(){
+  var NAMES={adv:'👤 Advocate',mukhtar:'📱 Mukhtaar Aam',party:'👥 Party (वादी / प्रतिवादी)',court:'🏛 Court Type / Court Name',caseType:'📂 Case Type',subCaseType:'📑 Sub Case Type'};
+  var st=null;
+  var css=document.createElement('style');css.id='p1qCss';
+  css.textContent='.p1q{border:2px solid #15803d!important;background:#16a34a!important;color:#fff!important;border-radius:10px!important;font-weight:900!important;font-size:15px!important;padding:6px 12px!important;min-height:38px;white-space:nowrap;cursor:pointer}'+
+  '.p1qRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}.p1qRow label{margin:0!important}'+
+  '#p1qOv{position:fixed;inset:0;z-index:2147483600;background:#f8fafc;display:flex;flex-direction:column}'+
+  '#p1qOv .p1qHd{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#0e2747;color:#fff;font-weight:900;font-size:16px}'+
+  '#p1qOv .p1qHd b{flex:1}#p1qOv .p1qHd button{border:0;border-radius:10px;padding:9px 14px;font:800 15px system-ui;background:#fff;color:#0e2747}'+
+  '#p1qOv .p1qBd{flex:1;overflow:auto;padding:12px;-webkit-overflow-scrolling:touch}';
+  document.head.appendChild(css);
+  function $(i){return document.getElementById(i)}
+  function close(){
+    if(!st)return;var el=st.el;
+    try{el.classList.add('hidden');st.par.insertBefore(el,st.next);}catch(e){}
+    try{var t=$('masterCreateTabs');if(t)t.style.display=st.tabs||''}catch(e){}
+    var ov=$('p1qOv');if(ov)ov.remove();
+    var k=st.k;st=null;
+    try{if(typeof refreshPart1MasterLinks==='function')refreshPart1MasterLinks()}catch(e){}
+    try{if(typeof populateAdvocateSelects==='function')populateAdvocateSelects()}catch(e){}
+    try{if(typeof renderCaseTypeSelects==='function')renderCaseTypeSelects()}catch(e){}
+    try{if(typeof renderSubCaseTypeSelect==='function')renderSubCaseTypeSelect('type','subCaseType',($('type')||{}).value)}catch(e){}
+    try{if(typeof renderFieldManager==='function'&&k==='caseType')renderFieldManager()}catch(e){}
+  }
+  function open(k,mode){
+    var el=$('createMasters');if(!el||!NAMES[k])return;
+    if(st)close();
+    st={k:k,el:el,par:el.parentNode,next:el.nextSibling};
+    var tabs=$('masterCreateTabs');if(tabs){st.tabs=tabs.style.display;tabs.style.display='none'}
+    var ov=document.createElement('div');ov.id='p1qOv';
+    ov.innerHTML='<div class="p1qHd"><b>'+NAMES[k]+' — जोड़ें / बदलें / हटाएँ</b><button type="button" id="p1qX">✔ बंद करें</button></div><div class="p1qBd" id="p1qBd"></div>';
+    document.body.appendChild(ov);
+    var bd=$('p1qBd');bd.appendChild(el);el.classList.remove('hidden');
+    $('p1qX').onclick=close;
+    try{
+      if(k==='subCaseType'){var sel=$('subTypeManageCase'),ty=($('type')||{}).value;if(typeof renderCaseTypeSelects==='function')renderCaseTypeSelects();sel=$('subTypeManageCase');if(sel&&ty){sel.value=ty}}
+      if(typeof cmOpen==='function')cmOpen(k);
+      if(k==='subCaseType'){var s2=$('subTypeManageCase'),ty2=($('type')||{}).value;if(s2&&ty2){s2.value=ty2;if(typeof renderSubTypeManager==='function')renderSubTypeManager()}}
+      if(mode==='new'&&typeof cmNew==='function')cmNew(k);
+    }catch(e){}
+    bd.scrollTop=0;
+  }
+  window.p1Quick=open;window.p1QuickClose=close;
+  window.part1OpenCreateMaster=function(k){open(k,'new')};
+})();
+</script>
+
 <script id="part1-master-final-refresh">
 (function(){
   document.addEventListener("DOMContentLoaded",function(){setTimeout(function(){if(window.refreshPart1MasterLinks)window.refreshPart1MasterLinks()},300)});
