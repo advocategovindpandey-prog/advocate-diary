@@ -641,13 +641,13 @@ setInterval(tick,2000);window.addEventListener('online',tick);window.addEventLis
 <input type="hidden" id="editId">
 <div class="grid">
 <div class="field" style="grid-column:1/-1"><button type="button" class="btn green" onclick="savePart1All()">💾 Part 1 — सभी बदलाव Save करें</button><div class="small" style="margin-top:5px">Part 1 के Case Type, Sub Case Type और Fields में किए गए सभी बदलाव एक ही Save button से सुरक्षित करें।</div></div>
-<div class="field" style="grid-column:1/-1"><div class="p1qRow"><label>1️⃣ Case Type — पहले चुनें *</label><button type="button" class="btn sm p1q" onclick="p1Quick('caseType','new')">➕ Case Type</button></div><select id="type" required onchange="syncPart1CaseType();renderFieldManager();"><option value="">— Case Type चुनें —</option></select><div class="small">Case Type चुनने के बाद उससे जुड़े fields अपने-आप दिखेंगे।</div></div>
-<div class="field" style="grid-column:1/-1"><div class="p1qRow"><label>2️⃣ Sub Case Type <span class="small">(Optional)</span></label><button type="button" class="btn sm p1q" onclick="p1Quick('subCaseType','new')">➕ Sub Case Type</button></div><select id="subCaseType"><option value="">— Sub Case Type नहीं —</option></select><div class="small">हर Case Type के लिए अपनी अलग Sub Case Type list बना सकते हैं।</div></div>
-<div class="field" style="grid-column:1/-1"><div class="p1qRow"><label>👤 Advocate Filter <span class="adv-multi-toggle"><input type="checkbox" data-adv-multi-part="caseAdvocateBox" onchange="setAdvFilterMultipleFromPart(this)"> Multiple Selection</span></label><button type="button" class="btn sm p1q" onclick="p1Quick('adv','new')">➕ Advocate</button></div><div id="caseAdvocateBox" class="msel"></div></div>
+<div class="field" style="grid-column:1/-1"><div class="p1qRow"><label>1️⃣ Case Type — पहले चुनें *</label><button type="button" class="btn sm p1q" onclick="p1Quick('caseType')">➕ Case Type</button></div><select id="type" required onchange="syncPart1CaseType();renderFieldManager();"><option value="">— Case Type चुनें —</option></select><div class="small">Case Type चुनने के बाद उससे जुड़े fields अपने-आप दिखेंगे।</div></div>
+<div class="field" style="grid-column:1/-1"><div class="p1qRow"><label>2️⃣ Sub Case Type <span class="small">(Optional)</span></label><button type="button" class="btn sm p1q" onclick="p1Quick('subCaseType')">➕ Sub Case Type</button></div><select id="subCaseType"><option value="">— Sub Case Type नहीं —</option></select><div class="small">हर Case Type के लिए अपनी अलग Sub Case Type list बना सकते हैं।</div></div>
+<div class="field" style="grid-column:1/-1"><div class="p1qRow"><label>👤 Advocate Filter <span class="adv-multi-toggle"><input type="checkbox" data-adv-multi-part="caseAdvocateBox" onchange="setAdvFilterMultipleFromPart(this)"> Multiple Selection</span></label><button type="button" class="btn sm p1q" onclick="p1Quick('adv')">➕ Advocate</button></div><div id="caseAdvocateBox" class="msel"></div></div>
 <div class="field"><label>Case No. *</label><input id="caseNo" required placeholder="जैसे: 123/2026"></div>
-<div class="field" style="grid-column:1/-1"><div class="p1qRow"><label>मुख्तार आम / Power of Attorney (एक या ज़्यादा) — हर एक का अलग मोबाइल</label><button type="button" class="btn sm p1q" onclick="p1Quick('mukhtar','new')">➕ मुख्तार आम</button></div><div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><select id="part1MukhtarMaster" style="flex:1;min-width:220px" onchange="part1AddMukhtarFromMaster(this.value)"><option value="">— Create tab से Mukhtaar Aam चुनें —</option></select><button type="button" class="btn sm gray" onclick="part1OpenCreateMaster('mukhtar')">➕ / ✏ मुख्तार</button></div><div id="mukhtarBox"></div><button type="button" class="btn sm green" onclick="mkAdd('mukhtarBox')">➕ मुख्तार आम जोड़ें</button></div>
-<div class="field"><label>वादी / Plaintiff का नाम *</label><div style="display:flex;gap:6px;align-items:center"><select id="part1VadiPartyMaster" style="flex:1" onchange="part1FillParty('vadi',this.value)"><option value="">— Create tab से Party चुनें —</option></select><button type="button" class="btn sm gray" onclick="part1OpenCreateMaster('party')">➕ / ✏ Party</button></div><input id="vadiName" required placeholder="वादी का नाम" style="margin-top:6px"></div>
-<div class="field"><label>प्रतिवादी / Defendant का नाम *</label><div style="display:flex;gap:6px;align-items:center"><select id="part1PratiPartyMaster" style="flex:1" onchange="part1FillParty('prativadi',this.value)"><option value="">— Create tab से Party चुनें —</option></select><button type="button" class="btn sm gray" onclick="part1OpenCreateMaster('party')">➕ / ✏ Party</button></div><input id="prativadiName" required placeholder="प्रतिवादी का नाम" style="margin-top:6px"></div>
+<div class="field" style="grid-column:1/-1"><div class="p1qRow"><label>मुख्तार आम / Power of Attorney (एक या ज़्यादा) — हर एक का अलग मोबाइल</label></div><div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><select id="part1MukhtarMaster" style="flex:1;min-width:220px" onchange="part1AddMukhtarFromMaster(this.value)"><option value="">— Create tab से Mukhtaar Aam चुनें —</option></select><button type="button" class="btn sm p1q" onclick="p1Quick('mukhtar')">➕ मुख्तार आम</button></div><div id="mukhtarBox"></div><button type="button" class="btn sm green" onclick="mkAdd('mukhtarBox')">➕ मुख्तार आम जोड़ें</button></div>
+<div class="field"><label>वादी / Plaintiff का नाम *</label><div style="display:flex;gap:6px;align-items:center"><select id="part1VadiPartyMaster" style="flex:1" onchange="part1FillParty('vadi',this.value)"><option value="">— Create tab से Party चुनें —</option></select><button type="button" class="btn sm p1q" onclick="p1Quick('party','vadi')">➕ Party</button></div><input id="vadiName" required placeholder="वादी का नाम" style="margin-top:6px"></div>
+<div class="field"><label>प्रतिवादी / Defendant का नाम *</label><div style="display:flex;gap:6px;align-items:center"><select id="part1PratiPartyMaster" style="flex:1" onchange="part1FillParty('prativadi',this.value)"><option value="">— Create tab से Party चुनें —</option></select><button type="button" class="btn sm p1q" onclick="p1Quick('party','prativadi')">➕ Party</button></div><input id="prativadiName" required placeholder="प्रतिवादी का नाम" style="margin-top:6px"></div>
 <div class="field"><label>वादी Mobile + Contact Import</label><div style="display:flex;gap:6px"><input id="vadiMobile" inputmode="tel" placeholder="वादी मोबाइल" style="flex:1"><button type="button" class="btn gray" onclick="importContact('vadiMobile')">📱 Contact</button><button type="button" class="btn gray" onclick="openVCardImport('vadiMobile')">📥 vCard</button></div></div>
 <div class="field"><label>वादी Email</label><div style="display:flex;gap:6px"><input id="vadiEmail" type="text" placeholder="वादी Email" style="flex:1"><button type="button" class="btn gray" onclick="addEmailDomain('vadiEmail','@gmail.com')">@gmail.com</button></div></div>
 <div class="field"><label>प्रतिवादी Mobile + Contact Import</label><div style="display:flex;gap:6px"><input id="prativadiMobile" inputmode="tel" placeholder="प्रतिवादी मोबाइल" style="flex:1"><button type="button" class="btn gray" onclick="importContact('prativadiMobile')">📱 Contact</button><button type="button" class="btn gray" onclick="openVCardImport('prativadiMobile')">📥 vCard</button></div></div>
@@ -657,7 +657,7 @@ setInterval(tick,2000);window.addEventListener('online',tick);window.addEventLis
 <div class="field"><label>Reminder किस भाषा में भेजें?</label><select id="remLang"><option value="default">Settings वाली भाषा</option><option value="both">हिंदी + English दोनों</option><option value="hi">केवल हिंदी</option><option value="en">केवल English</option></select></div>
 <div class="field"><label>Mobile No. (WhatsApp/SMS) — 1 से ज़्यादा हों तो कॉमा (,) से अलग करें</label><div style="display:flex;gap:6px"><input id="mobile" inputmode="tel" placeholder="जैसे 9876543210, 9123456780" style="flex:1"><button type="button" class="btn gray" style="padding:0 13px" onclick="importContact('mobile')" title="Phone Contacts से Mobile Import करें">📱 Contact</button><button type="button" class="btn gray" style="padding:0 10px;white-space:nowrap" onclick="openVCardImport('mobile')" title="vCard से Mobile Import करें">📥 vCard</button></div></div>
 <div class="field"><label>Email (वैकल्पिक, 1 से ज़्यादा हों तो कॉमा से अलग करें)</label><div style="display:flex;gap:6px"><input id="email" type="text" placeholder="जैसे: abc@example.com, xyz@example.com" style="flex:1"><button type="button" class="btn gray" style="padding:0 10px;white-space:nowrap" onclick="addEmailDomain('email','@gmail.com')" title="@gmail.com जोड़ें">@gmail.com</button></div></div>
-<div class="field"><label>🏛 Court Name — Create tab से चुनें</label><div class="part1-court-link-wrap"><input id="part1CourtSearch" type="search" class="part1-master-search" placeholder="🔍 Court Name / Court Type खोजें…" autocomplete="off"><div id="part1CourtResults" class="part1-master-results hidden"></div></div><select id="part1CourtMaster" class="part1-master-hidden-select" onchange="part1FillCourt(this.value)"><option value="">— Create tab से Court चुनें —</option></select><div class="actions compact" style="margin-top:6px"><button type="button" class="btn sm gray" onclick="part1OpenCreateMaster('court')">➕ / ✏ Court</button></div><input id="court" placeholder="न्यायालय का नाम" style="margin-top:6px"></div>
+<div class="field"><label>🏛 Court Name — Create tab से चुनें</label><div class="part1-court-link-wrap"><input id="part1CourtSearch" type="search" class="part1-master-search" placeholder="🔍 Court Name / Court Type खोजें…" autocomplete="off"><div id="part1CourtResults" class="part1-master-results hidden"></div></div><select id="part1CourtMaster" class="part1-master-hidden-select" onchange="part1FillCourt(this.value)"><option value="">— Create tab से Court चुनें —</option></select><div class="actions compact" style="margin-top:6px"><button type="button" class="btn sm p1q" onclick="p1Quick('court')">➕ Court</button></div><input id="court" placeholder="न्यायालय का नाम" style="margin-top:6px"></div>
 <div class="field"><label>Case Filing / Case Date</label><input id="caseDate" type="date"></div>
 <div class="field"><label>Next Date *</label><input id="nextDate" type="date" required></div>
 <div class="field"><label>समय / Court Room (वैकल्पिक)</label><input id="time" placeholder="जैसे 10:30 AM / Court Room 2"></div>
@@ -6222,49 +6222,264 @@ window.printPart4Report=function(){
 </script>
 <script id="p1-quick-create-20261222">
 (function(){
-  var NAMES={adv:'👤 Advocate',mukhtar:'📱 Mukhtaar Aam',party:'👥 Party (वादी / प्रतिवादी)',court:'🏛 Court Type / Court Name',caseType:'📂 Case Type',subCaseType:'📑 Sub Case Type'};
+  var $=function(i){return document.getElementById(i)};
+  var TITLE={adv:'👤 Advocate',mukhtar:'📱 मुख्तार आम',party:'👥 Party',court:'🏛 Court',caseType:'📂 Case Type',subCaseType:'📑 Sub Case Type'};
+  var FLD={adv:[['name','Advocate Name *','text'],['mobile','Mobile','tel'],['title','Designation','text'],['email','Email','text'],['extra','Chamber / Office','text']],
+    mukhtar:[['name','नाम *','text'],['mobile','Mobile','tel'],['email','Email','text']],
+    party:[['name','नाम *','text'],['mobile','Mobile','tel'],['email','Email','text']],
+    court:[['name','Court Type *','text'],['extra','Court Name','text'],['title','Sub Court Type','text']]};
+  var PANEL={adv:'cmAdv',mukhtar:'cmMukhtar',party:'cmParty',court:'cmCourt'};
   var st=null;
   var css=document.createElement('style');css.id='p1qCss';
   css.textContent='.p1q{border:2px solid #15803d!important;background:#16a34a!important;color:#fff!important;border-radius:10px!important;font-weight:900!important;font-size:15px!important;padding:6px 12px!important;min-height:38px;white-space:nowrap;cursor:pointer}'+
   '.p1qRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}.p1qRow label{margin:0!important}'+
-  '#p1qOv{position:fixed;inset:0;z-index:2147483600;background:#f8fafc;display:flex;flex-direction:column}'+
-  '#p1qOv .p1qHd{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#0e2747;color:#fff;font-weight:900;font-size:16px}'+
-  '#p1qOv .p1qHd b{flex:1}#p1qOv .p1qHd button{border:0;border-radius:10px;padding:9px 14px;font:800 15px system-ui;background:#fff;color:#0e2747}'+
-  '#p1qOv .p1qBd{flex:1;overflow:auto;padding:12px;-webkit-overflow-scrolling:touch}';
+  '#p1qOv{position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:12px}'+
+  '#p1qCard{background:#fff;border-radius:16px;width:100%;max-width:420px;max-height:88vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.4);padding:14px;-webkit-overflow-scrolling:touch}'+
+  '#p1qCard h3{margin:0 0 10px;font-size:17px;color:#0e2747}'+
+  '#p1qCard label{display:block;font-weight:800;font-size:13px;margin:8px 0 3px;color:#334155}'+
+  '#p1qCard input,#p1qCard select{width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:10px}'+
+  '#p1qCard .p1qBt{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}'+
+  '#p1qCard .p1qBt button{flex:1;min-width:90px;border:0;border-radius:10px;padding:12px 8px;font:800 15px system-ui;color:#fff;background:#16a34a}'+
+  '#p1qCard .p1qBt .d{background:#dc2626}#p1qCard .p1qBt .g{background:#64748b}#p1qCard .p1qBt .b{background:#2563eb}#p1qCard .p1qBt button[disabled]{opacity:.35}'+
+  '#p1qMsg{font-size:13px;font-weight:800;color:#b45309;margin-top:8px;min-height:16px}';
   document.head.appendChild(css);
-  function $(i){return document.getElementById(i)}
-  function close(){
-    if(!st)return;var el=st.el;
-    try{el.classList.add('hidden');st.par.insertBefore(el,st.next);}catch(e){}
-    try{var t=$('masterCreateTabs');if(t)t.style.display=st.tabs||''}catch(e){}
-    var ov=$('p1qOv');if(ov)ov.remove();
-    var k=st.k;st=null;
+  function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+  function msg(t){var m=$('p1qMsg');if(m)m.textContent=t||''}
+  function quiet(fn){var A=window.alert,C=window.confirm,got=[];window.alert=function(m){got.push(String(m))};window.confirm=function(){return true};try{fn()}finally{window.alert=A;window.confirm=C}return got}
+  function arr(k){settings.masterLists=settings.masterLists||{};if(k==='adv')return settings.advocates||[];return settings.masterLists[k]||[]}
+  function lab(x){return (x.name||x.title||'—')+(x.courtName?' · '+x.courtName:'')+(x.mobile?' · '+x.mobile:'')}
+  function refresh(){
     try{if(typeof refreshPart1MasterLinks==='function')refreshPart1MasterLinks()}catch(e){}
     try{if(typeof populateAdvocateSelects==='function')populateAdvocateSelects()}catch(e){}
-    try{if(typeof renderCaseTypeSelects==='function')renderCaseTypeSelects()}catch(e){}
-    try{if(typeof renderSubCaseTypeSelect==='function')renderSubCaseTypeSelect('type','subCaseType',($('type')||{}).value)}catch(e){}
-    try{if(typeof renderFieldManager==='function'&&k==='caseType')renderFieldManager()}catch(e){}
   }
-  function open(k,mode){
-    var el=$('createMasters');if(!el||!NAMES[k])return;
-    if(st)close();
-    st={k:k,el:el,par:el.parentNode,next:el.nextSibling};
-    var tabs=$('masterCreateTabs');if(tabs){st.tabs=tabs.style.display;tabs.style.display='none'}
-    var ov=document.createElement('div');ov.id='p1qOv';
-    ov.innerHTML='<div class="p1qHd"><b>'+NAMES[k]+' — जोड़ें / बदलें / हटाएँ</b><button type="button" id="p1qX">✔ बंद करें</button></div><div class="p1qBd" id="p1qBd"></div>';
-    document.body.appendChild(ov);
-    var bd=$('p1qBd');bd.appendChild(el);el.classList.remove('hidden');
-    $('p1qX').onclick=close;
+  function pick(k,id,side){
     try{
-      if(k==='subCaseType'){var sel=$('subTypeManageCase'),ty=($('type')||{}).value;if(typeof renderCaseTypeSelects==='function')renderCaseTypeSelects();sel=$('subTypeManageCase');if(sel&&ty){sel.value=ty}}
-      if(typeof cmOpen==='function')cmOpen(k);
-      if(k==='subCaseType'){var s2=$('subTypeManageCase'),ty2=($('type')||{}).value;if(s2&&ty2){s2.value=ty2;if(typeof renderSubTypeManager==='function')renderSubTypeManager()}}
-      if(mode==='new'&&typeof cmNew==='function')cmNew(k);
+      if(k==='adv'){var box=$('caseAdvocateBox');var inp=box&&Array.prototype.slice.call(box.querySelectorAll('input')).filter(function(i){return i.value===String(id)})[0];if(inp&&!inp.checked)inp.click()}
+      else if(k==='mukhtar'){if(typeof part1AddMukhtarFromMaster==='function'){var A=window.alert;window.alert=function(){};try{part1AddMukhtarFromMaster(id)}finally{window.alert=A}}}
+      else if(k==='party'){part1FillParty(side,id);var s=$(side==='vadi'?'part1VadiPartyMaster':'part1PratiPartyMaster');if(s)s.value=id}
+      else if(k==='court'){part1FillCourt(id)}
     }catch(e){}
-    bd.scrollTop=0;
+  }
+  function close(){var ov=$('p1qOv');if(ov)ov.remove();st=null}
+  /* ---------- लोगों/कोर्ट की लिस्ट: Advocate, मुख्तार, Party, Court ---------- */
+  function openPeople(k,side){
+    try{cmOpen(k)}catch(e){}
+    var list=arr(k).slice();
+    var sel=$(PANEL[k]).querySelector('select');
+    st={k:k,side:side,id:''};
+    var h='<h3>'+TITLE[k]+(k==='party'?(side==='vadi'?' — वादी':' — प्रतिवादी'):'')+'</h3>'+
+      '<label>पहले से बने में से चुनकर Edit / Delete करें</label><select id="p1qSel"><option value="">➕ नया जोड़ें (Create)</option>'+
+      list.map(function(x){return '<option value="'+esc2(x.id)+'">'+esc2(lab(x))+'</option>'}).join('')+'</select>'+
+      FLD[k].map(function(f){return '<label>'+f[1]+'</label><input id="p1q_'+f[0]+'" type="'+(f[2]==='tel'?'tel':'text')+'"'+(f[2]==='tel'?' inputmode="tel"':'')+'>'}).join('')+
+      '<div id="p1qMsg"></div><div class="p1qBt"><button type="button" id="p1qSave">➕ Create</button><button type="button" class="d" id="p1qDel" disabled>🗑 Delete</button><button type="button" class="g" id="p1qBack">⬅ Back</button></div>';
+    $('p1qCard').innerHTML=h;
+    function fillNew(){try{cmNew(k)}catch(e){}FLD[k].forEach(function(f){var i=$('p1q_'+f[0]);if(i)i.value=(k==='adv'&&f[0]==='title')?'Advocate':''});st.id='';$('p1qSave').textContent='➕ Create + चुनें';$('p1qDel').disabled=true;msg('')}
+    fillNew();
+    $('p1qSel').onchange=function(){
+      var id=this.value;if(!id){fillNew();return}
+      st.id=id;sel.value=id;try{cmEdit(k)}catch(e){}
+      FLD[k].forEach(function(f){var c=$('cm_'+k+'_'+f[0]),i=$('p1q_'+f[0]);if(c&&i)i.value=c.value});
+      $('p1qSave').textContent='💾 Update + चुनें';$('p1qDel').disabled=false;msg('');
+    };
+    $('p1qSave').onclick=function(){
+      var nm=($('p1q_name').value||'').trim();if(!nm){msg(k==='court'?'Court Type भरें।':'नाम भरें।');return}
+      var before={};arr(k).forEach(function(x){before[x.id]=1});
+      if(st.id){sel.value=st.id;try{cmEdit(k)}catch(e){}}else{try{cmNew(k)}catch(e){}}
+      FLD[k].forEach(function(f){var c=$('cm_'+k+'_'+f[0]),i=$('p1q_'+f[0]);if(c&&i)c.value=i.value});
+      quiet(function(){cmSave(k)});
+      var id=st.id;if(!id){var n=arr(k).filter(function(x){return !before[x.id]});id=n.length?n[n.length-1].id:''}
+      refresh();close();if(id)pick(k,id,side);
+    };
+    $('p1qDel').onclick=function(){
+      if(!st.id)return;if(!confirm('चुना हुआ record हटाएँ?'))return;
+      sel.value=st.id;var m=quiet(function(){cmDelete(k)});refresh();
+      if(arr(k).some(function(x){return String(x.id)===String(st.id)})){msg(m.length?m[m.length-1]:'हटा नहीं सका');return}
+      openPeople(k,side);msg('🗑 हटा दिया');
+    };
+    $('p1qBack').onclick=function(){refresh();close()};
+  }
+  /* ---------- Case Type ---------- */
+  function types(){return caseTypeMgrTypes()}
+  function selType(t){var s=$('type');if(!s)return;s.value=t;try{s.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}
+  function ensureMgr(){['caseTypeMgrCaseType','caseTypeMgrNewType'].forEach(function(id){if(!$(id)){var e=document.createElement(id==='caseTypeMgrNewType'?'input':'select');e.id=id;e.style.display='none';document.body.appendChild(e)}});var cs=$('caseTypeMgrCaseType');if(cs&&cs.tagName==='SELECT'&&!cs.options.length){types().forEach(function(t){var o=document.createElement('option');o.value=t;o.textContent=t;cs.appendChild(o)})}}
+  function openCaseType(){
+    var h='<h3>'+TITLE.caseType+'</h3><label>पहले से बने Case Type (Edit / Delete के लिए चुनें)</label><select id="p1qSel"><option value="">➕ नया जोड़ें (Create)</option>'+
+      types().map(function(t){return '<option value="'+esc2(t)+'">'+esc2(caseTypeMgrLabel(t))+'</option>'}).join('')+'</select>'+
+      '<label>नया Case Type का नाम</label><input id="p1q_name" placeholder="जैसे Revenue, Consumer">'+
+      '<div id="p1qMsg"></div><div class="p1qBt"><button type="button" id="p1qSave">➕ Create + चुनें</button><button type="button" class="b" id="p1qEd" disabled>✏ नाम बदलें</button><button type="button" class="d" id="p1qDel" disabled>🗑 Delete</button><button type="button" class="g" id="p1qBack">⬅ Back</button></div>';
+    $('p1qCard').innerHTML=h;
+    $('p1qSel').onchange=function(){var v=this.value,on=!!v;$('p1qEd').disabled=!on;$('p1qDel').disabled=!on||['civil','criminal'].indexOf(v)>-1;$('p1q_name').disabled=on;$('p1qSave').textContent=on?'✔ चुनें':'➕ Create + चुनें';if(on)$('p1q_name').value=caseTypeMgrLabel(v);else $('p1q_name').value='';msg(v&&['civil','criminal'].indexOf(v)>-1?'Civil / Criminal हटाए या बदले नहीं जा सकते।':'')};
+    $('p1qSave').onclick=function(){
+      var v=$('p1qSel').value;if(v){selType(v);refresh();close();return}
+      var nm=($('p1q_name').value||'').trim();if(!nm){msg('नाम लिखें।');return}
+      ensureMgr();var ni=$('caseTypeMgrNewType');if(!ni){msg('इस ऐप में Case Type बनाने की जगह नहीं मिली।');return}ni.value=nm;var before=types().slice();var m=quiet(function(){caseTypeMgrAddType()});
+      var nw=types().filter(function(t){return before.indexOf(t)<0})[0];
+      if(!nw){msg(m.length?m[m.length-1]:'जुड़ा नहीं');return}
+      try{renderCaseTypeSelects()}catch(e){}selType(nw);close();
+    };
+    $('p1qEd').onclick=function(){var v=$('p1qSel').value;if(!v)return;var m=quiet(function(){});if(['civil','criminal'].indexOf(v)>-1){msg('Civil / Criminal का नाम नहीं बदल सकते।');return}ensureMgr();caseTypeMgrEditType(v);openCaseType()};
+    $('p1qDel').onclick=function(){var v=$('p1qSel').value;if(!v)return;if(!confirm(caseTypeMgrLabel(v)+' Case Type हटाएँ?'))return;ensureMgr();quiet(function(){caseTypeMgrDeleteType(v)});try{renderCaseTypeSelects()}catch(e){}openCaseType();msg('🗑 हटा दिया')};
+    $('p1qBack').onclick=function(){refresh();close()};
+  }
+  /* ---------- Sub Case Type ---------- */
+  function openSub(forceT){
+    ensureSubCaseTypes();
+    var cur=forceT||($('type')||{}).value||types()[0]||'civil';
+    var subs=(settings.subCaseTypes[cur]||[]);
+    var h='<h3>'+TITLE.subCaseType+'</h3><label>किस Case Type के लिए?</label><select id="p1qT">'+types().map(function(t){return '<option value="'+esc2(t)+'"'+(t===cur?' selected':'')+'>'+esc2(caseTypeMgrLabel(t))+'</option>'}).join('')+'</select>'+
+      '<label>बने हुए Sub Case Type (Edit / Delete के लिए चुनें)</label><select id="p1qSel"><option value="">➕ नया जोड़ें (Create)</option>'+subs.map(function(x,i){return '<option value="'+i+'">'+esc2(x)+'</option>'}).join('')+'</select>'+
+      '<label>Sub Case Type का नाम</label><input id="p1q_name" placeholder="जैसे Regular Suit, Appeal, Bail">'+
+      '<div id="p1qMsg"></div><div class="p1qBt"><button type="button" id="p1qSave">➕ Create + चुनें</button><button type="button" class="d" id="p1qDel" disabled>🗑 Delete</button><button type="button" class="g" id="p1qBack">⬅ Back</button></div>';
+    $('p1qCard').innerHTML=h;var idx='';
+    $('p1qT').onchange=function(){openSub(this.value)};
+    $('p1qSel').onchange=function(){idx=this.value;$('p1q_name').value=idx===''?'':subs[+idx];$('p1qDel').disabled=idx==='';$('p1qSave').textContent=idx===''?'➕ Create + चुनें':'💾 Update + चुनें';msg('')};
+    function done(name){try{if(($('type')||{}).value!==cur)selType(cur);renderSubCaseTypeSelect('type','subCaseType',cur);var s=$('subCaseType');if(s)s.value=name;try{renderSubTypeManager()}catch(e){}}catch(e){}refresh();close()}
+    $('p1qSave').onclick=function(){
+      var nm=($('p1q_name').value||'').trim();if(!nm){msg('नाम लिखें।');return}
+      if(subs.some(function(x,i){return x.toLowerCase()===nm.toLowerCase()&&String(i)!==idx})){msg('यह Sub Case Type पहले से है।');return}
+      if(idx==='')settings.subCaseTypes[cur].push(nm);else settings.subCaseTypes[cur][+idx]=nm;
+      caseTypeMgrPersist();done(nm);
+    };
+    $('p1qDel').onclick=function(){if(idx==='')return;if(!confirm('यह Sub Case Type हटाएँ?'))return;settings.subCaseTypes[cur].splice(+idx,1);caseTypeMgrPersist();try{renderSubCaseTypeSelect('type','subCaseType',($('type')||{}).value||'');renderSubTypeManager()}catch(e){}openSub(cur);msg('🗑 हटा दिया')};
+    $('p1qBack').onclick=function(){refresh();close()};
+  }
+  function open(k,side){
+    if(!TITLE[k])return;close();
+    var ov=document.createElement('div');ov.id='p1qOv';ov.innerHTML='<div id="p1qCard"></div>';document.body.appendChild(ov);
+    ov.addEventListener('mousedown',function(e){if(e.target===ov){refresh();close()}});
+    try{
+      if(k==='caseType')openCaseType();else if(k==='subCaseType')openSub();else openPeople(k,(side==='vadi'||side==='prativadi')?side:'vadi');
+    }catch(e){close();try{alert('पॉपअप नहीं खुला: '+e.message)}catch(x){}}
+    var f=$('p1q_name');if(f&&!f.disabled)setTimeout(function(){try{f.focus()}catch(e){}},50);
   }
   window.p1Quick=open;window.p1QuickClose=close;
-  window.part1OpenCreateMaster=function(k){open(k,'new')};
+  window.part1OpenCreateMaster=function(k,side){open(k,side)};
+})();
+</script>
+<script id="adv-my-rights-readonly">
+(function(){
+  var S=new Proxy({},{get:function(t,p){var x=window.__advS;return x?x[p]:undefined},set:function(t,p,v){var x=window.__advS;if(x)x[p]=v;return true}});
+  function ref(p){return window.__advRef(p)}
+  var unsub=null, tries=0, lastD=null, lastSig='';
+  function esc2(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function rows(){
+    var base=(S&&S.prof)||{}, pr=Object.assign({},base,lastD||{}), p=pr.perms||{};
+    function msv(t){return t&&t.toMillis?t.toMillis():(t&&t.seconds?t.seconds*1000:(t?+new Date(t):0))}
+    var share=pr.shareOn!==false, blocked=pr.status==='blocked', exp=msv(pr.expiresAt), expired=!!exp&&exp<Date.now();
+    var vo=false; try{vo=(typeof window.__advVoOf==='function')?window.__advVoOf(pr):(p.create===false&&p.date===false&&p.edit===false&&p.del!==true)}catch(e){}
+    var wipe=!!pr.wipeId&&pr.wipeId!==pr.wipeDoneId;
+    function chip(t,c){return '<span style="display:inline-block;margin:3px 6px 3px 0;padding:6px 12px;border-radius:999px;font:800 13px system-ui;color:#fff;background:'+c+'">'+t+'</span>'}
+    var banner='<div style="background:#0e2747;color:#fff;border-radius:12px;padding:12px;margin-bottom:10px"><div style="font-weight:800;margin-bottom:4px">सर्वर पर आपकी स्थिति (Master/Admin जो तय करते हैं):</div>'+
+      chip(share?'🔗 शेयर ON':'🔗 शेयर OFF',share?'#15803d':'#64748b')+chip(vo?'👁 View only ON':'👁 View only OFF',vo?'#b45309':'#334155')+
+      chip(blocked?'🚫 ब्लॉक':(expired?'⌛ अवधि खत्म':'✔ चालू'),(blocked||expired)?'#b91c1c':'#15803d')+chip(wipe?'🧹 वाइप बाकी':'🧹 वाइप नहीं',wipe?'#b91c1c':'#334155')+
+      (exp?'<div style="font-size:12px;margin-top:6px;opacity:.9">अंतिम तारीख: '+new Date(exp).toLocaleDateString('hi-IN')+(expired?' (खत्म)':' (बाकी '+Math.ceil((exp-Date.now())/86400000)+' दिन)')+'</div>':'')+
+      '<div style="font-size:12px;margin-top:6px;opacity:.85">जो बंद है वह नीचे 🔒 के साथ दिखेगा।</div></div>';
+    function lk(k){ if(blocked)return '🔒 ब्लॉक होने से बंद'; if(expired)return '🔒 अवधि खत्म'; if(vo&&(k==='create'||k==='date'||k==='edit'||k==='del'))return '🔒 View only से बंद'; if(!share&&(k==='notif'||k==='nNew'||k==='nUpd'||k==='nDel'||k==='nMail'))return '🔒 शेयर OFF से बंद'; return ''; }
+    var L=[
+      ['date','📅 तारीख़, समय और नोट बदल सकते हैं', p.date!==false],
+      ['edit','✏ बाकी फ़ील्ड बदल सकते हैं (नाम, कोर्ट, मोबाइल)', p.edit!==false],
+      ['create','➕ नया केस बना सकते हैं', p.create!==false],
+      ['del','🗑 केस हटा सकते हैं', p.del===true],
+      ['grp','👥 ग्रुप के किसी भी यूज़र के केस देख और अपडेट (तारीख़ आदि) कर सकते हैं', true],
+      ['noSrv','☁ नए केस सर्वर (क्लाउड) पर सेव होते हैं', p.noSrv!==true],
+      ['notif','🔔 ग्रुप के अपडेट का नोटिफिकेशन', p.notif!==false],
+      ['nNew','🆕 नया केस जुड़ने का नोटिफिकेशन', p.nNew!==false],
+      ['nUpd','✏ केस अपडेट होने का नोटिफिकेशन', p.nUpd!==false],
+      ['nDel','🗑 केस हटने का नोटिफिकेशन', p.nDel!==false],
+      ['nMail','✉ डेटा अपडेट होने पर ईमेल', p.nMail!==false]
+    ];
+    return banner+L.map(function(x){var lock=lk(x[0]), on=!!x[1]&&!lock;
+      var lab=lock?'🔒 बंद':(on?(x[0]==='grp'?'✅ सबको मिला':'✅ मिला है'):'⛔ नहीं है');
+      return '<div style="display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px;border:1px solid #e2e8f0;border-radius:10px;'+(lock?'background:#f1f5f9':'')+'">'+
+        '<span style="flex:0 0 118px;text-align:center;border-radius:8px;padding:7px 6px;font:800 12px system-ui;color:#fff;background:'+(lock?'#94a3b8':(on?'#137547':'#64748b'))+'">'+lab+'</span>'+
+        '<span style="font-weight:700;font-size:13px;line-height:1.4">'+x[1]+(lock?'<div style="font-size:11px;font-weight:700;color:#64748b">'+lock+'</div>':'')+'</span></div>';}).join('')+
+      '<div style="font-size:12px;color:#64748b;margin-top:8px;line-height:1.5">'+(pr.needsApproval===true?'आपके बदलाव Master/Admin की मंज़ूरी के बाद लागू होते हैं।':'आपके बदलाव सीधे लागू होते हैं।')+' अधिकार सिर्फ़ Master/Admin बदल सकते हैं। Master/Admin बदलते ही यह सूची अपने-आप अपडेट हो जाती है।</div>';
+  }
+  function render(){
+    var box=document.getElementById('advMyRights'); if(!box) return;
+    var body=box.querySelector('.amr-body'); if(body) body.innerHTML=rows();
+    var t=box.querySelector('.amr-time'); if(t) t.textContent='अपडेट: '+new Date().toLocaleTimeString('hi-IN');
+  }
+  function open(){
+    var box=document.getElementById('advMyRights');
+    if(!box){
+      box=document.createElement('div'); box.id='advMyRights';
+      box.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99999;display:flex;align-items:flex-end;justify-content:center';
+      box.innerHTML='<div style="background:#fff;width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px 22px;font:14px system-ui,sans-serif;color:#172033">'+
+        '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:16px">🔑 मेरे अधिकार (सिर्फ़ देखने के लिए)</b>'+
+        '<button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'advMyRights\').style.display=\'none\'">✕</button></div>'+
+        '<div class="amr-time" style="font-size:11px;color:#64748b;margin:4px 0"></div><div class="amr-body"></div></div>';
+      box.addEventListener('click',function(e){ if(e.target===box) box.style.display='none'; });
+      document.body.appendChild(box);
+    }
+    box.style.display='flex'; try{var b2=document.getElementById('advMyRightsBtn'); if(b2)b2.textContent='🔑 मेरे अधिकार';}catch(e){} render();
+  }
+  function sub(){
+    if(unsub) return true;
+    try{
+      if(!S||!S.fb||!S.prof||!S.prof.id||typeof ref!=='function') return false;
+      unsub=S.fb.onSnapshot(ref('users/'+S.prof.id),function(snap){
+        if(!snap||!snap.exists()) return;
+        var d=snap.data()||{};
+        S.prof.perms=d.perms||S.prof.perms; S.prof.needsApproval=d.needsApproval===true; S.prof.canEditMaster=d.canEditMaster===true;
+        lastD=d; var sg=''; try{ var xe=d.expiresAt; sg=JSON.stringify([d.perms||null,d.shareOn!==false,d.status||'',xe&&xe.toMillis?xe.toMillis():(xe||0),d.wipeId||'',d.needsApproval===true]); }catch(e){}
+        var changed=lastSig!==''&&sg!==lastSig; lastSig=sg;
+        var box=document.getElementById('advMyRights'); if(box && box.style.display!=='none') render();
+        if(changed){ var bb=document.getElementById('advMyRightsBtn'); if(bb){bb.textContent='🔑 मेरे अधिकार 🔴';} try{ var tm='🔑 आपके अधिकार बदले गए — 🔑 मेरे अधिकार दबाकर देखें'; if(window.__advPop&&window.__advPop.toast) window.__advPop.toast(tm); }catch(e){} }
+      },function(){});
+      return true;
+    }catch(e){ return false; }
+  }
+  window.__advMyRightsOpen=function(){ try{ open(); }catch(e){} };
+  function addBtn(){
+    if(document.getElementById('advMyRightsBtn')) return;
+    var b=document.createElement('button'); b.id='advMyRightsBtn'; b.type='button'; b.textContent='🔑 मेरे अधिकार';
+    b.style.cssText='position:fixed;left:10px;bottom:150px;z-index:9998;border:0;border-radius:999px;padding:10px 14px;font:800 13px system-ui;background:#137547;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)';
+    b.onclick=open; document.body.appendChild(b);
+  }
+
+  function rightsHtml(){
+    var pr=(S&&S.prof)||{}, p=pr.perms||{};
+    var L=[
+      ['📅 तारीख़, समय और नोट बदल सकते हैं', p.date===true],
+      ['✏ बाकी फ़ील्ड बदल सकते हैं (नाम, कोर्ट, मोबाइल)', p.edit===true],
+      ['➕ नया केस बना सकते हैं', p.create===true],
+      ['🗑 केस हटा सकते हैं', p.del===true],
+      ['👥 ग्रुप के सभी केस/यूज़र का डेटा अपडेट (Master की मंज़ूरी से)', (p.grpEdit===true || pr.canEditMaster===true)],
+      ['☁ नए केस सर्वर (क्लाउड) पर सेव होते हैं', p.noSrv!==true],
+      ['🔔 ग्रुप के अपडेट का नोटिफिकेशन', p.notif!==false],
+      ['🆕 नया केस जुड़ने का नोटिफिकेशन', p.nNew!==false],
+      ['✏ केस अपडेट होने का नोटिफिकेशन', p.nUpd!==false],
+      ['🗑 केस हटने का नोटिफिकेशन', p.nDel!==false],
+      ['✉ डेटा अपडेट होने पर ईमेल', p.nMail!==false]
+    ];
+    var pmode=(p.edit===false)?'👁 सिर्फ़ देख सकता है (View only)':'✏ देख और बदल सकता है';var pexp=(typeof ms==='function'&&pr.expiresAt)?new Date(ms(pr.expiresAt)).toLocaleDateString('hi-IN'):'—';var pst=[['📶 खाता स्थिति',pr.status==='blocked'?'⛔ ब्लॉक':'✅ चालू'],['👁 मोड (अपडेट कर सकते हैं?)',pmode],['🤝 ग्रुप शेयर',pr.shareOn===false?'⛔ बंद':'✅ चालू'],['⏳ मियाद तक',pexp]];return '<b style="font-size:15px">🔑 मेरे अधिकार (सिर्फ़ देखने के लिए)</b>'+pst.map(function(x){return '<div style="display:flex;align-items:center;gap:10px;margin:6px 0;padding:6px;border:1px solid #e2e8f0;border-radius:10px;background:#fff"><span style="flex:0 0 112px;font:700 12px system-ui;color:#334155">'+x[0]+'</span><span style="font-weight:800;font-size:13px">'+x[1]+'</span></div>';}).join('')+
+      L.map(function(x){var on=!!x[1];
+        return '<div style="display:flex;align-items:center;gap:10px;margin:6px 0;padding:6px;border:1px solid #e2e8f0;border-radius:10px">'+
+          '<span style="flex:0 0 112px;text-align:center;border-radius:8px;padding:6px 4px;font:800 12px system-ui;color:#fff;background:'+(on?'#137547':'#64748b')+'">'+(on?'✅ मिला है':'⛔ नहीं है')+'</span>'+
+          '<span style="font-weight:700;font-size:13px;line-height:1.4">'+x[0]+'</span></div>';}).join('')+
+        '<div style="font-size:12px;color:#64748b;margin-top:6px">'+(pr.needsApproval===true?'आपके बदलाव Master/Admin की मंज़ूरी के बाद लागू होते हैं।':'आपके बदलाव सीधे लागू होते हैं।')+' अधिकार सिर्फ़ Master/Admin बदल सकते हैं।</div>';
+  }
+  function rightsCard(){
+    if(!S||!S.prof||(S.prof.role!=='user'&&S.prof.role!=='admin')) return;
+    var top=document.querySelector('.cc-top'); if(!top) return;
+    var c=document.getElementById('advRightsCard');
+    if(!c){ c=document.createElement('div'); c.id='advRightsCard'; c.style.cssText='margin:8px 12px;padding:10px;border:1px solid #cbd4e1;border-radius:12px;background:#f8fafc;font:14px system-ui,sans-serif;color:#172033'; top.insertAdjacentElement('afterend',c); }
+    var h=rightsHtml(); if(c.getAttribute('data-h')===h) return;
+    c.setAttribute('data-h',h); c.innerHTML=h;
+  }
+  var rcPending=false;
+  try { new MutationObserver(function(){ if(rcPending) return; rcPending=true; setTimeout(function(){ rcPending=false; try{ rightsCard(); }catch(e){} },400); }).observe(document.body,{childList:true,subtree:false}); } catch(e){}
+  var iv=setInterval(function(){
+    tries++; try{var bx=document.getElementById('advMyRights'); if(bx&&bx.style.display!=='none'&&tries%3===0)render();}catch(e){}
+    try{
+      if(S&&S.prof){
+        if(S.prof.role!=='master'){ addBtn(); sub(); }
+        else { var b=document.getElementById('advMyRightsBtn'); if(b) b.remove(); }
+      }
+    }catch(e){}
+    if(tries>900) clearInterval(iv);
+  },1000);
 })();
 </script>
 
@@ -13264,6 +13479,7 @@ function slowInterval(fn,ms){ return setInterval(fn,Math.max(Number(ms)||0,3000)
   function stateOf(p) { if (!p) return 'none'; if (p.status === 'blocked') return 'blocked'; if (p.expiresAt && ms(p.expiresAt) < Date.now()) return 'expired'; return 'ok'; }
   function toast(m) {
     m = String(m == null ? '' : m); if (m === '✔ अपडेट हो गया' || m.indexOf('✅ Saved') === 0) return;
+    try { if (/Not permitted|अनुमति नहीं/.test(m) && window.__advDenied && Date.now() - window.__advDenied.at < 20000) m += ' — 🔎 ' + window.__advDenied.op + ' → ' + window.__advDenied.path; } catch (eD) { }
     try { window.__advPop.toast(m); } catch (e) { }
   }
   function errText(e) {
@@ -13332,6 +13548,7 @@ async function initFb() {
     var base = 'https://www.gstatic.com/firebasejs/' + FB_VER + '/';
     var m = await tmo(Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]), 20, 'Firebase library failed to load (internet or blocked)' + (location.protocol === 'file:' ? ' — फ़ाइल सीधे (file://) खुली है; इसे https लिंक या localhost से खोलें' : ''));
     S.fb = Object.assign({}, m[0], m[1], m[2]);
+    try { if (window.__advWrapFb) window.__advWrapFb(S.fb); } catch (eW) { }
     S.app = S.fb.initializeApp(cfg); try { S.auth = (S.fb.initializeAuth && S.fb.indexedDBLocalPersistence) ? S.fb.initializeAuth(S.app, { persistence: [S.fb.indexedDBLocalPersistence, S.fb.browserLocalPersistence, S.fb.inMemoryPersistence].filter(Boolean), popupRedirectResolver: S.fb.browserPopupRedirectResolver }) : S.fb.getAuth(S.app); } catch (eA) { S.auth = S.fb.getAuth(S.app); } S.db = S.fb.initializeFirestore ? S.fb.initializeFirestore(S.app, { experimentalAutoDetectLongPolling: true }) : S.fb.getFirestore(S.app); S.cfg = cfg;
     try { S.auth.languageCode = 'hi'; } catch (e) { }
     return true;
@@ -15045,6 +15262,7 @@ function tsApply(snap) {
     if (authEmpty) { try { tdClear(); localStorage.removeItem(tsCacheKey()); TS._cacheS = ''; gcClear(); } catch (e) { } }
     else docs = tsKeepOthers(docs, (snap && snap.__partial === true) || holdEmpty);
     try { dbg('apply docs=' + Object.keys(docs).length + ' first=' + TS.first + ' auth=' + (snap && snap.__auth) + ' hold=' + holdEmpty + ' empty=' + authEmpty); } catch (x) { }
+    try { if (window.__advTombFilter) docs = window.__advTombFilter(docs); } catch (eT) { }
     TS.docs = docs;
     try { if (role() === 'master' && snap && snap.__auth === true && bfList.length && (!TS._shBf || Date.now() - TS._shBf > 300000)) { TS._shBf = Date.now(); (async function () { try { for (var q = 0; q < bfList.length; q += 400) { var bb = S.fb.writeBatch(S.db); bfList.slice(q, q + 400).forEach(function (k) { bb.update(ref('teams/' + TS.id + '/cases/' + k), { sh: true }); }); await bb.commit(); } } catch (e) { } })(); } } catch (e) { }
     try { tsCacheSave(docs); } catch (e) { }
@@ -17924,6 +18142,138 @@ function gnDedupe(list) {
     };
     setInterval(function () { try { if (window.__advStamp() && !window.__advViewOnly) teamPush(); } catch (e) { } }, 5000);
     setTimeout(function () { try { window.__advStamp(); } catch (e) { } }, 2500);
+    window.__advS = S; window.__advRef = ref;
+    /* ===== rdiag-20261224: अधिकार / सर्वर नियम जाँच + "Not permitted" किस काम पर आया ===== */
+    (function () {
+      function P(r) { try { if (!r) return ''; if (r.path) return r.path; if (r._query && r._query.path && r._query.path.canonicalString) return r._query.path.canonicalString(); } catch (e) { } return ''; }
+      function note(op, path, e) {
+        if (!e || e.code !== 'permission-denied') return;
+        window.__advDenied = { op: op, path: path, at: Date.now() };
+        try { var l = JSON.parse(localStorage.getItem('advDeniedLog') || '[]'); l.push({ op: op, path: path, t: Date.now() }); localStorage.setItem('advDeniedLog', JSON.stringify(l.slice(-15))); } catch (x) { }
+      }
+
+      /* ---- मास्टर के हटाए केस: फ़ोन में कब्र (tombstone) ताकि सर्वर से भूत की तरह वापस न आएँ ---- */
+      function tkey() { return 'advTomb:' + (S.prof ? S.prof.id : ''); }
+      function tomb() { try { return JSON.parse(localStorage.getItem(tkey()) || '{}') || {}; } catch (e) { return {}; } }
+      function tsave(t) { try { var ks = Object.keys(t); if (ks.length > 300) ks.sort(function (a, b) { return (t[a].at || 0) - (t[b].at || 0); }).slice(0, ks.length - 300).forEach(function (k) { delete t[k]; }); localStorage.setItem(tkey(), JSON.stringify(t)); } catch (e) { } }
+      function pick(x) { var o = {}; ['owner', 'ownerName', 'cid', 'c', 'h', 'by', 'byEmail', 'role', 'ver', 'sh'].forEach(function (k) { if (x[k] !== undefined) o[k] = x[k]; }); return o; }
+      function findDoc(tid, key) { try { if (TS.id === tid && TS.docs && TS.docs[key]) return TS.docs[key]; if (typeof TX !== 'undefined' && TX.docs && TX.docs[tid] && TX.docs[tid][key]) return TX.docs[tid][key]; } catch (e) { } return TS.docs && TS.docs[key]; }
+      function replay() { try { var d = TS.docs || {}, ks = Object.keys(d); tsApply({ forEach: function (f) { ks.forEach(function (k) { f({ id: k, data: function () { return d[k]; } }); }); } }); } catch (e) { } try { ovApply(); } catch (e) { } }
+      window.__advTombFilter = function (docs) {
+        try {
+          if (!S.prof || role() === 'user') return docs; var T = tomb(), ks = Object.keys(T); if (!ks.length) return docs;
+          ks.forEach(function (k) {
+            var e = T[k], ex = docs[k]; if (ex && ex.del === true) return; var ms2 = e.at || Date.now(), tsx = { toMillis: function () { return ms2; }, toDate: function () { return new Date(ms2); } };
+            docs[k] = Object.assign({}, e.doc || {}, { del: true, delBy: e.by || 'Master', delByUid: S.prof.id, delAt: tsx, rest: false, at: (ex && ex.at) || tsx, __tomb: 1 });
+          });
+        } catch (e) { }
+        return docs;
+      };
+      window.__advTombList = function () { return tomb(); };
+      function adj(p, data) {
+        var r = { d: data, lift: null };
+        try {
+          var m = /^teams\/([^/]+)\/cases\/(.+)$/.exec(p || ''); if (!m || !S.prof || !data || typeof data !== 'object') return r;
+          var tid = m[1], key = m[2];
+          if (data.del === true && data.delByUid === S.prof.id) {
+            var x = findDoc(tid, key); if (!x || !x.cid || x.owner === S.prof.id || !x.c) return r;
+            var T = tomb(); T[key] = { at: Date.now(), by: S.prof.name || S.prof.email || 'Master', tid: tid, doc: pick(x) }; tsave(T);
+            r.d = Object.assign(pick(x), data); setTimeout(replay, 80);
+          } else if (data.del === false && data.rest === true) {
+            var T2 = tomb(), e = T2[key]; if (e && e.doc) { r.d = Object.assign({}, e.doc, data); r.lift = key; }
+          }
+        } catch (e) { }
+        return r;
+      }
+      function lift(key) { try { var T = tomb(); if (T[key]) { delete T[key]; tsave(T); } } catch (e) { } }
+      window.__advWrapFb = function (F) {
+        try {
+          ['setDoc', 'updateDoc', 'addDoc', 'deleteDoc', 'getDoc', 'getDocs'].forEach(function (n) {
+            var f = F[n]; if (typeof f !== 'function') return;
+            F[n] = function (r) {
+              var p = P(r), args = arguments, lf = null;
+              if (n === 'setDoc') { try { var rr = adj(p, args[1]); if (rr.d !== args[1]) { args = Array.prototype.slice.call(args); args[1] = rr.d; } lf = rr.lift; } catch (x) { } }
+              var res = f.apply(this, args);
+              try { if (res && res.then) res.then(function () { if (lf) { lift(lf); setTimeout(replay, 80); } }, function (e) { note(n, p, e); }); } catch (x) { }
+              return res;
+            };
+          });
+          var os = F.onSnapshot;
+          if (typeof os === 'function') F.onSnapshot = function (r) {
+            var a = Array.prototype.slice.call(arguments), p = P(r);
+            for (var i = 1; i < a.length; i++) { if (typeof a[i] === 'function' && i >= 2) { (function (j) { var g = a[j]; a[j] = function (e) { note('listen', p, e); return g.apply(this, arguments); }; })(i); break; } if (a[i] && typeof a[i] === 'object' && typeof a[i].error === 'function') { var o = a[i], g2 = o.error; a[i] = Object.assign({}, o, { error: function (e) { note('listen', p, e); return g2.apply(this, arguments); } }); break; } }
+            return os.apply(this, a);
+          };
+          var wb = F.writeBatch;
+          if (typeof wb === 'function') F.writeBatch = function () {
+            var b = wb.apply(this, arguments), paths = [];
+            var lifts = [];
+            ['set', 'update', 'delete'].forEach(function (m) { var f = b[m]; if (typeof f !== 'function') return; b[m] = function (r) { var p = P(r), args = arguments; paths.push(m + ' ' + p); if (m === 'set') { try { var rr = adj(p, args[1]); if (rr.d !== args[1]) { args = Array.prototype.slice.call(args); args[1] = rr.d; } if (rr.lift) lifts.push(rr.lift); } catch (x) { } } return f.apply(b, args); }; });
+            var c = b.commit; b.commit = function () { var res = c.apply(b, arguments); try { res.then(function () { if (lifts.length) { lifts.forEach(lift); setTimeout(replay, 80); } }, function (e) { note('batch', paths.slice(0, 4).join(' | ') + (paths.length > 4 ? ' …+' + (paths.length - 4) : ''), e); }); } catch (x) { } return res; };
+            return b;
+          };
+          var rt = F.runTransaction;
+          if (typeof rt === 'function') F.runTransaction = function (db, fn) {
+            var paths = [];
+            var res = rt.call(this, db, function (tx) {
+              var w = Object.create(tx); ['get', 'set', 'update', 'delete'].forEach(function (m) { var f = tx[m]; if (typeof f !== 'function') return; w[m] = function (r) { paths.push(m + ' ' + P(r)); return f.apply(tx, arguments); }; });
+              return fn(w);
+            });
+            try { res.then(null, function (e) { note('transaction', paths.slice(-4).join(' | '), e); }); } catch (x) { }
+            return res;
+          };
+        } catch (e) { }
+      };
+      function live(p) { if (!p) return false; if ((p.status || 'active') !== 'active') return false; return !!p.expiresAt && ms(p.expiresAt) > Date.now(); }
+      function fd(t) { try { return new Date(ms(t)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (e) { return '—'; } }
+      async function run(id) {
+        var F = S.fb, rows = [], K = function (b, t) { rows.push((b ? '✅ ' : '⛔ ') + t); }, I = function (t) { rows.push('ℹ ' + t); };
+        var a = null, gp = null, hp = null;
+        try { var d = await F.getDoc(ref('users/' + id)); if (!d.exists()) { K(false, 'इस यूज़र का प्रोफ़ाइल सर्वर पर नहीं मिला'); a = null; } else { a = d.data(); } } catch (e) { K(false, 'प्रोफ़ाइल पढ़ नहीं सका: ' + (e.code || e.message)); }
+        if (a) {
+          var gid = a.gid || (a.role === 'user' ? a.parentId : id) || id;
+          I((a.name || a.email || id) + ' · ' + (a.role || '?') + ' · ग्रुप ' + gid);
+          K((a.status || 'active') === 'active', 'स्थिति (status): ' + (a.status || 'active (खाली)'));
+          if (!a.expiresAt) K(false, 'खाते की अंतिम तारीख (expiresAt) सेट नहीं है — सर्वर के नियम इसे "खत्म" मानते हैं');
+          else K(ms(a.expiresAt) > Date.now(), 'अंतिम तारीख: ' + fd(a.expiresAt) + (ms(a.expiresAt) > Date.now() ? ' (बाकी ' + daysLeft(a.expiresAt) + ' दिन)' : ' — खत्म हो चुकी'));
+          if (a.wipeId && a.wipeId !== a.wipeDoneId) K(false, 'फ़ोन वाइप का आदेश बाकी है'); else if (a.wipeId) I('फ़ोन वाइप हो चुका है (पुराना आदेश)');
+          try { var g = await F.getDoc(ref('users/' + gid)); gp = g.exists() ? g.data() : null; if (!gp) K(false, 'ग्रुप का प्रोफ़ाइल (' + gid + ') सर्वर पर नहीं मिला'); } catch (e) { K(false, 'ग्रुप का प्रोफ़ाइल पढ़ नहीं सका: ' + (e.code || e.message)); }
+          if (gp) {
+            var hid = gp.headUid || gid, eff = hid, hd = null;
+            try { var h1 = await F.getDoc(ref('users/' + hid)); hd = h1.exists() ? h1.data() : null; } catch (e) { }
+            if (!live(hd)) {
+              var co = gp.coUid || '';
+              if (co) { try { var c1 = await F.getDoc(ref('users/' + co)); if (c1.exists() && live(c1.data())) { eff = co; hd = c1.data(); } } catch (e) { } }
+              if (eff === hid && !live(hd) && live(gp)) { eff = gid; hd = gp; }
+            }
+            hp = hd;
+            K(live(hd), 'ग्रुप का हेड (' + ((hd && (hd.name || hd.email)) || eff) + ') सर्वर नियम के हिसाब से चालू' + (live(hd) ? '' : ' नहीं है — इससे पूरे ग्रुप के सभी लोग रुक जाते हैं'));
+          }
+          var member = live(a) && live(hp);
+          K(member, 'सर्वर नियम के हिसाब से यह ग्रुप का चालू सदस्य है' + (member ? '' : ' — इसीलिए "Not permitted" आता है'));
+          K(a.shareOn !== false, 'शेयर: ' + (a.shareOn !== false ? 'ON' : 'OFF'));
+          var pm = a.perms || {};
+          I('अधिकार: नया केस ' + (pm.create === false ? '⛔' : '✅') + ' · डेट ' + (pm.date === false ? '⛔' : '✅') + ' · एडिट ' + (pm.edit === false ? '⛔' : '✅') + ' · डिलीट ' + (pm.del === true ? '✅' : '⛔'));
+          if (a.role === 'user' && pm.edit === false) K(false, 'edit अधिकार बंद है — सर्वर नया केस बनाने से मना करेगा');
+          if (id === S.prof.id && member) {
+            try { await F.getDocs(F.query(col('teams/' + (TS.id || gid) + '/cases'), F.limit(1))); K(true, 'सर्वर के नए नियम (Rules) चालू हैं — ग्रुप के सारे केस पढ़ सकता है'); }
+            catch (e) { if (e.code === 'permission-denied') K(false, 'सर्वर के पुराने नियम चालू लगते हैं — ग्रुप के सारे केस एक साथ पढ़ने से मना किया। (नई firestore.rules Firebase में Publish नहीं हुई)'); else I('नियम की जाँच नहीं हो सकी: ' + (e.code || e.message)); }
+          }
+        }
+        var lg = []; try { lg = JSON.parse(localStorage.getItem('advDeniedLog') || '[]'); } catch (e) { }
+        var lh = lg.length ? '<div style="margin-top:10px;font-weight:800">🔎 इस फ़ोन पर आख़िरी "Not permitted" किस काम पर आए:</div>' + lg.slice(-6).reverse().map(function (x) { return '<div style="font-size:12px;border-bottom:1px solid #e2e8f0;padding:4px 0;word-break:break-all">' + esc(new Date(x.t).toLocaleString('en-GB')) + ' · <b>' + esc(x.op) + '</b> → ' + esc(x.path) + '</div>'; }).join('') : '<div style="margin-top:10px;font-size:12px;color:#64748b">इस फ़ोन पर अभी कोई "Not permitted" दर्ज नहीं है।</div>';
+        modalBox('ccRdiag', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🛡 अधिकार / सर्वर जाँच</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 12px;font:800 14px system-ui" onclick="document.getElementById(\'ccRdiag\').remove()">✕</button></div><div style="margin-top:8px;line-height:1.55;font-size:14px">' + rows.map(function (r) { return '<div style="padding:4px 0;border-bottom:1px solid #f1f5f9">' + esc(r) + '</div>'; }).join('') + '</div>' + lh);
+      }
+      window.__advRightsDiag = {
+        open: function () {
+          if (!S.prof) return toast('पहले लॉगिन करें');
+          if (role() === 'master' && S.list && S.list.length) {
+            modalBox('ccRdiag', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🛡 किसकी जाँच करें?</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 12px;font:800 14px system-ui" onclick="document.getElementById(\'ccRdiag\').remove()">✕</button></div><select id="rdSel" style="width:100%;margin-top:10px;font-size:16px;padding:10px">' + S.list.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name || x.email || x.id) + ' (' + esc(x.role || '') + ')</option>'; }).join('') + '<option value="' + esc(S.prof.id) + '">मैं (Master)</option></select><button style="margin-top:12px;width:100%;border:0;border-radius:10px;padding:12px;font:800 15px system-ui;background:#16a34a;color:#fff" onclick="window.__advRightsDiag.go(document.getElementById(\'rdSel\').value)">🔍 जाँच करें</button>');
+          } else run(S.prof.id);
+        },
+        go: function (id) { run(id); }
+      };
+    })();
     function mailSample() {
       var c = gnCases().filter(function (z) { return z && z.nextDate; })[0] || { caseNo: '123/2026', type: 'Civil Suit', court: 'Civil Judge', vadiName: 'राम प्रसाद', prativadiName: 'श्याम लाल', nextDate: ymd(new Date(Date.now() + 864e5 * 14)) };
       mailPreview(mInfo({ c: c, by: (S.prof && S.prof.name) || 'Gopal', byEmail: (S.prof && S.prof.email) || '', at: Date.now(), changes: [{ f: 'nextDate', o: c.caseDate || ymd(new Date()), n: c.nextDate }, { f: 'notes', o: '', n: 'अगली पेशी पर गवाही' }] }));
@@ -19278,7 +19628,7 @@ function gnDedupe(list) {
           ['🔍', 'सिंक जाँच', function () { syncCheck(); }],
           ['🧩', 'छिपे / मर्ज केस', function () { api.hiddenCases(); }],
           ['📜', 'अपडेट इतिहास', function () { api.updHistory(); }]
-        ], m = D.createElement('div'); m.id = 'ccToolsList'; if (window.__advSrvMiss) items.push(['⬆', 'सर्वर पर न पहुँचे केस', function () { window.__advSrvMiss.open(); }]); if (window.__advCaseDiag) items.push(['🔢', 'केस गिनती जाँच', function () { window.__advCaseDiag.open(); }]); if (window.__advDupLogOpen) items.push(['🧾', 'कॉपी केस रिपोर्ट', function () { window.__advDupLogOpen(); }]);
+        ], m = D.createElement('div'); m.id = 'ccToolsList'; if (window.__advSrvMiss) items.push(['⬆', 'सर्वर पर न पहुँचे केस', function () { window.__advSrvMiss.open(); }]); if (window.__advMyRightsOpen && S.prof && S.prof.role !== 'master') items.push(['🔑', 'मेरे अधिकार (सर्वर से)', function () { window.__advMyRightsOpen(); }]); if (window.__advRightsDiag) items.push(['🛡', 'अधिकार / सर्वर जाँच', function () { window.__advRightsDiag.open(); }]); if (window.__advCaseDiag) items.push(['🔢', 'केस गिनती जाँच', function () { window.__advCaseDiag.open(); }]); if (window.__advDupLogOpen) items.push(['🧾', 'कॉपी केस रिपोर्ट', function () { window.__advDupLogOpen(); }]);
         items.forEach(function (it) {
           var x = D.createElement('button'); x.type = 'button'; x.innerHTML = '<span style="font-size:18px;width:24px;text-align:center">' + it[0] + '</span><span>' + it[1] + '</span>';
           x.onclick = function () { closeT(); try { it[2](); } catch (e) { try { toast('⚠ ' + (e && e.message ? e.message : 'नहीं खुल पाया')); } catch (e2) { } } }; m.appendChild(x);
@@ -21096,114 +21446,7 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)retur
 setInterval(function(){check(false)},30*60*1000);
 })();
 </script>
-<script id="adv-my-rights-readonly">
-(function(){
-  var unsub=null, tries=0;
-  function esc2(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-  function rows(){
-    var pr=(S&&S.prof)||{}, p=pr.perms||{};
-    var L=[
-      ['📅 तारीख़, समय और नोट बदल सकते हैं', p.date===true],
-      ['✏ बाकी फ़ील्ड बदल सकते हैं (नाम, कोर्ट, मोबाइल)', p.edit===true],
-      ['➕ नया केस बना सकते हैं', p.create===true],
-      ['🗑 केस हटा सकते हैं', p.del===true],
-      ['👥 ग्रुप के सभी केस/यूज़र का डेटा अपडेट (Master की मंज़ूरी से)', (p.grpEdit===true || pr.canEditMaster===true)],
-      ['☁ नए केस सर्वर (क्लाउड) पर सेव होते हैं', p.noSrv!==true],
-      ['🔔 ग्रुप के अपडेट का नोटिफिकेशन', p.notif!==false],
-      ['🆕 नया केस जुड़ने का नोटिफिकेशन', p.nNew!==false],
-      ['✏ केस अपडेट होने का नोटिफिकेशन', p.nUpd!==false],
-      ['🗑 केस हटने का नोटिफिकेशन', p.nDel!==false],
-      ['✉ डेटा अपडेट होने पर ईमेल', p.nMail!==false]
-    ];
-    return L.map(function(x){var on=!!x[1];
-      return '<div style="display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px;border:1px solid #e2e8f0;border-radius:10px">'+
-        '<span style="flex:0 0 118px;text-align:center;border-radius:8px;padding:7px 6px;font:800 12px system-ui;color:#fff;background:'+(on?'#137547':'#64748b')+'">'+(on?'✅ मिला है':'⛔ नहीं है')+'</span>'+
-        '<span style="font-weight:700;font-size:13px;line-height:1.4">'+x[0]+'</span></div>';}).join('')+
-      '<div style="font-size:12px;color:#64748b;margin-top:8px;line-height:1.5">'+(pr.needsApproval===true?'आपके बदलाव Master/Admin की मंज़ूरी के बाद लागू होते हैं।':'आपके बदलाव सीधे लागू होते हैं।')+' अधिकार सिर्फ़ Master/Admin बदल सकते हैं। यह सूची अपने-आप अपडेट होती है।</div>';
-  }
-  function render(){
-    var box=document.getElementById('advMyRights'); if(!box) return;
-    var body=box.querySelector('.amr-body'); if(body) body.innerHTML=rows();
-    var t=box.querySelector('.amr-time'); if(t) t.textContent='अपडेट: '+new Date().toLocaleTimeString('hi-IN');
-  }
-  function open(){
-    var box=document.getElementById('advMyRights');
-    if(!box){
-      box=document.createElement('div'); box.id='advMyRights';
-      box.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99999;display:flex;align-items:flex-end;justify-content:center';
-      box.innerHTML='<div style="background:#fff;width:100%;max-width:520px;max-height:85vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px 22px;font:14px system-ui,sans-serif;color:#172033">'+
-        '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:16px">🔑 मेरे अधिकार (सिर्फ़ देखने के लिए)</b>'+
-        '<button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'advMyRights\').style.display=\'none\'">✕</button></div>'+
-        '<div class="amr-time" style="font-size:11px;color:#64748b;margin:4px 0"></div><div class="amr-body"></div></div>';
-      box.addEventListener('click',function(e){ if(e.target===box) box.style.display='none'; });
-      document.body.appendChild(box);
-    }
-    box.style.display='flex'; render();
-  }
-  function sub(){
-    if(unsub) return true;
-    try{
-      if(!S||!S.fb||!S.prof||!S.prof.id||typeof ref!=='function') return false;
-      unsub=S.fb.onSnapshot(ref('users/'+S.prof.id),function(snap){
-        if(!snap||!snap.exists()) return;
-        var d=snap.data()||{};
-        S.prof.perms=d.perms||S.prof.perms; S.prof.needsApproval=d.needsApproval===true; S.prof.canEditMaster=d.canEditMaster===true;
-        var box=document.getElementById('advMyRights'); if(box && box.style.display!=='none') render();
-      },function(){});
-      return true;
-    }catch(e){ return false; }
-  }
-  function addBtn(){
-    if(document.getElementById('advMyRightsBtn')) return;
-    var b=document.createElement('button'); b.id='advMyRightsBtn'; b.type='button'; b.textContent='🔑 मेरे अधिकार';
-    b.style.cssText='position:fixed;left:10px;bottom:150px;z-index:9998;border:0;border-radius:999px;padding:10px 14px;font:800 13px system-ui;background:#137547;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)';
-    b.onclick=open; document.body.appendChild(b);
-  }
 
-  function rightsHtml(){
-    var pr=(S&&S.prof)||{}, p=pr.perms||{};
-    var L=[
-      ['📅 तारीख़, समय और नोट बदल सकते हैं', p.date===true],
-      ['✏ बाकी फ़ील्ड बदल सकते हैं (नाम, कोर्ट, मोबाइल)', p.edit===true],
-      ['➕ नया केस बना सकते हैं', p.create===true],
-      ['🗑 केस हटा सकते हैं', p.del===true],
-      ['👥 ग्रुप के सभी केस/यूज़र का डेटा अपडेट (Master की मंज़ूरी से)', (p.grpEdit===true || pr.canEditMaster===true)],
-      ['☁ नए केस सर्वर (क्लाउड) पर सेव होते हैं', p.noSrv!==true],
-      ['🔔 ग्रुप के अपडेट का नोटिफिकेशन', p.notif!==false],
-      ['🆕 नया केस जुड़ने का नोटिफिकेशन', p.nNew!==false],
-      ['✏ केस अपडेट होने का नोटिफिकेशन', p.nUpd!==false],
-      ['🗑 केस हटने का नोटिफिकेशन', p.nDel!==false],
-      ['✉ डेटा अपडेट होने पर ईमेल', p.nMail!==false]
-    ];
-    var pmode=(p.edit===false)?'👁 सिर्फ़ देख सकता है (View only)':'✏ देख और बदल सकता है';var pexp=(typeof ms==='function'&&pr.expiresAt)?new Date(ms(pr.expiresAt)).toLocaleDateString('hi-IN'):'—';var pst=[['📶 खाता स्थिति',pr.status==='blocked'?'⛔ ब्लॉक':'✅ चालू'],['👁 मोड (अपडेट कर सकते हैं?)',pmode],['🤝 ग्रुप शेयर',pr.shareOn===false?'⛔ बंद':'✅ चालू'],['⏳ मियाद तक',pexp]];return '<b style="font-size:15px">🔑 मेरे अधिकार (सिर्फ़ देखने के लिए)</b>'+pst.map(function(x){return '<div style="display:flex;align-items:center;gap:10px;margin:6px 0;padding:6px;border:1px solid #e2e8f0;border-radius:10px;background:#fff"><span style="flex:0 0 112px;font:700 12px system-ui;color:#334155">'+x[0]+'</span><span style="font-weight:800;font-size:13px">'+x[1]+'</span></div>';}).join('')+
-      L.map(function(x){var on=!!x[1];
-        return '<div style="display:flex;align-items:center;gap:10px;margin:6px 0;padding:6px;border:1px solid #e2e8f0;border-radius:10px">'+
-          '<span style="flex:0 0 112px;text-align:center;border-radius:8px;padding:6px 4px;font:800 12px system-ui;color:#fff;background:'+(on?'#137547':'#64748b')+'">'+(on?'✅ मिला है':'⛔ नहीं है')+'</span>'+
-          '<span style="font-weight:700;font-size:13px;line-height:1.4">'+x[0]+'</span></div>';}).join('')+
-        '<div style="font-size:12px;color:#64748b;margin-top:6px">'+(pr.needsApproval===true?'आपके बदलाव Master/Admin की मंज़ूरी के बाद लागू होते हैं।':'आपके बदलाव सीधे लागू होते हैं।')+' अधिकार सिर्फ़ Master/Admin बदल सकते हैं।</div>';
-  }
-  function rightsCard(){
-    if(!S||!S.prof||(S.prof.role!=='user'&&S.prof.role!=='admin')) return;
-    var top=document.querySelector('.cc-top'); if(!top) return;
-    var c=document.getElementById('advRightsCard');
-    if(!c){ c=document.createElement('div'); c.id='advRightsCard'; c.style.cssText='margin:8px 12px;padding:10px;border:1px solid #cbd4e1;border-radius:12px;background:#f8fafc;font:14px system-ui,sans-serif;color:#172033'; top.insertAdjacentElement('afterend',c); }
-    var h=rightsHtml(); if(c.getAttribute('data-h')===h) return;
-    c.setAttribute('data-h',h); c.innerHTML=h;
-  }
-  var rcPending=false;
-  try { new MutationObserver(function(){ if(rcPending) return; rcPending=true; setTimeout(function(){ rcPending=false; try{ rightsCard(); }catch(e){} },400); }).observe(document.body,{childList:true,subtree:false}); } catch(e){}
-  var iv=setInterval(function(){
-    tries++;
-    try{
-      if(S&&S.prof){
-        if(S.prof.role==='user'){ addBtn(); sub(); }
-        else { var b=document.getElementById('advMyRightsBtn'); if(b) b.remove(); }
-      }
-    }catch(e){}
-    if(tries>900) clearInterval(iv);
-  },1000);
-})();
-</script>
 <script id="adv-keep-scroll">
 (function(){
   var DUR = 2500, timer = null, saved = null, userMoved = false;
