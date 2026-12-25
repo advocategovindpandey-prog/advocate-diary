@@ -6395,9 +6395,25 @@ window.printPart4Report=function(){
         '<span style="font-weight:700;font-size:13px;line-height:1.4">'+x[1]+(lock?'<div style="font-size:11px;font-weight:700;color:#64748b">'+lock+'</div>':'')+'</span></div>';}).join('')+
       '<div style="font-size:12px;color:#64748b;margin-top:8px;line-height:1.5">'+(pr.needsApproval===true?'आपके बदलाव Master/Admin की मंज़ूरी के बाद लागू होते हैं।':'आपके बदलाव सीधे लागू होते हैं।')+' अधिकार सिर्फ़ Master/Admin बदल सकते हैं। Master/Admin बदलते ही यह सूची अपने-आप अपडेट हो जाती है।</div>';
   }
+  var srvAt=0, srvHtml='';
+  function srv(force){
+    var box=document.getElementById('advMyRights'); if(!box) return;
+    var el=box.querySelector('.amr-srv'), body=box.querySelector('.amr-body');
+    if(!el&&body){ el=document.createElement('div'); el.className='amr-srv'; el.style.cssText='margin-top:12px;border-top:2px solid #cbd5e1;padding-top:10px'; body.insertAdjacentElement('afterend',el); }
+    if(!el) return; var D=window.__advRightsDiag; if(!D||!D.collect){ return; }
+    if(!force&&Date.now()-srvAt<15000){ if(srvHtml) el.innerHTML=srvHtml; return; }
+    srvAt=Date.now(); if(!srvHtml) el.innerHTML='<div style="color:#64748b;font-size:13px">🛡 सर्वर से मिलान हो रहा है…</div>';
+    D.collect(S.prof.id).then(function(r){
+      srvHtml='<div style="font-weight:800;margin-bottom:4px">🛡 सर्वर से असली मिलान</div><div style="font-size:13px;line-height:1.5">'+D.html(r.rows)+'</div>'+
+        (r.rows.fix?'<button type="button" style="margin-top:8px;width:100%;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#16a34a;color:#fff" onclick="window.__advPermFix&&window.__advPermFix();window.__advMyRightsOpen()">🔄 अभी लागू करें</button>':'')+
+        '<button type="button" style="margin-top:8px;width:100%;border:0;border-radius:10px;padding:10px;font:800 13px system-ui;background:#e2e8f0;color:#0e2747" onclick="window.__advMyRightsRecheck()">🔁 फिर से जाँचें</button>';
+      var e2=document.querySelector('#advMyRights .amr-srv'); if(e2) e2.innerHTML=srvHtml;
+    }).catch(function(e){ srvHtml='<div style="font-size:13px;color:#b91c1c">सर्वर से मिलान नहीं हो सका: '+esc2((e&&(e.code||e.message))||'error')+'</div>'; var e3=document.querySelector('#advMyRights .amr-srv'); if(e3) e3.innerHTML=srvHtml; });
+  }
+  window.__advMyRightsRecheck=function(){ srvHtml=''; srv(true); };
   function render(){
     var box=document.getElementById('advMyRights'); if(!box) return;
-    var body=box.querySelector('.amr-body'); if(body) body.innerHTML=rows();
+    var body=box.querySelector('.amr-body'); if(body) body.innerHTML=rows(); try{ srv(false); }catch(e){}
     var t=box.querySelector('.amr-time'); if(t) t.textContent='अपडेट: '+new Date().toLocaleTimeString('hi-IN');
   }
   function open(){
@@ -18224,20 +18240,22 @@ function gnDedupe(list) {
           };
         } catch (e) { }
       };
-      function live(p) { if (!p) return false; if ((p.status || 'active') !== 'active') return false; return !!p.expiresAt && ms(p.expiresAt) > Date.now(); }
-      function fd(t) { try { return new Date(ms(t)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (e) { return '—'; } }
-      async function run(id) {
-        var F = S.fb, rows = [], K = function (b, t) { rows.push((b ? '✅ ' : '⛔ ') + t); }, I = function (t) { rows.push('ℹ ' + t); };
-        var a = null, gp = null, hp = null;
+      function msx(t) { return t && t.toMillis ? t.toMillis() : (t && t.seconds ? t.seconds * 1000 : (t ? +new Date(t) : 0)); }
+      function live(p) { if (!p) return false; if ((p.status || 'active') !== 'active') return false; return !!p.expiresAt && msx(p.expiresAt) > Date.now(); }
+      function fd(t) { try { return new Date(msx(t)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); } catch (e) { return '—'; } }
+      async function collect(id) {
+        var F = S.fb, rows = [], K = function (b, t) { rows.push([b ? 1 : 0, t]); }, I = function (t) { rows.push([2, t]); }, W = function (t) { rows.push([3, t]); };
+        var a = null, gp = null, hp = null, member = false;
         try { var d = await F.getDoc(ref('users/' + id)); if (!d.exists()) { K(false, 'इस यूज़र का प्रोफ़ाइल सर्वर पर नहीं मिला'); a = null; } else { a = d.data(); } } catch (e) { K(false, 'प्रोफ़ाइल पढ़ नहीं सका: ' + (e.code || e.message)); }
         if (a) {
           var gid = a.gid || (a.role === 'user' ? a.parentId : id) || id;
-          I((a.name || a.email || id) + ' · ' + (a.role || '?') + ' · ग्रुप ' + gid);
-          K((a.status || 'active') === 'active', 'स्थिति (status): ' + (a.status || 'active (खाली)'));
-          if (!a.expiresAt) K(false, 'खाते की अंतिम तारीख (expiresAt) सेट नहीं है — सर्वर के नियम इसे "खत्म" मानते हैं');
-          else K(ms(a.expiresAt) > Date.now(), 'अंतिम तारीख: ' + fd(a.expiresAt) + (ms(a.expiresAt) > Date.now() ? ' (बाकी ' + daysLeft(a.expiresAt) + ' दिन)' : ' — खत्म हो चुकी'));
+          try { var g = await F.getDoc(ref('users/' + gid)); gp = g.exists() ? g.data() : null; if (!gp) K(false, 'ग्रुप का प्रोफ़ाइल सर्वर पर नहीं मिला'); } catch (e) { K(false, 'ग्रुप का प्रोफ़ाइल पढ़ नहीं सका: ' + (e.code || e.message)); }
+          var gl = gp ? ((gp.name || gp.email || 'ग्रुप') + (gp.role === 'master' ? ' (Master)' : (gp.role === 'admin' ? ' (Admin)' : ''))) : 'अज्ञात ग्रुप';
+          I((a.name || a.email || 'यूज़र') + ' · ' + (a.role || '?') + ' · ग्रुप: ' + gl);
+          K((a.status || 'active') === 'active', 'स्थिति: ' + ((a.status || 'active') === 'active' ? 'चालू' : (a.status === 'blocked' ? 'ब्लॉक' : a.status)));
+          if (!a.expiresAt) K(false, 'खाते की अंतिम तारीख सेट नहीं है — सर्वर के नियम इसे "खत्म" मानते हैं');
+          else K(msx(a.expiresAt) > Date.now(), 'अंतिम तारीख: ' + fd(a.expiresAt) + (msx(a.expiresAt) > Date.now() ? ' (बाकी ' + daysLeft(a.expiresAt) + ' दिन)' : ' — खत्म हो चुकी'));
           if (a.wipeId && a.wipeId !== a.wipeDoneId) K(false, 'फ़ोन वाइप का आदेश बाकी है'); else if (a.wipeId) I('फ़ोन वाइप हो चुका है (पुराना आदेश)');
-          try { var g = await F.getDoc(ref('users/' + gid)); gp = g.exists() ? g.data() : null; if (!gp) K(false, 'ग्रुप का प्रोफ़ाइल (' + gid + ') सर्वर पर नहीं मिला'); } catch (e) { K(false, 'ग्रुप का प्रोफ़ाइल पढ़ नहीं सका: ' + (e.code || e.message)); }
           if (gp) {
             var hid = gp.headUid || gid, eff = hid, hd = null;
             try { var h1 = await F.getDoc(ref('users/' + hid)); hd = h1.exists() ? h1.data() : null; } catch (e) { }
@@ -18247,22 +18265,38 @@ function gnDedupe(list) {
               if (eff === hid && !live(hd) && live(gp)) { eff = gid; hd = gp; }
             }
             hp = hd;
-            K(live(hd), 'ग्रुप का हेड (' + ((hd && (hd.name || hd.email)) || eff) + ') सर्वर नियम के हिसाब से चालू' + (live(hd) ? '' : ' नहीं है — इससे पूरे ग्रुप के सभी लोग रुक जाते हैं'));
+            K(live(hd), 'ग्रुप का हेड (' + ((hd && (hd.name || hd.email)) || 'अज्ञात') + ') सर्वर नियम के हिसाब से चालू' + (live(hd) ? '' : ' नहीं है — इससे पूरे ग्रुप के सभी लोग रुक जाते हैं'));
           }
-          var member = live(a) && live(hp);
+          member = live(a) && live(hp);
           K(member, 'सर्वर नियम के हिसाब से यह ग्रुप का चालू सदस्य है' + (member ? '' : ' — इसीलिए "Not permitted" आता है'));
           K(a.shareOn !== false, 'शेयर: ' + (a.shareOn !== false ? 'ON' : 'OFF'));
           var pm = a.perms || {};
-          I('अधिकार: नया केस ' + (pm.create === false ? '⛔' : '✅') + ' · डेट ' + (pm.date === false ? '⛔' : '✅') + ' · एडिट ' + (pm.edit === false ? '⛔' : '✅') + ' · डिलीट ' + (pm.del === true ? '✅' : '⛔'));
+          I('सर्वर पर अधिकार: नया केस ' + (pm.create === false ? '⛔' : '✅') + ' · डेट ' + (pm.date === false ? '⛔' : '✅') + ' · एडिट ' + (pm.edit === false ? '⛔' : '✅') + ' · डिलीट ' + (pm.del === true ? '✅' : '⛔'));
           if (a.role === 'user' && pm.edit === false) K(false, 'edit अधिकार बंद है — सर्वर नया केस बनाने से मना करेगा');
-          if (id === S.prof.id && member) {
-            try { await F.getDocs(F.query(col('teams/' + (TS.id || gid) + '/cases'), F.limit(1))); K(true, 'सर्वर के नए नियम (Rules) चालू हैं — ग्रुप के सारे केस पढ़ सकता है'); }
-            catch (e) { if (e.code === 'permission-denied') K(false, 'सर्वर के पुराने नियम चालू लगते हैं — ग्रुप के सारे केस एक साथ पढ़ने से मना किया। (नई firestore.rules Firebase में Publish नहीं हुई)'); else I('नियम की जाँच नहीं हो सकी: ' + (e.code || e.message)); }
+          if (id === S.prof.id) {
+            /* ऐप में जो अधिकार चल रहे हैं बनाम सर्वर पर लिखे अधिकार */
+            try {
+              var lv = window.__advPerms;
+              if (S.prof.role === 'user' && (lv || a.perms)) {
+                var sv = a.perms ? { create: !!a.perms.create, date: !!a.perms.date, edit: !!a.perms.edit, del: !!a.perms.del } : null, ap = lv ? { create: !!lv.create, date: !!lv.date, edit: !!lv.edit, del: !!lv.del } : null;
+                if (JSON.stringify(sv) === JSON.stringify(ap)) K(true, 'ऐप में चल रहे अधिकार सर्वर से मेल खाते हैं');
+                else { W('ऐप में पुराने अधिकार चल रहे हैं (सर्वर से अलग) — नीचे "अभी लागू करें" दबाएँ'); window.__advPermFix = function () { try { S.prof.perms = a.perms || undefined; window.__advPerms = a.perms ? { create: !!a.perms.create, date: !!a.perms.date, edit: !!a.perms.edit, del: !!a.perms.del } : null; } catch (e) { } }; rows.fix = 1; }
+              }
+            } catch (e) { }
+            if (member) {
+              try { await F.getDocs(F.query(col('teams/' + (TS.id || gid) + '/cases'), F.limit(1))); K(true, 'सर्वर से सारे केस पढ़ने की अनुमति है (नए नियम चालू)'); }
+              catch (e) { if (e.code === 'permission-denied') K(false, 'सर्वर के पुराने नियम चालू लगते हैं — ग्रुप के सारे केस एक साथ पढ़ने से मना किया'); else I('नियम की जाँच नहीं हो सकी: ' + (e.code || e.message)); }
+            }
           }
         }
+        return { rows: rows, member: member };
+      }
+      function rowsHtml(rows) { return (rows || []).map(function (r) { var ic = r[0] === 1 ? '✅ ' : r[0] === 0 ? '⛔ ' : r[0] === 3 ? '⚠ ' : 'ℹ '; return '<div style="padding:4px 0;border-bottom:1px solid #f1f5f9">' + esc(ic + r[1]) + '</div>'; }).join(''); }
+      async function run(id) {
+        var res = await collect(id), rows = res.rows;
         var lg = []; try { lg = JSON.parse(localStorage.getItem('advDeniedLog') || '[]'); } catch (e) { }
         var lh = lg.length ? '<div style="margin-top:10px;font-weight:800">🔎 इस फ़ोन पर आख़िरी "Not permitted" किस काम पर आए:</div>' + lg.slice(-6).reverse().map(function (x) { return '<div style="font-size:12px;border-bottom:1px solid #e2e8f0;padding:4px 0;word-break:break-all">' + esc(new Date(x.t).toLocaleString('en-GB')) + ' · <b>' + esc(x.op) + '</b> → ' + esc(x.path) + '</div>'; }).join('') : '<div style="margin-top:10px;font-size:12px;color:#64748b">इस फ़ोन पर अभी कोई "Not permitted" दर्ज नहीं है।</div>';
-        modalBox('ccRdiag', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🛡 अधिकार / सर्वर जाँच</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 12px;font:800 14px system-ui" onclick="document.getElementById(\'ccRdiag\').remove()">✕</button></div><div style="margin-top:8px;line-height:1.55;font-size:14px">' + rows.map(function (r) { return '<div style="padding:4px 0;border-bottom:1px solid #f1f5f9">' + esc(r) + '</div>'; }).join('') + '</div>' + lh);
+        modalBox('ccRdiag', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🛡 अधिकार / सर्वर जाँच</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 12px;font:800 14px system-ui" onclick="document.getElementById(\'ccRdiag\').remove()">✕</button></div><div style="margin-top:8px;line-height:1.55;font-size:14px">' + rowsHtml(rows) + '</div>' + (rows.fix ? '<button style="margin-top:8px;width:100%;border:0;border-radius:10px;padding:12px;font:800 15px system-ui;background:#16a34a;color:#fff" onclick="window.__advPermFix&&window.__advPermFix();document.getElementById(\'ccRdiag\').remove()">🔄 अभी लागू करें</button>' : '') + lh);
       }
       window.__advRightsDiag = {
         open: function () {
@@ -18271,7 +18305,8 @@ function gnDedupe(list) {
             modalBox('ccRdiag', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🛡 किसकी जाँच करें?</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 12px;font:800 14px system-ui" onclick="document.getElementById(\'ccRdiag\').remove()">✕</button></div><select id="rdSel" style="width:100%;margin-top:10px;font-size:16px;padding:10px">' + S.list.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name || x.email || x.id) + ' (' + esc(x.role || '') + ')</option>'; }).join('') + '<option value="' + esc(S.prof.id) + '">मैं (Master)</option></select><button style="margin-top:12px;width:100%;border:0;border-radius:10px;padding:12px;font:800 15px system-ui;background:#16a34a;color:#fff" onclick="window.__advRightsDiag.go(document.getElementById(\'rdSel\').value)">🔍 जाँच करें</button>');
           } else run(S.prof.id);
         },
-        go: function (id) { run(id); }
+        go: function (id) { run(id); },
+        collect: collect, html: rowsHtml
       };
     })();
     function mailSample() {
