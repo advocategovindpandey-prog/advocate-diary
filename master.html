@@ -6613,6 +6613,62 @@ function scan(){ try{
 setInterval(scan,600); scan();
 })();
 </script>
+<script id="adv-nav-swipe-20261226">
+(function(){
+'use strict';
+var KEY='advNavCfg', ORDER=['new','update','next','report'];
+var NAMES={'new':'Part 1 · New Case','update':'Part 2 · Update Case','next':'Part 3 · Next Case List','report':'Part 4 · Reports'};
+function load(){ var c={}; try{c=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){} if(!c.parts||typeof c.parts!=='object')c.parts={}; return c; }
+function save(c){ try{localStorage.setItem(KEY,JSON.stringify(c));}catch(e){} }
+function cur(){ var p=document.querySelector('.page:not(.hidden)'); return p?p.id:''; }
+function stepTo(dir){
+  var c=load(); if(c.swipe===false)return; var id=cur(), i=ORDER.indexOf(id); if(i<0)return;
+  var j=i+dir; while(j>=0&&j<ORDER.length&&c.parts[ORDER[j]]===false) j+=dir;
+  if(j<0||j>=ORDER.length)return;
+  try{ window.showTab(ORDER[j],2); }catch(e){}
+}
+window.__advSwipePart=stepTo;
+function hscroll(el){ while(el&&el!==document.body&&el.nodeType===1){ var cs=getComputedStyle(el); if((cs.overflowX==='auto'||cs.overflowX==='scroll')&&el.scrollWidth>el.clientWidth+4)return true; el=el.parentNode; } return false; }
+var x0=0,y0=0,t0=0,ok=false;
+document.addEventListener('touchstart',function(e){
+  ok=false; if(!e.touches||e.touches.length!==1)return; var c=load(); if(c.swipe===false)return;
+  if(ORDER.indexOf(cur())<0)return;
+  var t=e.target; if(!t||!t.closest)return;
+  if(t.closest('input,select,textarea,button,a,label,table,[contenteditable],.advArrow,#cc-root,.modal-overlay,.cc-modal,[id^="ccSh"],[id^="ccPerms"],#p1qOv,#ccWpv'))return;
+  if(document.querySelector('.modal-overlay:not(.hidden),#cc-root.on'))return;
+  if(hscroll(t))return;
+  try{ var sel=window.getSelection&&String(window.getSelection()); if(sel)return; }catch(x){}
+  x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=Date.now(); ok=true;
+},{passive:true});
+document.addEventListener('touchend',function(e){
+  if(!ok)return; ok=false; var c=e.changedTouches&&e.changedTouches[0]; if(!c)return;
+  var dx=c.clientX-x0, dy=c.clientY-y0;
+  if(Math.abs(dx)<80||Math.abs(dx)<Math.abs(dy)*2||Date.now()-t0>1000)return;
+  stepTo(dx<0?1:-1);
+},{passive:true});
+/* ---- सेटिंग: स्क्रॉल स्पीड + स्वाइप ---- */
+var SN=['','बहुत धीमा','धीमा','मध्यम','तेज़','बहुत तेज़'];
+function panel(){
+  var host=document.getElementById('alDash'); if(!host)return;
+  var s=document.getElementById('advSwPanel'); if(s&&s.parentNode===host)return; if(s)s.remove();
+  var c=load(), sp=(+c.speed>=1&&+c.speed<=5)?+c.speed:3;
+  s=document.createElement('div'); s.id='advSwPanel'; s.className='set-sec'; s.style.cssText='border:2px solid #142b4a;border-radius:12px;padding:10px;margin:0 0 10px';
+  var rows=ORDER.map(function(id){ return '<label style="display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #e2e8f0;font-weight:700"><input type="checkbox" data-swp="'+id+'" '+(c.parts[id]!==false?'checked':'')+' style="width:20px;height:20px"><span>'+NAMES[id]+'</span></label>'; }).join('');
+  s.innerHTML='<h3 style="margin:0 0 6px">↕ स्क्रॉल स्पीड और स्वाइप</h3>'
+   +'<div style="font-weight:800;margin-top:6px">⏱ ↑ ↓ तीर की स्क्रॉल स्पीड: <span id="advSpLbl" style="color:#0f766e">'+SN[sp]+'</span></div>'
+   +'<input id="advSpR" type="range" min="1" max="5" step="1" value="'+sp+'" style="width:100%;margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:11px;color:#64748b"><span>धीमा</span><span>तेज़</span></div>'
+   +'<label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:800"><input type="checkbox" id="advSwOn" '+(c.swipe!==false?'checked':'')+' style="width:20px;height:20px"><span>👈👉 स्क्रीन को दाएँ/बाएँ स्लाइड करने पर अगला/पिछला पार्ट खुले</span></label>'
+   +'<div style="font-size:12px;color:#475569;margin:8px 0 2px">कौन से पार्ट स्लाइड में खुलें? बिना टिक वाला पार्ट छोड़कर सीधे अगला पार्ट खुलेगा (जैसे Part 2 का टिक हटाएँ तो Part 1 से Part 3 खुलेगा)।</div>'
+   +rows;
+  var ref=document.getElementById('advBtnPanel'); if(ref&&ref.parentNode===host&&ref.nextSibling)host.insertBefore(s,ref.nextSibling); else if(ref&&ref.parentNode===host)host.appendChild(s); else host.insertBefore(s,host.firstChild);
+  var r=s.querySelector('#advSpR'); r.addEventListener('input',function(){ var v=+r.value, c2=load(); c2.speed=v; save(c2); s.querySelector('#advSpLbl').textContent=SN[v]; });
+  s.querySelector('#advSwOn').addEventListener('change',function(e){ var c2=load(); c2.swipe=!!e.target.checked; save(c2); });
+  [].forEach.call(s.querySelectorAll('input[data-swp]'),function(b){ b.addEventListener('change',function(){ var c2=load(); c2.parts[b.getAttribute("data-swp")]=!!b.checked; save(c2); }); });
+}
+setInterval(function(){ try{panel();}catch(e){} },1200);
+})();
+</script>
+
 
 
 <script id="part1-master-final-refresh">
@@ -8417,18 +8473,18 @@ function boxSec(){
 function render(){
  var c=get(),b=document.getElementById('p4ccBody'),st=b.parentNode.scrollTop;
  var h='<h2>🎨 Artificial Calendar — Colour Setup</h2><p class="small">Day strip (रविवार…शनिवार), Date strip (हर box की तारीख वाली पट्टी) और Box का colour अपनी पसंद से चुनें। कोई भी colour बदलते ही Manual Colour अपने-आप चालू हो जाता है।</p>'+
- '<div class="report-jpg-picker"><label><input type="checkbox" data-p="on"'+ck(c.on)+'> ✅ Manual Colour चालू (बंद = original colours)</label></div>'+
+ '<div class="report-jpg-picker"><label><input type="checkbox" data-swp="on"'+ck(c.on)+'> ✅ Manual Colour चालू (बंद = original colours)</label></div>'+
  '<div class="cc-sec"><h4>📤 कहाँ लागू करें? (manual चुनें)</h4><div class="report-jpg-picker">'+
- '<label><input type="checkbox" data-p="jpg"'+ck(c.jpg)+'> 🖼️ JPG — Artificial Calendar</label>'+
- '<label><input type="checkbox" data-p="pdf"'+ck(c.pdf)+'> 📄 PDF — Artificial Calendar</label>'+
- '<label><input type="checkbox" data-p="print"'+ck(c.print)+'> 🖨️ Print</label></div></div>'+
+ '<label><input type="checkbox" data-swp="jpg"'+ck(c.jpg)+'> 🖼️ JPG — Artificial Calendar</label>'+
+ '<label><input type="checkbox" data-swp="pdf"'+ck(c.pdf)+'> 📄 PDF — Artificial Calendar</label>'+
+ '<label><input type="checkbox" data-swp="print"'+ck(c.print)+'> 🖨️ Print</label></div></div>'+
  '<div class="cc-sec"><h4>✨ Ready Colour Sets</h4><div class="cc-presets">'+
  '<button type="button" class="btn sm gray" data-preset="orig">Original</button><button type="button" class="btn sm gray" data-preset="navy">Navy Blue</button><button type="button" class="btn sm gray" data-preset="green">Green</button><button type="button" class="btn sm gray" data-preset="gold">Gold</button><button type="button" class="btn sm gray" data-preset="rainbow">🌈 Rainbow</button><button type="button" class="btn sm gray" data-preset="bw">Black &amp; White</button></div></div>'+
  grp('head','📅 Day Strip — रविवार…शनिवार वाली ऊपर की पट्टी','Background = पट्टी का रंग, Font = दिन के नाम का रंग।')+
  grp('date','🔢 Date Strip — हर box के अंदर तारीख वाली पट्टी','जैसे "15 Oct MON" वाली पट्टी का Background और Font colour।')+
  boxSec()+
  '<div class="cc-sec"><h4>🧱 Grid / Border और Case Text</h4><div class="cc-row one"><span>Box / Grid की Border का colour</span>'+cin('border',null,c.border)+'</div>'+
- '<div class="cc-row one"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-p="textOn"'+ck(c.textOn)+'> Case के text का एक colour रखें</label>'+cin('text',null,c.text)+'</div></div>'+
+ '<div class="cc-row one"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-swp="textOn"'+ck(c.textOn)+'> Case के text का एक colour रखें</label>'+cin('text',null,c.text)+'</div></div>'+
  '<div class="cc-sec"><h4>👁️ Preview</h4><div class="cc-prev" id="p4ccPrev"></div></div>'+
  '<div class="actions"><button type="button" class="btn gold" data-cc-close>✔ Done</button><button type="button" class="btn gray" data-cc-reset>↺ Original Colours</button></div>';
  b.innerHTML=h;b.parentNode.scrollTop=st;preview();
@@ -22055,22 +22111,30 @@ function badge(c,d){var n=who(c,d);if(!n)return '<span style="'+BOX+';background
   var goTok=0;
   function jump(t,y){ try{ if(t){ t.scrollTo({top:y,behavior:'instant'}); } else { window.scrollTo({top:y,left:0,behavior:'instant'}); } }catch(e){ try{ if(t)t.scrollTop=y; else window.scrollTo(0,y); }catch(e2){} } if(!t){ try{document.documentElement.scrollTop=y;document.body.scrollTop=y;}catch(e3){} } }
   function goInfo(t){ if(t) return {y:t.scrollTop,max:Math.max(0,t.scrollHeight-t.clientHeight)}; var de=document.documentElement,b=document.body; return {y:window.scrollY||de.scrollTop||b.scrollTop||0,max:Math.max(0,Math.max(de.scrollHeight,b.scrollHeight)-window.innerHeight)}; }
-  /* सीधा झटके में टॉप/बॉटम: स्मूद-स्क्रॉल बीच में रुक जाता था (पेज की लंबाई बदलती रहती है) — इसलिए पहुँचने तक बार-बार जाँचकर दोबारा जाते हैं */
+  var SPD=[0,1400,2600,4200,6800,10500];   /* स्पीड 1..5 (पिक्सेल/सेकंड) */
+  function spdLvl(){ try{ var c=JSON.parse(localStorage.getItem('advNavCfg')||'{}')||{}; var l=+c.speed; return l>=1&&l<=5?l:3; }catch(e){ return 3; } }
+  /* ऊपर/नीचे: स्क्रीन झटके से नहीं, धीरे-धीरे चलती हुई दिखती है; स्पीड सेटिंग से तय; पेज की लंबाई बदले तो भी आख़िरी छोर तक */
   function go(up){
     var t=null;try{t=window._navScrollTarget&&window._navScrollTarget()}catch(e){}
-    var tok=++goTok, n=0, ok=0, lastMax=-1;
+    var tok=++goTok, i0=goInfo(t), dist=Math.abs((up?0:i0.max)-i0.y);
+    var v=Math.max(SPD[spdLvl()], dist/8);
+    var last=performance.now(), t0=last, idle=0, still=0, prevY=i0.y;
     function stop(){ goTok++; }
     try{ window.addEventListener('touchstart',stop,{once:true,passive:true}); window.addEventListener('wheel',stop,{once:true,passive:true}); }catch(e){}
-    (function step(){
+    function frame(now){
       if(tok!==goTok) return;
-      var i=goInfo(t), y=up?0:i.max;
-      jump(t,y);
-      var j=goInfo(t), at=up?(j.y<=1):(j.y>=j.max-2);
-      if(at && (up || j.max===lastMax)) ok++; else ok=0;
-      lastMax=j.max; n++;
-      if(ok>=5 || n>45) return;
-      setTimeout(step,70);
-    })();
+      var dt=Math.min(0.05,Math.max(0.001,(now-last)/1000)); last=now;
+      var i=goInfo(t), target=up?0:i.max, rem=target-i.y;
+      if(now-t0>15000) return;
+      if(Math.abs(rem)<=1.5){ idle+=dt; if(idle>0.45) return; } else { idle=0; }
+      if(Math.abs(i.y-prevY)<0.3 && Math.abs(rem)>3){ still++; if(still>40){ jump(t,target); return; } } else still=0;
+      prevY=i.y;
+      var vv=v*Math.min(1,0.18+Math.abs(rem)/420);
+      var step=Math.min(Math.abs(rem),vv*dt)*(rem<0?-1:1);
+      if(step) jump(t,i.y+step);
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
   }
   var arrows=[];
   function mkArrow(up){
