@@ -21368,10 +21368,25 @@ function badge(c,d){var n=who(c,d);if(!n)return '<span style="'+BOX+';background
    +'#alDash #advFabSettings,#alDash #fabVisOptions{display:none!important}'
    +'#alDash #navArrowOptions>h3,#alDash #navArrowOptions>p,#alDash #navArrowOptions>.small,#alDash #navArrowOptions>button,#alDash #navArrowOptions>br{display:none!important}';
   document.head.appendChild(st);
+  var goTok=0;
+  function jump(t,y){ try{ if(t){ t.scrollTo({top:y,behavior:'instant'}); } else { window.scrollTo({top:y,left:0,behavior:'instant'}); } }catch(e){ try{ if(t)t.scrollTop=y; else window.scrollTo(0,y); }catch(e2){} } if(!t){ try{document.documentElement.scrollTop=y;document.body.scrollTop=y;}catch(e3){} } }
+  function goInfo(t){ if(t) return {y:t.scrollTop,max:Math.max(0,t.scrollHeight-t.clientHeight)}; var de=document.documentElement,b=document.body; return {y:window.scrollY||de.scrollTop||b.scrollTop||0,max:Math.max(0,Math.max(de.scrollHeight,b.scrollHeight)-window.innerHeight)}; }
+  /* सीधा झटके में टॉप/बॉटम: स्मूद-स्क्रॉल बीच में रुक जाता था (पेज की लंबाई बदलती रहती है) — इसलिए पहुँचने तक बार-बार जाँचकर दोबारा जाते हैं */
   function go(up){
     var t=null;try{t=window._navScrollTarget&&window._navScrollTarget()}catch(e){}
-    if(t&&t.scrollTo)t.scrollTo({top:up?0:t.scrollHeight,behavior:'smooth'});
-    else window.scrollTo({top:up?0:document.documentElement.scrollHeight,behavior:'smooth'});
+    var tok=++goTok, n=0, ok=0, lastMax=-1;
+    function stop(){ goTok++; }
+    try{ window.addEventListener('touchstart',stop,{once:true,passive:true}); window.addEventListener('wheel',stop,{once:true,passive:true}); }catch(e){}
+    (function step(){
+      if(tok!==goTok) return;
+      var i=goInfo(t), y=up?0:i.max;
+      jump(t,y);
+      var j=goInfo(t), at=up?(j.y<=1):(j.y>=j.max-2);
+      if(at && (up || j.max===lastMax)) ok++; else ok=0;
+      lastMax=j.max; n++;
+      if(ok>=5 || n>45) return;
+      setTimeout(step,70);
+    })();
   }
   var arrows=[];
   function mkArrow(up){
