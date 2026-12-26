@@ -15209,7 +15209,7 @@ async function initFb() {
     var wid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     try {
       var F = S.fb, b = F.writeBatch(S.db);
-      ids.forEach(function (x) { b.update(ref('users/' + x), { wipeId: wid, wipeAt: F.serverTimestamp(), wipeBy: S.prof.id, updatedAt: F.serverTimestamp() }); });
+      ids.forEach(function (x) { b.update(ref('users/' + x), { wipeId: wid, wipeAt: F.serverTimestamp(), wipeBy: S.prof.id, wipeLog: window.__advWipeLogNext(x, wid, 'send'), updatedAt: F.serverTimestamp() }); });
       await b.commit();
       try { await fetchList(); } catch (e) { }
       toast('🧹 वाइप आदेश भेजा गया · ' + ids.length + ' खाते');
@@ -15223,9 +15223,9 @@ async function initFb() {
     var ids = [a.id].concat((S.list || []).filter(function (x) { return x.role === 'user' && x.parentId === a.id && x.wipeId === wid; }).map(function (x) { return x.id; }));
     try {
       var b = F.writeBatch(S.db);
-      ids.forEach(function (x) { b.update(ref('users/' + x), { wipeId: '', wipeAt: null, wipeBy: '', updatedAt: F.serverTimestamp() }); });
+      ids.forEach(function (x) { b.update(ref('users/' + x), { wipeId: '', wipeAt: null, wipeBy: '', wipeLog: window.__advWipeLogNext(x, wid, 'undo'), updatedAt: F.serverTimestamp() }); });
       await b.commit();
-      (S.list || []).forEach(function (x) { if (ids.indexOf(x.id) >= 0) { x.wipeId = ''; x.wipeAt = null; x.wipeBy = ''; } });
+      (S.list || []).forEach(function (x) { if (ids.indexOf(x.id) >= 0) { x.wipeId = ''; x.wipeAt = null; x.wipeBy = ''; try { x.wipeLog = (window.__advWipeCache || {})[x.id] || x.wipeLog; } catch (e) { } } });
       toast('↩ वाइप आदेश अनडू हो गया · ' + ids.length + ' खाते');
     } catch (e) { toast(errText(e)); }
     shOpen();
@@ -15297,11 +15297,11 @@ function shOpen() {
       var hd = x.hdr ? '<div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#0f2a4a;background:#e2e8f0;border-radius:8px;padding:6px 8px;margin-top:10px"><span style="flex:1;min-width:0">' + esc(x.hdr) + '</span>' + (gc ? '<span style="display:inline-block;font-size:12px;font-weight:800;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:999px;padding:1px 8px;white-space:nowrap">👥 ' + esc(gc) + '</span>' : '') + '</div>' : '';
       var on = a.shareOn !== false, blk = a.status === 'blocked', vo = window.__advVoOf(a);
       if (a.role === 'master') { var nmM = String(a.name || a.email || ''), ini = nmM.trim().split(/\s+/).map(function (w) { return w.charAt(0); }).slice(0, 2).join('').toUpperCase() || 'M'; return hd + '<div style="display:flex;align-items:center;gap:12px;border-radius:14px;padding:12px 14px;margin:8px 0 4px;background:linear-gradient(135deg,#0f2a4a 0%,#1e4a7a 100%);border:1.5px solid #d4a017;box-shadow:0 2px 8px rgba(15,42,74,.25)"><div style="flex:0 0 auto;width:48px;height:48px;border-radius:12px;background:#1b2a41;border:2px solid #d4a017;display:flex;align-items:center;justify-content:center;font:800 19px system-ui;color:#f5c542">' + esc(ini) + '</div><div style="flex:1;min-width:0"><div style="font:800 18px system-ui;color:#fff;line-height:1.2;word-break:break-word">👑 ' + esc(nmM) + '</div><div style="display:inline-block;margin-top:4px;padding:2px 8px;border-radius:999px;background:#f5c542;color:#3b2a00;font:800 10.5px system-ui;letter-spacing:.4px">MASTER · ग्रुप के मालिक</div><div style="font:600 11px system-ui;color:#cbd5e1;margin-top:4px;word-break:break-all">' + esc(a.email || '') + '</div></div></div>'; }
-      return hd + '<div style="display:flex;flex-wrap:nowrap;align-items:center;gap:5px;border-bottom:1px solid #e2e8f0;padding:9px 0"><div style="flex:1;min-width:0"><div style="font-weight:800;word-break:break-word;line-height:1.25;cursor:pointer;border-bottom:1px dotted #94a3b8;display:inline-block" onclick="var e=this.parentNode.querySelector(\'.shEm\');if(e)e.style.display=e.style.display===\'none\'?\'block\':\'none\'">' + (a.role === 'admin' ? '🧑‍💼 ' : '👤 ') + esc(a.name || a.email) + '</div><div class="shEm" style="display:none;font-size:11px;font-weight:700;color:#1d4ed8;word-break:break-all;margin-top:2px">✉ ' + esc(a.email || '—') + '</div><div style="font-size:11px;color:#64748b">' + esc(a.role) + (blk ? ' · 🚫 ब्लॉक' : '') + (a.wipeId ? (a.wipeDoneId === a.wipeId ? ' · ✔ फोन वाइप हो गया' : ' · ⏳ वाइप आदेश भेजा, फोन ऑनलाइन होना बाकी') : '') + '</div></div>'
+      return hd + '<div style="display:flex;flex-wrap:nowrap;align-items:center;gap:5px;border-bottom:1px solid #e2e8f0;padding:9px 0"><div style="flex:1;min-width:0"><div style="font-weight:800;word-break:break-word;line-height:1.25;cursor:pointer;border-bottom:1px dotted #94a3b8;display:inline-block" onclick="var e=this.parentNode.querySelector(\'.shEm\');if(e)e.style.display=e.style.display===\'none\'?\'block\':\'none\'">' + (a.role === 'admin' ? '🧑‍💼 ' : '👤 ') + esc(a.name || a.email) + '</div><div class="shEm" style="display:none;font-size:11px;font-weight:700;color:#1d4ed8;word-break:break-all;margin-top:2px">✉ ' + esc(a.email || '—') + '</div><div style="font-size:11px;color:#64748b">' + esc(a.role) + (blk ? ' · 🚫 ब्लॉक' : '') + (a.wipeId ? (a.wipeDoneId === a.wipeId ? ' · ✔ फोन वाइप हो गया' : ' · ⏳ वाइप आदेश भेजा, फोन ऑनलाइन होना बाकी') : '') + window.__advWipeBadge(a) + '</div></div>'
         + '<button style="border:0;border-radius:8px;padding:5px 7px;font:800 11px system-ui;white-space:nowrap;background:' + (on ? '#137547' : '#94a3b8') + ';color:#fff" onclick="advCloud.shToggle(\'' + esc(a.id) + '\')">शेयर ' + (on ? 'ON' : 'OFF') + '</button>'
         + '<button style="border:0;border-radius:8px;padding:5px 7px;font:800 11px system-ui;white-space:nowrap;background:' + (vo ? '#b91c1c' : '#334155') + ';color:#fff" onclick="advCloud.viewToggle(\'' + esc(a.id) + '\')">👁 View only ' + (vo ? 'ON' : 'OFF') + '</button>'
         + '<button style="border:0;border-radius:8px;padding:5px 7px;font:800 11px system-ui;white-space:nowrap;background:' + (blk ? '#dc2626' : '#e2e8f0') + ';color:' + (blk ? '#fff' : '#0f2a4a') + '" onclick="advCloud.shBlock(\'' + esc(a.id) + '\')">' + (blk ? 'अनब्लॉक' : 'ब्लॉक') + '</button>'
-        + (a.wipeId && a.wipeDoneId !== a.wipeId ? '<button style="border:0;border-radius:8px;padding:5px 7px;font:800 11px system-ui;white-space:nowrap;background:#16a34a;color:#fff" onclick="advCloud.shUndoWipe(\'' + esc(a.id) + '\')">↩ अनडू</button></div>' : '<button style="border:0;border-radius:8px;padding:5px 7px;font:800 11px system-ui;white-space:nowrap;background:#7f1d1d;color:#fff" onclick="advCloud.shWipe(\'' + esc(a.id) + '\')">🧹 वाइप</button></div>');
+        + window.__advWipeBtn(a) + (a.wipeId && a.wipeDoneId !== a.wipeId ? '<button style="border:0;border-radius:8px;padding:5px 7px;font:800 11px system-ui;white-space:nowrap;background:#16a34a;color:#fff" onclick="advCloud.shUndoWipe(\'' + esc(a.id) + '\')">↩ अनडू</button></div>' : '<button style="border:0;border-radius:8px;padding:5px 7px;font:800 11px system-ui;white-space:nowrap;background:#7f1d1d;color:#fff" onclick="advCloud.shWipe(\'' + esc(a.id) + '\')">🧹 वाइप</button></div>');
     }).join('') || '<div style="color:#64748b;margin:10px 0">अभी कोई खाता नहीं है।</div>';
     modalBox('ccSh', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔗 शेयर / ब्लॉक नियंत्रण</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSh\').remove()">✕</button></div><div style="font-size:12px;color:#64748b;margin:4px 0">शेयर OFF = उस व्यक्ति का डेटा ग्रुप को नहीं दिखेगा और उसे ग्रुप का डेटा नहीं दिखेगा। ब्लॉक = पूरा खाता बंद। 🧹 वाइप = उस फोन का पूरा ऐप-डेटा मिटाने का आदेश (फोन ऑनलाइन होते ही चलता है)। यह अधिकार सिर्फ़ Master के पास है।</div><button style="width:100%;border:0;border-radius:10px;padding:11px;margin:8px 0;font:800 13px system-ui;background:#7c3aed;color:#fff" onclick="advCloud.shMigrate()">🛠 पुराने डेटा में gid / sh भरें (एक बार)</button>' + rows);
   }
@@ -15780,6 +15780,7 @@ function tsApply(snap) {
     try {
       var ops = [];
       theirs.forEach(function (c) {
+        try { window.__advGoneAdd && window.__advGoneAdd(c); } catch (e) { }
         var sc = OV.srcs[c._srcUid];
         if (sc && sc.team) {
           if (!canDelSrc(c._srcUid)) { skipped++; return; }
@@ -16019,7 +16020,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
         } else {
           if (!OV._lastOv && !OV._dskTried) { OV._dskTried = 1; try { var _d = JSON.parse(localStorage.getItem(_uidK) || 'null'); if (_d && _d.sg === _sg && Array.isArray(_d.l) && _d.l.length) { OV._lastOv = _d.l; OV._lastSig = _sg; OV._lastAt = _d.at || Date.now(); } } catch (e4) { } }
           if (OV._lastOv && OV._lastOv.length && OV._lastSig === _sg) {
-            var _keep = OV._lastOv.map(function (c) { var y = Object.assign({}, c); if (!(y._advNames && y._advNames.length)) { y.advocateIds = ids.slice(); y.advocateId = ids[0]; } return y; });
+            var _keep = OV._lastOv.filter(function (c) { return !(c && window.__advGone && window.__advGone(c._srcUid, c._rawId)); }).map(function (c) { var y = Object.assign({}, c); if (!(y._advNames && y._advNames.length)) { y.advocateIds = ids.slice(); y.advocateId = ids[0]; } return y; });
             cases = cases.concat(_keep); try { dbg('keep-last ' + _keep.length + ' (server ने ख़ाली/अधूरा दिया, पुराना डेटा रखा)'); } catch (e5) { }
           }
         }
@@ -16090,7 +16091,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
   function ovFixNames() { Object.keys(OV.srcs).forEach(function (u) { var sc = OV.srcs[u]; if (sc) sc.name = acctName(u, sc.name); }); }
   /* cases of a source, without copies of the parent's own cases (same case no, created by someone else) */
   function srcCases(uid) {
-    var sc = OV.srcs[uid]; if (!sc) return []; var all = (sc.cases || []).filter(function (c) { return !(c && GH[uid + '__' + c.id]); });
+    var sc = OV.srcs[uid]; if (!sc) return []; var all = (sc.cases || []).filter(function (c) { return !(c && (GH[uid + '__' + c.id] || (window.__advGone && window.__advGone(uid, c.id)))); });
     try {
       if (role() !== 'master' && role() !== 'admin') return all;
       var a = acctById(uid); if (!a || !a.parentId) return all;
@@ -17762,7 +17763,7 @@ function gnDedupe(list) {
         });
       })();
     }
-    api.dust = dustOpen; api.ntfCtl = ntfOpen; api.cfOpen = cfOpen; api.cfPick = cfPick; api.shOpen = shOpen; api.shToggle = shToggle; api.shBlock = shBlock; api.shWipe = shWipe; api.shUndoWipe = shUndoWipe; api.shMigrate = shMigrate; api.viewToggle = viewToggle;
+    api.dust = dustOpen; api.ntfCtl = ntfOpen; api.cfOpen = cfOpen; api.cfPick = cfPick; api.shOpen = shOpen; api.shToggle = shToggle; api.shBlock = shBlock; api.shWipe = shWipe; api.shUndoWipe = shUndoWipe; api.shWipeHist = function (id) { window.__advWipeHist(id); }; api.shMigrate = shMigrate; api.viewToggle = viewToggle;
     function btnStyle(bg, fg) { return 'flex:0 0 auto;border:0;border-radius:8px;padding:3px 9px;font:800 12px system-ui;background:' + bg + ';color:' + fg; }
     function addBtns() {
       var row = $('ccLoginOpts'); if (row && !$('advAnimMenuBtn')) { var ab = document.createElement('button'); ab.id = 'advAnimMenuBtn'; ab.type = 'button'; ab.textContent = '🎞 Blink / Animation'; ab.style.cssText = btnStyle('#e2e8f0', '#0f2a4a') + ';order:9'; ab.onclick = function () { if (window.advAnimOpen) window.advAnimOpen(); }; row.appendChild(ab); } if (role() === 'user') { var tb0 = $('ccTeamBtn'); if (tb0) tb0.remove(); return; } if (role() === 'admin') { var fs0 = $('ccFilterSel') || $('ccFilterBtn'); if (fs0 && fs0.parentNode && !$('ccTeamBtn')) { var t = document.createElement('button'); t.type = 'button'; t.id = 'ccTeamBtn'; t.textContent = '👥 टीम'; t.style.cssText = 'flex:0 0 auto;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:9px 16px;font:800 13px system-ui;background:#fff8ea;color:#142b4a;cursor:pointer'; t.onclick = fOpen; fs0.parentNode.insertBefore(t, fs0.nextSibling); } return; }
@@ -18814,7 +18815,7 @@ function gnDedupe(list) {
         } catch (e) { }
         return r;
       }
-      function lift(key) { try { var T = tomb(); if (T[key]) { delete T[key]; tsave(T); } } catch (e) { } }
+      function lift(key) { try { var T = tomb(); if (T[key]) { delete T[key]; tsave(T); } } catch (e) { } try { window.__advGoneDel && window.__advGoneDel(key); } catch (e) { } }
       window.__advWrapFb = function (F) {
         try {
           ['setDoc', 'updateDoc', 'addDoc', 'deleteDoc', 'getDoc', 'getDocs'].forEach(function (n) {
@@ -18922,6 +18923,81 @@ function gnDedupe(list) {
         collect: collect, html: rowsHtml
       };
     })();
+
+    /* ===== gone-wipe-20261226: (1) मास्टर/एडमिन दूसरे का केस हटाए तो वापस न आए  (2) वाइप हिस्ट्री ===== */
+    (function () {
+      function gk() { return 'advGone:' + (S.prof ? S.prof.id : ''); }
+      function gone() { try { return JSON.parse(localStorage.getItem(gk()) || '{}') || {}; } catch (e) { return {}; } }
+      function gsave(g) { try { var ks = Object.keys(g); if (ks.length > 500) ks.sort(function (a, b) { return (g[a].at || 0) - (g[b].at || 0); }).slice(0, ks.length - 500).forEach(function (k) { delete g[k]; }); localStorage.setItem(gk(), JSON.stringify(g)); } catch (e) { } }
+      window.__advGone = function (uid, id) { try { return !!gone()[uid + '__' + id]; } catch (e) { return false; } };
+      window.__advGoneDel = function (key) { try { var g = gone(); if (g[key]) { delete g[key]; gsave(g); } } catch (e) { } };
+      window.__advGoneAdd = function (c) { try { if (!c || !c._srcUid) return; var g = gone(); g[c._srcUid + '__' + c._rawId] = { at: Date.now(), caseNo: c.caseNo || '', owner: ((OV.srcs[c._srcUid] || {}).name) || '' }; gsave(g); } catch (e) { } };
+      function canDo(c) { try { return !!(c && c._ov && S.prof && (role() === 'master' || (role() === 'admin' && inGroup(c._srcUid)))); } catch (e) { return false; } }
+      async function doDel(c) {
+        var uid = c._srcUid, raw = String(c._rawId), sc = OV.srcs[uid] || {}, F = S.fb, srvOk = true, note = '';
+        window.__advGoneAdd(c);
+        try {
+          if (sc.team && canDelSrc(uid)) {
+            await F.setDoc(ref('teams/' + srcTid(uid) + '/cases/' + uid + '__' + raw), { del: true, delBy: S.prof.name || S.prof.email || 'Master', delByUid: S.prof.id, delAt: F.serverTimestamp(), rest: false }, { merge: true });
+          } else {
+            GH[uid + '__' + raw] = 1; ghSave();
+            try { await legacyDel(uid, [raw]); delete GH[uid + '__' + raw]; ghSave(); } catch (e) { srvOk = false; note = errText(e); }
+          }
+        } catch (e) { srvOk = false; note = errText(e); }
+        try { window.__advLocalHide([c]); } catch (e) { }
+        try { var ks = function (x) { return !(x && String(x._srcUid) === String(uid) && String(x._rawId) === raw); }; OV._lastOv = (OV._lastOv || []).filter(ks); var lk = 'advLastOv:' + S.prof.id, ld = JSON.parse(localStorage.getItem(lk) || 'null'); if (ld && Array.isArray(ld.l)) { ld.l = ld.l.filter(ks); localStorage.setItem(lk, JSON.stringify(ld)); } } catch (e) { }
+        try { if (c._merged && c._ownId) { cases = cases.filter(function (x) { return String(x.id) !== String(c._ownId); }); OV.own = (OV.own || []).filter(function (x) { return String(x.id) !== String(c._ownId); }); try { persist(); } catch (e) { } } } catch (e) { }
+        try { cases = cases.filter(function (x) { return x.id !== c.id; }); } catch (e) { }
+        try { ovApply(); } catch (e) { }
+        try { renderAll(); } catch (e) { }
+        toast(srvOk ? '🗑 केस हट गया — सर्वर से भी, अब वापस नहीं आएगा' : '🗑 इस फ़ोन से हट गया (सर्वर पर नहीं हट पाया: ' + note + ')');
+      }
+      function wrapDel() {
+        try {
+          if (typeof window.deleteCase !== 'function' || window.deleteCase.__gw) return; var o = window.deleteCase;
+          var w = function (id) {
+            try {
+              var c = (cases || []).filter(function (x) { return x.id === id; })[0];
+              if (canDo(c)) {
+                askCaptcha({ title: '⚠️ दूसरे का केस हटाएं?', warn: '<b>' + esc(vsName(c)) + '</b> (' + esc(c.caseNo || '') + ') — यह <b>' + esc((OV.srcs[c._srcUid] || {}).name || 'दूसरे यूज़र') + '</b> का केस है।<br>सर्वर से भी हटेगा और आपके ऐप में दोबारा नहीं आएगा।<br>💡 टीम वाले केस "Recently deleted" से वापस लाए जा सकते हैं।', okLabel: 'केस हटाएं (Confirm)', onOk: function () { doDel(c); } });
+                return;
+              }
+            } catch (e) { }
+            return o.apply(this, arguments);
+          };
+          w.__gw = 1; window.deleteCase = w;
+        } catch (e) { }
+      }
+      setInterval(wrapDel, 1500); wrapDel();
+
+      /* ---- वाइप हिस्ट्री ---- */
+      function mkLog(a) {
+        var L = []; try { L = (a.wipeLog || []).map(function (e) { return Object.assign({}, e); }); } catch (e) { }
+        if (a.wipeId && !L.some(function (e) { return e.id === a.wipeId && e.t !== 'undo'; })) L.push({ id: a.wipeId, t: 'send', at: ms(a.wipeAt) || 0, by: a.wipeBy || '', legacy: 1 });
+        if (a.wipeId && a.wipeDoneId === a.wipeId) L.forEach(function (e) { if (e.id === a.wipeId && e.t !== 'undo' && !e.done) { e.done = 1; e.doneAt = ms(a.wipeDoneAt) || 0; e.dev = a.wipeDoneDev || ''; } });
+        return L;
+      }
+      window.__advWipeCache = {};
+      window.__advWipeLogNext = function (uid, wid, type) {
+        var a = acctById(uid) || { id: uid }, L = mkLog(a);
+        L.push({ id: wid, t: type, at: Date.now(), by: S.prof.id, byName: S.prof.name || S.prof.email || '' });
+        L = L.slice(-60); window.__advWipeCache[uid] = L; return L;
+      };
+      function stats(a) { var L = mkLog(a), n = 0, d = 0, last = 0; L.forEach(function (e) { if (e.t === 'undo') return; n++; if (e.done) d++; if ((e.at || 0) > last) last = e.at; }); return { L: L, n: n, d: d, last: last }; }
+      function dt(m) { if (!m) return '—'; var d = new Date(m), M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']; return String(d.getDate()).padStart(2, '0') + '-' + M[d.getMonth()] + '-' + d.getFullYear() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+      window.__advWipeBadge = function (a) { try { var st = stats(a); if (!st.n) return ''; return ' · 🧹 ' + st.n + ' बार वाइप (आख़िरी ' + dt(st.last).slice(0, 11) + ')'; } catch (e) { return ''; } };
+      window.__advWipeBtn = function (a) { try { var st = stats(a); if (!st.n) return ''; return '<button style="border:0;border-radius:8px;padding:5px 7px;font:800 11px system-ui;white-space:nowrap;background:#475569;color:#fff" onclick="advCloud.shWipeHist(\'' + esc(a.id) + '\')">📜 ' + st.n + '</button>'; } catch (e) { return ''; } };
+      window.__advWipeHist = function (id) {
+        var a = acctById(id); if (!a) return; var st = stats(a), L = st.L.slice().sort(function (x, y) { return (y.at || 0) - (x.at || 0); });
+        var who = function (e) { if (e.byName) return e.byName; var u = e.by && acctById(e.by); if (u) return u.name || u.email; if (e.by && S.prof && e.by === S.prof.id) return S.prof.name || S.prof.email || 'Master'; return e.by ? 'Master' : '—'; };
+        var rows = L.map(function (e) {
+          var stt; if (e.t === 'undo') stt = '<span style="color:#475569;font-weight:800">↩ आदेश अनडू किया</span>'; else if (e.done) stt = '<span style="color:#15803d;font-weight:800">✔ फोन वाइप हुआ</span>' + (e.doneAt ? ' · ' + dt(e.doneAt) : '') + (e.dev ? '<div style="font-size:11px;color:#64748b">' + esc(e.dev) + '</div>' : ''); else if (a.wipeId === e.id) stt = '<span style="color:#b45309;font-weight:800">⏳ आदेश भेजा — फोन ऑनलाइन होना बाकी</span>'; else stt = '<span style="color:#64748b;font-weight:800">आदेश भेजा (बाद में नया आदेश/अनडू हुआ)</span>';
+          return '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;margin:6px 0"><div style="font-weight:800">' + (e.t === 'undo' ? '↩' : '🧹') + ' ' + dt(e.at) + '</div><div style="font-size:12px;color:#334155">भेजने वाला: ' + esc(who(e)) + '</div><div style="font-size:12px;margin-top:2px">' + stt + '</div></div>';
+        }).join('') || '<div style="color:#64748b;margin:10px 0">अभी कोई वाइप नहीं हुआ।</div>';
+        modalBox('ccWh', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">📜 वाइप हिस्ट्री — ' + esc(a.name || a.email || '') + '</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccWh\').remove()">✕</button></div><div style="margin:6px 0;padding:8px 10px;background:#f1f5f9;border-radius:10px;font-weight:700">कुल वाइप आदेश: ' + st.n + ' · फोन पर पूरे हुए: ' + st.d + '</div>' + rows);
+      };
+    })();
+
     function mailSample() {
       var c = gnCases().filter(function (z) { return z && z.nextDate; })[0] || { caseNo: '123/2026', type: 'Civil Suit', court: 'Civil Judge', vadiName: 'राम प्रसाद', prativadiName: 'श्याम लाल', nextDate: ymd(new Date(Date.now() + 864e5 * 14)) };
       mailPreview(mInfo({ c: c, by: (S.prof && S.prof.name) || 'Gopal', byEmail: (S.prof && S.prof.email) || '', at: Date.now(), changes: [{ f: 'nextDate', o: c.caseDate || ymd(new Date()), n: c.nextDate }, { f: 'notes', o: '', n: 'अगली पेशी पर गवाही' }] }));
