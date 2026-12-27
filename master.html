@@ -2760,7 +2760,7 @@ function ubkSnapshot(){try{let m={};cases.forEach(c=>{m[c.id]=ubkSig(c)});localS
 function updatedSinceBackup(c){try{let b=ubkBase();if(b)return b[c.id]!==ubkSig(c);let t=settings.lastBackupAt;if(!t||!c.updatedAt)return false;return new Date(c.updatedAt).getTime()>new Date(t).getTime()}catch(e){return false}}
 function renderNext(){
   renderPartSpecialControls('next');
-  const _sv=($('nextStatusSel')||{}).value||'all'; let t=today(), list=sorted(advFilt(_sv!=='all'?cases.filter(c=>_sv==='disposed'?(!!c.disposed&&!c.archived):_sv==='archived'?!!c.archived:_sv==='inactive'?(!!c.inactive&&!c.disposed):_sv==='active'?(!c.inactive&&!c.disposed):isMissed(c)):nextFilter==='multi'?cases.filter(c=>(window._nextMultiKeys||[]).some(k=>dashMatch(k,c))):(nextFilter==='inactive'||nextFilter==='disposed'||nextFilter==='updatedSinceBackup')?cases.filter(c=>nextFilter==='inactive'?c.inactive:nextFilter==='disposed'?(c.disposed&&!c.archived):true):liveCases(),'nextAdvBox'));list=mukFilterList(list);
+  const _sv=($('nextStatusSel')||{}).value||'all'; const _qs=(($('nextSearch')||{}).value||'').trim(); let t=today(), list=sorted(advFilt(_sv!=='all'?cases.filter(c=>_sv==='disposed'?(!!c.disposed&&!c.archived):_sv==='archived'?!!c.archived:_sv==='inactive'?(!!c.inactive&&!c.disposed):_sv==='active'?(!c.inactive&&!c.disposed):isMissed(c)):nextFilter==='multi'?cases.filter(c=>(window._nextMultiKeys||[]).some(k=>dashMatch(k,c))):(nextFilter==='inactive'||nextFilter==='disposed'||nextFilter==='updatedSinceBackup')?cases.filter(c=>nextFilter==='inactive'?c.inactive:nextFilter==='disposed'?(c.disposed&&!c.archived):true):((_qs&&nextFilter==='all'&&_sv==='all')?cases:liveCases()),'nextAdvBox'));list=mukFilterList(list);
   let q=($('nextSearch')?.value||'').toLowerCase().trim();
   let from=$('nextFromDate')?.value||'', to=$('nextToDate')?.value||'';
   if(q) list=list.filter(c=>[c.party,c.vadiName,c.prativadiName,c.caseNo,c.court,c.type,...Object.values(customFieldValues(c))].some(v=>String(v||'').toLowerCase().includes(q)));
@@ -2791,7 +2791,7 @@ function renderNext(){
   } else if(nextFilter==='multi'){
     /* combined dashboard filter: list already limited to the union, keep it as is */
   } else if(nextFilter==='all'){
-    list=list.filter(c=>c.nextDate>=t);
+    if(!(_qs&&!from&&!to)) list=list.filter(c=>c.nextDate>=t); /* खोज में हर तरह के केस: missed/inactive/disposed/archived भी */
   } else {
     list=list.filter(c=>c.nextDate>=t);
   }
@@ -20358,7 +20358,7 @@ function gnDedupe(list) {
 
       /* ---- सेटिंग (लोकल) ---- */
       function cfg() {
-        try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); var pc = typeof o.pct === 'number' ? o.pct : ({ s: 75, m: 100, l: 125 }[o.size] || 100); pc = Math.max(40, Math.min(200, Math.round(pc))); var tp = typeof o.tp === 'number' ? Math.max(0, Math.min(90, Math.round(o.tp))) : 0; return { anim: BYID[o.anim] ? o.anim : 'h1', size: ['s', 'm', 'l'].indexOf(o.size) > -1 ? o.size : 'm', pct: pc, tp: tp, shape: o.shape === 'round' ? 'round' : 'card', x: typeof o.x === 'number' ? o.x : null, y: typeof o.y === 'number' ? o.y : null }; } catch (e) { return { anim: 'h1', size: 'm', pct: 100, tp: 0, shape: 'card', x: null, y: null }; }
+        try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); try { if (!localStorage.getItem('advPopRoundDef1')) { localStorage.setItem('advPopRoundDef1', '1'); o.shape = 'round'; localStorage.setItem(KEY, JSON.stringify(o)); } } catch (z) { } var pc = typeof o.pct === 'number' ? o.pct : ({ s: 75, m: 100, l: 125 }[o.size] || 100); pc = Math.max(40, Math.min(200, Math.round(pc))); var tp = typeof o.tp === 'number' ? Math.max(0, Math.min(90, Math.round(o.tp))) : 0; return { anim: BYID[o.anim] ? o.anim : 'h1', size: ['s', 'm', 'l'].indexOf(o.size) > -1 ? o.size : 'm', pct: pc, tp: tp, shape: o.shape === 'card' ? 'card' : 'round', x: typeof o.x === 'number' ? o.x : null, y: typeof o.y === 'number' ? o.y : null }; } catch (e) { return { anim: 'h1', size: 'm', pct: 100, tp: 0, shape: 'round', x: null, y: null }; }
       }
       function save(o) { var c = cfg(); for (var k in o) c[k] = o[k]; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } return c; }
       var SZ = { s: { w: 236, ps: .86 }, m: { w: 310, ps: 1 }, l: { w: 392, ps: 1.16 } };
