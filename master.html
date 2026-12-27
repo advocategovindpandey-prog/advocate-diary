@@ -336,7 +336,7 @@ header{padding-right:66px!important}
 .case-card.inactive .pill-off{font-size:16px!important;padding:7px 15px!important;background:#374151!important;color:#fff!important;border:2px solid #1f2937!important;letter-spacing:.5px}
 .case-card.inactive .badge-line:first-child{margin-bottom:8px}
 #reportCalendarWrap .month-grid{font-size:12px;border-collapse:collapse;border:1px solid #94a3b8;width:100%;table-layout:fixed}#reportCalendarWrap .month-grid th,#reportCalendarWrap .month-grid td{border:1px solid #94a3b8}#reportCalendarWrap .month-grid th{border-width:1px}
-#reportCalendarWrap .day-cell{min-height:90px;height:auto;vertical-align:top;word-break:break-word}#reportCalendarWrap .day-num{background:#f4f7fc;border-radius:6px;padding:3px 6px;margin:-2px -2px 4px -2px}#reportCalendarWrap .month-grid thead th:nth-child(7){background:transparent!important;color:inherit!important}
+#reportCalendarWrap .day-cell{min-height:90px;height:auto;vertical-align:top;word-break:break-word}#reportCalendarWrap .day-week{display:block;margin-left:0}#reportCalendarWrap .day-num{background:#f4f7fc;border-radius:6px;padding:3px 6px;margin:-2px -2px 4px -2px}#reportCalendarWrap .month-grid thead th:nth-child(7){background:transparent!important;color:inherit!important}
 .report-note{margin-top:14px;padding:14px;border:2px solid #d9a441;border-radius:12px;background:#fffaf0}
 .report-note h3{margin:0 0 8px;color:#142b4a}
 .report-note-row{padding:6px 0;border-bottom:1px dashed #d6dbe3;font-size:13px}
@@ -2732,7 +2732,7 @@ function reportCalendarHtml(list,begin,finish){
  while(cur<=last){let w=[];for(let i=0;i<7;i++){w.push(new Date(cur));cur.setDate(cur.getDate()+1)}weeks.push(w)}
  const byDate={};list.forEach(c=>(byDate[c.nextDate]??=[]).push(c));const CASE_DAY_COLORS=['#142b4a','#8b4513','#137547','#a66b00','#7c3aed','#c62828','#0f766e','#b03060'];let heads=['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
  let out='<div class="table-wrap"><table class="month-grid"><thead><tr>'+heads.map((h,i)=>`<th style="${i===0?'background:#c62828;color:white':i===6?'background:#f6e7a8;color:#6b5200':''}">${h}</th>`).join('')+'</tr></thead><tbody>';
- weeks.forEach(w=>{out+='<tr>';w.forEach((d,i)=>{let inside=d>=begin&&d<=finish,items=byDate[dateKey(d)]||[],hols=items.length?[]:holsOn(d);out+=`<td class="day-cell" style="${inside?'':'opacity:.35'}"><div class="day-num" style="${i===0?'color:#c62828':''}">${advDmonBase(d)} <span class="day-week">${['SUN','MON','TUE','WED','THU','FRI','SAT'][d.getDay()]}</span></div>${items.map((c,n)=>{let col=items.length>1?CASE_DAY_COLORS[n%CASE_DAY_COLORS.length]:'#142b4a';return `<div class="day-case" style="color:${col};${items.length>1?'border-left:3px solid '+col+';padding-left:5px;background:'+col+'12;border-radius:4px;margin:2px 0;padding-top:4px;padding-bottom:4px':''}"><b>${n+1}. Case No.:</b> ${esc(c.caseNo)}<br><b>वाद:</b> ${esc(c.vadiName||c.party||'—')} vs ${esc(c.prativadiName||'—')}<br><b>Advocate:</b> ${esc(caseAdvNames(c)||'—')}<br><b>Court:</b> ${esc(c.court||'—')}<br><b>Previous:</b> ${esc(fmt(previousDateOf(c)))}</div>`}).join('')}${hols.map(h=>`<div class="cal-hol" style="font-size:11px;font-weight:800;color:#c62828;margin-top:4px;line-height:1.3">${h.type==='govt'?'🏛':'⚖️'} ${holLabel(h)}</div>`).join('')}</td>`});out+='</tr>'});
+ weeks.forEach(w=>{out+='<tr>';w.forEach((d,i)=>{let inside=d>=begin&&d<=finish,items=byDate[dateKey(d)]||[],hols=items.length?[]:holsOn(d);out+=`<td class="day-cell" style="${inside?'':'opacity:.35'}"><div class="day-num" style="${i===0?'color:#c62828':''}">${(function(x){let m=String(x).match(/^(\d+)-([A-Za-z]+)-(\d{4})$/);return m?'<span style="white-space:nowrap">'+m[1]+' '+m[2]+'</span><br><span class="day-yr" style="white-space:nowrap">'+m[3]+'</span>':x})(advDmonBase(d))} <span class="day-week">${['SUN','MON','TUE','WED','THU','FRI','SAT'][d.getDay()]}</span></div>${items.map((c,n)=>{let col=items.length>1?CASE_DAY_COLORS[n%CASE_DAY_COLORS.length]:'#142b4a';return `<div class="day-case" style="color:${col};${items.length>1?'border-left:3px solid '+col+';padding-left:5px;background:'+col+'12;border-radius:4px;margin:2px 0;padding-top:4px;padding-bottom:4px':''}"><b>${n+1}. Case No.:</b> ${esc(c.caseNo)}<br><b>वाद:</b> ${esc(c.vadiName||c.party||'—')} vs ${esc(c.prativadiName||'—')}<br><b>Advocate:</b> ${esc(caseAdvNames(c)||'—')}<br><b>Court:</b> ${esc(c.court||'—')}<br><b>Previous:</b> ${esc(fmt(previousDateOf(c)))}</div>`}).join('')}${hols.map(h=>`<div class="cal-hol" style="font-size:11px;font-weight:800;color:#c62828;margin-top:4px;line-height:1.3">${h.type==='govt'?'🏛':'⚖️'} ${holLabel(h)}</div>`).join('')}</td>`});out+='</tr>'});
  return out+'</tbody></table></div>';
 }
 function reportPreviousNotesHtml(list){
@@ -3804,7 +3804,7 @@ function showSavePop(){
   const s=dtTime(now);
   const d=document.createElement('div');d.id='savePop';
   d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML='<div style="background:#fff;border-radius:16px;max-width:340px;width:100%;padding:20px;text-align:center;color:#0f2a4a"><div style="font-size:40px">✅</div><h3 style="margin:6px 0">Saved / सेव हो गया</h3><p class="small">Last update: '+s+'</p><button type="button" class="btn gold" onclick="savePopOk()">OK</button></div>';
+  d.innerHTML='<div style="background:#fff;border-radius:16px;max-width:250px;width:100%;padding:12px;text-align:center;color:#0f2a4a"><div style="font-size:26px">✅</div><h3 style="margin:4px 0;font-size:14px;line-height:1.3">Saved / सेव हो गया</h3><p class="small">Last update: '+s+'</p><button type="button" class="btn gold" onclick="savePopOk()">OK</button></div>';
   document.body.appendChild(d);
 }
 function showActPop(label){
@@ -3814,7 +3814,7 @@ function showActPop(label){
   const s=dtTime(now);
   const d=document.createElement('div');d.id='savePop';
   d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:100001;display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML='<div style="background:#fff;border-radius:16px;max-width:340px;width:100%;padding:20px;text-align:center;color:#0f2a4a"><div style="font-size:40px">✅</div><h3 style="margin:6px 0">'+label+'</h3><p class="small">Last update: '+s+'</p><button type="button" class="btn gold" onclick="actPopOk()">OK</button></div>';
+  d.innerHTML='<div style="background:#fff;border-radius:16px;max-width:250px;width:100%;padding:12px;text-align:center;color:#0f2a4a"><div style="font-size:26px">✅</div><h3 style="margin:4px 0;font-size:14px;line-height:1.3">'+label+'</h3><p class="small" style="font-size:11px;margin:4px 0">Last update: '+s+'</p><button type="button" class="btn gold" style="padding:6px 18px;font-size:13px" onclick="actPopOk()">OK</button></div>';
   document.body.appendChild(d);
 }
 function actPopOk(){const d=document.getElementById('savePop');if(d)d.remove()}
@@ -20354,11 +20354,11 @@ function gnDedupe(list) {
       }
       function applyTheme(el, id, st, rd) { var t = themeFor(id, st, rd); ['a', 'ab', 'bg', 'at', 'tr'].forEach(function (k) { el.style.setProperty('--' + k, t[k]); }); }
       function svg(id) { return (BYID[id] || ANIMS[0]).f(); }
-      function svgR(id, rd, st) { if (rd && (id === 'h1' || id === 'h2')) return hammer(monoPal(RC[st] || RC.proc)); return svg(id); }
+      function svgR(id, rd, st) { if (rd && (id === 'h1' || id === 'h2')) return hammer(st === 'proc' || !st ? P1 : monoPal(RC[st] || RC.proc)); return svg(id); }
 
       /* ---- सेटिंग (लोकल) ---- */
       function cfg() {
-        try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); try { if (!localStorage.getItem('advPopRoundDef1')) { localStorage.setItem('advPopRoundDef1', '1'); o.shape = 'round'; localStorage.setItem(KEY, JSON.stringify(o)); } } catch (z) { } var pc = typeof o.pct === 'number' ? o.pct : ({ s: 75, m: 100, l: 125 }[o.size] || 100); pc = Math.max(40, Math.min(200, Math.round(pc))); var tp = typeof o.tp === 'number' ? Math.max(0, Math.min(90, Math.round(o.tp))) : 0; return { anim: BYID[o.anim] ? o.anim : 'h1', size: ['s', 'm', 'l'].indexOf(o.size) > -1 ? o.size : 'm', pct: pc, tp: tp, shape: o.shape === 'card' ? 'card' : 'round', x: typeof o.x === 'number' ? o.x : null, y: typeof o.y === 'number' ? o.y : null }; } catch (e) { return { anim: 'h1', size: 'm', pct: 100, tp: 0, shape: 'round', x: null, y: null }; }
+        try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); try { if (!localStorage.getItem('advPopRoundDef1')) { localStorage.setItem('advPopRoundDef1', '1'); o.shape = 'round'; localStorage.setItem(KEY, JSON.stringify(o)); } } catch (z) { } try { if (!localStorage.getItem('advPopSize80')) { localStorage.setItem('advPopSize80', '1'); o.pct = 80; localStorage.setItem(KEY, JSON.stringify(o)); } } catch (z) { } var pc = typeof o.pct === 'number' ? o.pct : ({ s: 75, m: 100, l: 125 }[o.size] || 100); pc = Math.max(40, Math.min(200, Math.round(pc))); var tp = typeof o.tp === 'number' ? Math.max(0, Math.min(90, Math.round(o.tp))) : 0; return { anim: BYID[o.anim] ? o.anim : 'h1', size: ['s', 'm', 'l'].indexOf(o.size) > -1 ? o.size : 'm', pct: pc, tp: tp, shape: 'round', x: typeof o.x === 'number' ? o.x : null, y: typeof o.y === 'number' ? o.y : null }; } catch (e) { return { anim: 'h1', size: 'm', pct: 100, tp: 0, shape: 'round', x: null, y: null }; }
       }
       function save(o) { var c = cfg(); for (var k in o) c[k] = o[k]; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } return c; }
       var SZ = { s: { w: 236, ps: .86 }, m: { w: 310, ps: 1 }, l: { w: 392, ps: 1.16 } };
@@ -20419,7 +20419,7 @@ function gnDedupe(list) {
         st2.textContent = '.apS,.apFl[popover]{background:color-mix(in srgb,var(--bg) calc((100 - var(--tp,0))*1%),transparent);-webkit-backdrop-filter:blur(calc(var(--tp,0)*.06px));backdrop-filter:blur(calc(var(--tp,0)*.06px))}' +
           '.apBd{background:color-mix(in srgb,#fff calc((100 - var(--tp,0))*1%),transparent)}' +
           '.apS.apRound,.apFl.apRound[popover]{border-radius:50%;border-width:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 9%;box-sizing:border-box;box-shadow:0 12px 34px rgba(15,23,42,.4)}' +
-          '.apFl.apRound:popover-open{display:flex}.apRound .apHd{padding:0;width:100%}.apRound .apGrip{display:none}.apRound .apSv{width:calc(var(--D,260px)*.46);max-width:none}.apRound .apT{font-size:.95em;margin-top:4px}.apRound .apSb{font-size:.8em}.apRound .apPg{margin:6px 16% 0}.apRound .apMsg{display:none!important}' +
+          '.apFl.apRound:popover-open{display:flex}.apRound .apHd{padding:0;width:100%}.apRound .apGrip{display:none}.apRound .apSv{width:calc(var(--D,260px)*.58);max-width:none;margin-top:6px;filter:drop-shadow(0 3px 3px rgba(60,30,10,.28))}.apRound .apT{font-size:.84em;line-height:1.25;margin-top:2px;max-height:3.8em;overflow:hidden}.apRound .apSb{font-size:.8em}.apRound .apPg{margin:6px 16% 0}.apRound .apMsg{display:none!important}' +
           '.apInl.apRound{max-width:none;width:var(--D,240px);height:var(--D,240px);margin:0 auto}' +
           '.apTh.apRound{width:80%;margin:0 auto;aspect-ratio:1/1;border-radius:50%;border-width:4px;display:flex;align-items:center;justify-content:center;padding:0}.apTh.apRound .apHd{padding:0;width:70%}.apTh.apRound .apSv{width:100%;max-width:none}' +
           '.apOpt{background:repeating-conic-gradient(#e5e7eb 0 25%,#fff 0 50%) 0 0/14px 14px}' +
@@ -20548,7 +20548,7 @@ function gnDedupe(list) {
       function chips(attr, vals, cur, suf) { return '<div class="apChips">' + vals.map(function (v) { return '<button type="button" ' + attr + '="' + v + '"' + (cur === v ? ' class="sel"' : '') + '>' + v + (suf || '') + '</button>'; }).join('') + '</div>'; }
       function ctrlHtml() {
         var c = cfg();
-        return '<div class="small" style="margin-top:6px">आकार:</div><div class="apRow"><button type="button" data-shape="card"' + (c.shape === 'card' ? ' class="sel"' : '') + '>▭ कार्ड</button><button type="button" data-shape="round"' + (c.shape === 'round' ? ' class="sel"' : '') + '>⚪ गोल (Round)</button></div>' +
+        return '<div class="small" style="margin-top:6px">आकार:</div><div class="apRow"><button type="button" data-shape="round"' + (c.shape === 'round' ? ' class="sel"' : '') + '>⚪ गोल (Round)</button></div>' +
           '<div class="small" style="margin-top:6px">साइज़ (%):</div><div class="apPct"><button type="button" data-pd="pct:-5">−</button><span class="apVal" data-val="pct">' + c.pct + '%</span><button type="button" data-pd="pct:5">+</button></div>' + chips('data-pp', [60, 80, 100, 120, 150], c.pct, '') +
           '<div class="small" style="margin-top:8px">बैकग्राउंड पारदर्शिता (%) — 0 = ठोस, ज़्यादा = ज़्यादा पारदर्शी:</div><div class="apPct"><button type="button" data-pd="tp:-5">−</button><span class="apVal" data-val="tp">' + c.tp + '%</span><button type="button" data-pd="tp:5">+</button></div>' + chips('data-tpp', [0, 25, 50, 75, 90], c.tp, '');
       }
