@@ -108,7 +108,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .btn{min-height:38px}
 .set-sec{border-radius:12px}
 #advPP button:active{transform:scale(.97)}
-</style><style id="inlineDateFixCss">.case-card:has(.inline-date:not(.hidden)),.case-card:has(.options-dialog:not(.hidden)){content-visibility:visible!important;contain:none!important}.inline-date:not(.hidden){zoom:calc(1 / var(--dz,1))}#updateMatches .inline-date:not(.hidden),#nextList .inline-date:not(.hidden){max-height:calc(var(--vvh) - var(--vvtop) - 24px)!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}.inline-date:not(.hidden) .actions,.inline-date:not(.hidden) .row-actions{flex-wrap:wrap}</style>
+</style><style id="cardNoCv20261227">.case-card,.case-card:has(.options-dialog),.case-card:has(.inline-date){content-visibility:visible!important;contain:none!important;contain-intrinsic-size:none!important}</style><style id="inlineDateFixCss">.case-card:has(.inline-date:not(.hidden)),.case-card:has(.options-dialog:not(.hidden)){content-visibility:visible!important;contain:none!important}.inline-date:not(.hidden){zoom:calc(1 / var(--dz,1))}#updateMatches .inline-date:not(.hidden),#nextList .inline-date:not(.hidden){max-height:calc(var(--vvh) - var(--vvtop) - 24px)!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}.inline-date:not(.hidden) .actions,.inline-date:not(.hidden) .row-actions{flex-wrap:wrap}</style>
 <style>html:not(.adv-boot-done) *:not(#pendingBar .nb-track){animation:none!important}</style>
 <script id="adv-early">
 /* adv-early: safe stubs + DD-MMM-YYYY (हिंदी दिन) date helpers */
@@ -2036,7 +2036,7 @@ function updateVisualViewportVars(){
 }
 if(window.visualViewport){visualViewport.addEventListener('resize',updateVisualViewportVars,{passive:true});visualViewport.addEventListener('scroll',updateVisualViewportVars,{passive:true})}
 window.addEventListener('resize',updateVisualViewportVars,{passive:true});updateVisualViewportVars();
-function closeAllDialogs(){document.querySelectorAll('.options-dialog:not(.hidden)').forEach(o=>o.classList.add('hidden'));document.querySelectorAll('.inline-date:not(.hidden)').forEach(o=>o.classList.add('hidden'));if($('sendOverlay')&&!$('sendOverlay').classList.contains('hidden'))$('sendOverlay').classList.add('hidden')}
+function closeAllDialogs(){try{if(window._optSY0!=null){var _y0=window._optSY0,_y1=window._optSY1;window._optSY0=null;if(Math.abs(window.scrollY-_y1)<4)window.scrollTo({top:_y0,left:window.scrollX,behavior:'instant'})}}catch(e){}document.querySelectorAll('.options-dialog:not(.hidden)').forEach(o=>o.classList.add('hidden'));document.querySelectorAll('.inline-date:not(.hidden)').forEach(o=>o.classList.add('hidden'));if($('sendOverlay')&&!$('sendOverlay').classList.contains('hidden'))$('sendOverlay').classList.add('hidden')}
 function popupBack(){
   if(!$('editModalOverlay').classList.contains('hidden'))return closeEditModal();
   if(!$('filterModalOverlay').classList.contains('hidden'))return closeFilterModal();
@@ -2069,7 +2069,7 @@ function placeOptions(el,fresh){
   el.style.position='fixed';el.style.right='auto';el.style.bottom='auto';el.style.width=w+'px';el.style.maxHeight=Math.max(120,vh-16)+'px';
   let br=btn.getBoundingClientRect();const H=el.getBoundingClientRect().height,gap=10;
   let above=br.top-vt-gap-8;
-  if(fresh&&above<H){const need=H+gap+8-above;try{window.scrollBy({top:-need,left:0,behavior:'instant'})}catch(e){window.scrollBy(0,-need)}br=btn.getBoundingClientRect();above=br.top-vt-gap-8}
+  if(fresh&&above<H){const need=H+gap+8-above;window._optSY0=window.scrollY;try{window.scrollBy({top:-need,left:0,behavior:'instant'})}catch(e){window.scrollBy(0,-need)}window._optSY1=window.scrollY;br=btn.getBoundingClientRect();above=br.top-vt-gap-8}
   const below=vt+vh-br.bottom-gap-8,useBelow=above<H&&below>=H;
   let top=useBelow?br.bottom+gap:br.top-H-gap;top=Math.max(vt+8,Math.min(top,vt+vh-H-8));
   const left=Math.max(vl+8,Math.min(vl+vw-w-8,br.left+br.width/2-w/2));
