@@ -13914,6 +13914,7 @@ async function initFb() {
   async function doLogin() {
     var e = $('cc-em').value.trim(), p = $('cc-pw').value;
     if (!e || !p) { S.msg = 'Enter email and password'; return draw(); }
+    if (!S.db) { try { await boot(true); } catch (x) { } if (!S.db) { S.msg = 'इंटरनेट नहीं है — नेट आने पर फिर Sign in दबाएँ'; return draw(); } }
     var typed = e; try { S.msg = ''; e = await resolveId(e); await S.fb.signInWithEmailAndPassword(S.auth, e, p); rememberId(typed); rememberId(e); try { if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) navigator.credentials.store(new PasswordCredential({ id: typed, password: p, name: typed })); } catch (z) { } } catch (x) { S.msg = errText(x); draw(); }
   }
   /* Google sign-in: APK (WebView) में native token, browser में popup; साफ़ error संदेश */
@@ -16611,7 +16612,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
     var id = String(a.id).replace(/'/g, ''), open = !!(S.accOpen && S.accOpen[a.id]), d = daysLeft(a.expiresAt);
     var h = '<div class="acc accx st-' + stateOf(a) + '"><div class="accx-h" onclick="advCloud.accTog(\'' + id + '\')">' +
       '<span class="acc-av">' + esc(String(a.name || a.email || '?').trim().charAt(0).toUpperCase()) + '</span>' +
-      '<div class="acc-nm"><b>' + esc(a.name || '(no name)') + '<span class="acc-role ' + a.role + '">' + (a.role === 'admin' ? 'Admin' : 'User') + '</span></b>' +
+      '<div class="acc-nm"><b>' + esc(a.name || '(no name)') + '<span class="acc-role ' + a.role + '">' + (a.role === 'admin' ? 'Admin' : 'User') + '</span>' + window.__advLs(a) + '</b>' +
       '<small>' + esc(a.email || '') + '</small><small>' + (a.userId ? '🆔 ' + esc(a.userId) : (S.prof && a.id === S.prof.id && S.prof.role === 'master' ? '🆔 AD000' : '🆔 —')) + (showMob && a.mobile ? ' · 📱 ' + esc(a.mobile) : '') + '</small>' +
       '<small>👥 ' + esc(accGrp(a)) + ' · 📅 ' + fmt(a.expiresAt) + ' · ' + (d < 0 ? 'समाप्त' : d + ' दिन') + '</small></div>' +
       badgeOf(a) + '<span class="accx-ar">' + (open ? '▲' : '▼') + '</span></div>';
@@ -16651,13 +16652,14 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
   function accPar(a) { return (S.list || []).filter(function (x) { return x.id === a.parentId; })[0]; }
   function accHead(a) {
     return '<div class="acc-h"><span class="acc-av">' + esc(String(a.name || a.email || '?').trim().charAt(0).toUpperCase()) + '</span><div class="acc-nm"><b>' + esc(a.name || '(no name)') +
-      '<span class="acc-role ' + a.role + '">' + (a.role === 'admin' ? 'Admin' : 'User') + '</span>' + (a.role === 'admin' && a.groupCode ? '<span class="acc-role grp">👥 ' + esc(a.groupCode) + '</span>' : '') + '</b><small>' + esc(a.email || '') + '</small><small>' + (a.userId ? '🆔 ' + esc(a.userId) : '🆔 —') + (a.mobile ? ' · 📱 ' + esc(a.mobile) : '') + '</small></div>' + badgeOf(a) + '</div>';
+      '<span class="acc-role ' + a.role + '">' + (a.role === 'admin' ? 'Admin' : 'User') + '</span>' + window.__advLs(a) + (a.role === 'admin' && a.groupCode ? '<span class="acc-role grp">👥 ' + esc(a.groupCode) + '</span>' : '') + '</b><small>' + esc(a.email || '') + '</small><small>' + (a.userId ? '🆔 ' + esc(a.userId) : '🆔 —') + (a.mobile ? ' · 📱 ' + esc(a.mobile) : '') + '</small></div>' + badgeOf(a) + '</div>';
   }
   function accInfo(a, o) {
     var d = daysLeft(a.expiresAt), par = accPar(a), isM = role() === 'master', c = [];
     c.push('<div>📅 Validity<br><b>' + fmt(a.expiresAt) + '</b> · ' + (d < 0 ? 'समाप्त' : d + ' दिन') + '</div>');
     c.push('<div>🟢 First login<br><b>' + fmtT(a.firstLogin || a.createdAt) + '</b></div>');
     c.push('<div>🕒 Last login<br><b>' + fmtT(a.lastLogin) + '</b></div>');
+    c.push('<div style="grid-column:1/-1">👁 Last seen (आख़िरी बार ऐप में सक्रिय)<br><b>' + window.__advLsFull(a) + '</b></div>');
     c.push('<div>🏅 Experience (First login से)<br><b>' + esc(expTxt(a.firstLogin || a.createdAt)) + '</b></div>');
     if (roleSegs(a).length) c.push('<div style="grid-column:1/-1">🔀 रोल-वार अनुभव<br>' + segCell(a, a.firstLogin || a.createdAt) + '</div>');
     if (a.role === 'admin') c.push('<div>👥 Users<br><b>' + (a.userCount || 0) + ' / ' + (a.maxUsers === -1 ? '∞' : (a.maxUsers || 0)) + '</b></div>');
@@ -17171,7 +17173,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
       var x = '<div class="gp' + (open ? ' open' : '') + '"><div class="gp-h" onclick="' + accOc('gOpen', g.head.id) + '"><span class="gp-ch">' + (open ? '▼' : '▶') + '</span><span class="gp-code">' + esc(g.code) + '</span><div class="gp-t"><b>' + esc(g.head.name || g.head.email) + (isM ? ' (Master)' : '') + '</b><small>🆔 ग्रुप ID: ' + esc(g.code) + ' · Admin ID: ' + esc(g.head.userId || (isM ? 'AD000' : '—')) + '<br>👥 ' + users.length + ' यूज़र · ✅ ' + okN + ' चालू · ⛔ ' + (users.length - okN) + ' बंद/समाप्त · 📁 ' + (G.done ? T.t : '…') + ' केस</small></div>' + (isM ? '' : badgeOf(g.head)) + '</div>';
       if (open) x += '<div class="gp-body">' + g.mem.map(function (a, i) {
         var self = a === S.prof, uo = !!G.uopen[a.id], n = gNum(a), d = daysLeft(a.expiresAt);
-        var m = '<div class="gp-m ' + (self ? 'self' : 'st-' + stateOf(a)) + '"><div class="gp-mh" onclick="' + accOc('gUser', a.id) + '"><span class="gp-ch">' + (uo ? '▾' : '▸') + '</span><span class="acc-nm"><b>' + (i + 1) + '. ' + esc(a.name || a.email) + '<span class="acc-role ' + (self ? 'admin' : a.role) + '">' + (self ? 'Master' : a.role === 'admin' ? 'Admin' : 'User') + '</span></b><small>' + (a.userId ? '🆔 ' + esc(a.userId) + ' · ' : (self ? '🆔 AD000 · ' : '')) + (self ? '' : '📅 ' + fmt(a.expiresAt) + ' · ' + (d < 0 ? 'समाप्त' : d + ' दिन') + ' · ') + '📁 ' + cn(a) + ' केस</small><small>✉ ' + esc(a.email || '') + (a.mobile ? ' · 📱 ' + esc(a.mobile) : '') + '</small></span>' + (self ? '' : badgeOf(a)) + '</div>';
+        var m = '<div class="gp-m ' + (self ? 'self' : 'st-' + stateOf(a)) + '"><div class="gp-mh" onclick="' + accOc('gUser', a.id) + '"><span class="gp-ch">' + (uo ? '▾' : '▸') + '</span><span class="acc-nm"><b>' + (i + 1) + '. ' + esc(a.name || a.email) + '<span class="acc-role ' + (self ? 'admin' : a.role) + '">' + (self ? 'Master' : a.role === 'admin' ? 'Admin' : 'User') + '</span>' + window.__advLs(a) + '</b><small>' + (a.userId ? '🆔 ' + esc(a.userId) + ' · ' : (self ? '🆔 AD000 · ' : '')) + (self ? '' : '📅 ' + fmt(a.expiresAt) + ' · ' + (d < 0 ? 'समाप्त' : d + ' दिन') + ' · ') + '📁 ' + cn(a) + ' केस</small><small>✉ ' + esc(a.email || '') + (a.mobile ? ' · 📱 ' + esc(a.mobile) : '') + '</small></span>' + (self ? '' : badgeOf(a)) + '</div>';
         if (!self) m += accRights(a, true);
         if (uo) {
           if (!self) m += '<div class="gp-d">' + '<div class="acc-nm"><small>' + esc(a.email || '') + (a.mobile ? ' · ' + esc(a.mobile) : '') + (a.userId ? ' · ID: ' + esc(a.userId) : '') + '</small></div>' + accInfo(a, { cases: n }) + accRights(a, false) + accPerm(a) + accActs(a) + '</div>';
@@ -17195,7 +17197,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
           return '<tr><td>' + (ri + 1) + '</td>'
             + '<td>' + esc(a.name || '—') + '<br>' + esc(self ? 'Master' : effLabel(a) === 'admin' ? 'Admin' : 'User') + '<br>ID: ' + esc(a.userId || (self ? 'AD000' : '—')) + '</td>'
             + '<td>' + esc(maskEm(a.email || '', MK.em)) + (a.userId ? '<br>🆔 ' + esc(a.userId) : '') + (a.mobile ? '<br>📱 ' + esc(maskMob(a.mobile, MK.mob)) : '') + '</td>'
-            + '<td>' + (roleSegs(a).length ? segCell(a, fl) : 'First: ' + fmtT(fl) + '<br>Last: ' + fmtT(a.lastLogin) + '<br>Experience: ' + esc(expTxt(fl))) + (a.expiresAt && !self ? '<br>Validity: ' + fmt(a.expiresAt) : '') + '</td>'
+            + '<td>' + (roleSegs(a).length ? segCell(a, fl) : 'First: ' + fmtT(fl) + '<br>Last: ' + fmtT(a.lastLogin) + '<br>Experience: ' + esc(expTxt(fl))) + '<br>Last seen: ' + esc(window.__advLsFull(a, 1)) + (a.expiresAt && !self ? '<br>Validity: ' + fmt(a.expiresAt) : '') + '</td>'
             + (G.show !== 'nums' ? '<td>' + (n == null ? '—' : n) + '</td>' : '')
             + (G.show !== 'count' ? '<td>' + (n == null ? 'सिंक नहीं' : esc(gNos(a).join(', '))) + '</td>' : '') + '</tr>';
         }).join('') + '</tbody></table></section>';
@@ -17453,23 +17455,68 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
   };
 
   /* ---------- boot ---------- */
-  async function boot() {
+  /* ---------- नेट न होने पर लॉगआउट न हो; नेट आते ही अपने-आप लॉगिन ---------- */
+  function isNetErr(e) {
+    var c = (e && e.code) || '', m = String((e && e.message) || e || '');
+    if (/permission-denied|unauthenticated|auth\/(?!network)/.test(c)) return false;
+    return navigator.onLine === false || /unavailable|network|offline|deadline|timeout|resource-exhausted/i.test(c + ' ' + m) || /No response from Firestore|Failed to get|Failed to fetch|client is offline/i.test(m);
+  }
+  function afterFail(e) {
+    if (isNetErr(e)) {
+      S._needRetry = 1;
+      if (BUILD !== 'master' && cacheOk()) { S.screen = 'panel'; S.panelOpen = false; S.msg = ''; draw(); try { toast('📴 इंटरनेट नहीं — ऑफ़लाइन चल रहा है; नेट आते ही अपने-आप लॉगिन हो जाएगा'); } catch (x) { } return; }
+      S.msg = 'इंटरनेट नहीं है — नेट आते ही अपने-आप लॉगिन हो जाएगा (लॉगआउट नहीं हुआ)'; S.screen = 'login'; if (BUILD !== 'master') S.panelOpen = true; draw(); return;
+    }
+    S.msg = errText(e); S.screen = 'login'; try { S.fb.signOut(S.auth); } catch (x) { } draw();
+  }
+  async function trySilentCred() {
+    try {
+      if (S._credTry && Date.now() - S._credTry < 120000) return; S._credTry = Date.now();
+      if (localStorage.getItem('advKeep') === '0') return;
+      if (!(window.PasswordCredential && navigator.credentials && navigator.credentials.get)) return;
+      var cr = await navigator.credentials.get({ password: true, mediation: 'silent' });
+      if (!cr || !cr.id || !cr.password) return;
+      var em = await resolveId(String(cr.id).trim());
+      await S.fb.signInWithEmailAndPassword(S.auth, em, cr.password);
+    } catch (e) { }
+  }
+  (function () {
+    var rcBusy = 0;
+    async function rc() {
+      if (rcBusy) return; rcBusy = 1;
+      try {
+        if (navigator.onLine === false) return;
+        if (!S.db) { if (cfgGet()) { await boot(true); } return; }
+        if (S.auth && S.auth.currentUser && !S.prof && !S.signingUp && S.screen !== 'loading' && !S._alBusy) { S._alBusy = 1; S.user = S.auth.currentUser; try { await afterLogin(); } catch (e) { afterFail(e); } S._alBusy = 0; return; }
+        if (S.auth && !S.auth.currentUser && !S.prof && !S.signingUp && S.screen === 'login') { await trySilentCred(); }
+      } catch (e) { } finally { rcBusy = 0; }
+    }
+    window.addEventListener('online', function () { setTimeout(rc, 700); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(rc, 500); });
+    setInterval(rc, 7000);
+    window.__advRc = rc;
+  })();
+
+  async function boot(quiet) {
     ensureRoot();
     if (!cfgGet()) { S.screen = 'cfg'; return draw(); }
-    S.screen = 'loading'; draw();
+    if (!quiet) { S.screen = 'loading'; draw(); }
     try { await initFb(); }
     catch (e) { // offline / CDN blocked -> grace window for admin/user builds
+      if (quiet) return;
       if (BUILD !== 'master' && cacheOk()) { S.screen = 'panel'; S.panelOpen = false; draw(); return; }
       S.screen = 'login'; S.msg = 'Could not connect to Firebase — check your internet'; if (BUILD !== 'master') S.panelOpen = true; return draw();
     }
     var authHeard = false; setTimeout(function () { if (!authHeard && S.screen === 'loading') { S.screen = 'login'; S.msg = 'Sign-in service has not started — open the file in Chrome and check that Firebase Authentication is enabled.'; S.panelOpen = true; draw(); } }, 15000);
+    if (S._authHooked) return; S._authHooked = 1;
     S.fb.onAuthStateChanged(S.auth, function (u) {
       authHeard = true;
       if (!S._lnk) { S._lnk = 1; if (S.fb.isSignInWithEmailLink && S.fb.isSignInWithEmailLink(S.auth, location.href)) { S.signingUp = true; S.linkMode = true; completeLink(); return; } }
       if (S.signingUp) return;
       S.user = u;
       if (!u) { stopServices(); S.prof = null; S.screen = 'login'; if (BUILD !== 'master' || S.panelOpen) S.panelOpen = BUILD !== 'master' ? true : S.panelOpen; draw(); return; }
-      afterLogin().catch(function (e) { S.msg = errText(e); S.screen = 'login'; try { S.fb.signOut(S.auth); } catch (x) { } draw(); });
+      if (navigator.onLine === false && BUILD !== 'master' && cacheOk()) { S._needRetry = 1; S.screen = 'panel'; S.panelOpen = false; draw(); return; }
+      afterLogin().catch(afterFail);
     });
     try { await S.fb.getRedirectResult(S.auth); } catch (e) { S.msg = errText(e); }
   }
@@ -19118,6 +19165,81 @@ function gnDedupe(list) {
         o.querySelector('#wpHas').onclick = function () { cs().forEach(function (c) { c.checked = +c.getAttribute('data-n') > 0; }); };
         o.querySelector('#wpGo').onclick = function () { var ids = cs().filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); if (!ids.length) { toast('कम से कम एक यूज़र चुनें'); return; } o.remove(); window.__advWipePrint(ids); };
       };
+    })();
+
+
+    /* ===== adv-lastseen-20261227: Last seen + saved-ID list above input ===== */
+    (function () {
+      function tms(v) { if (!v) return 0; try { if (typeof v === 'number') return v; if (v.toMillis) return v.toMillis(); if (v.toDate) return v.toDate().getTime(); if (v.seconds != null) return v.seconds * 1000; var d = new Date(v).getTime(); return isNaN(d) ? 0 : d; } catch (e) { return 0; } }
+      var M = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+      function p2(n) { return String(n).padStart(2, '0'); }
+      function dt(t) { var d = new Date(t); return p2(d.getDate()) + '-' + M[d.getMonth()] + '-' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()); }
+      function dur(t, en) {
+        var a = new Date(t), b = new Date(); if (b < a) b = a;
+        var y = b.getFullYear() - a.getFullYear(), mo = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate(), h = b.getHours() - a.getHours(), mi = b.getMinutes() - a.getMinutes(), s = b.getSeconds() - a.getSeconds();
+        if (s < 0) { s += 60; mi--; } if (mi < 0) { mi += 60; h--; } if (h < 0) { h += 24; d--; }
+        if (d < 0) { d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); mo--; } if (mo < 0) { mo += 12; y--; }
+        var L = en ? [' yr', ' mo', ' d', ' h', ' m', ' s'] : [' वर्ष', ' माह', ' दिन', ' घंटे', ' मिनट', ' सेकंड'], v = [y, mo, d, h, mi, s], o = [];
+        for (var i = 0; i < 6; i++) if (v[i] > 0 || (o.length && i === 5 && false)) o.push(v[i] + L[i]);
+        if (!o.length) o.push('0' + L[5]);
+        return o.join(' ') + (en ? ' ago' : ' पहले');
+      }
+      window.__advLsFull = function (a, plain) {
+        var t = tms(a && a.lastSeen); if (!t) return plain ? '—' : '—';
+        return plain ? dt(t) + ' (' + dur(t, 1) + ')' : esc(dt(t)) + ' · ' + esc(dur(t));
+      };
+      window.__advLs = function (a) {
+        var t = tms(a && a.lastSeen);
+        if (!t) return '<span class="lsn" style="display:inline-block;margin-left:6px;font:600 11px system-ui;color:#94a3b8;vertical-align:middle">👁 लास्ट सीन: —</span>';
+        return '<span class="lsn" data-ls="' + t + '" style="display:inline-block;margin-left:6px;font:600 11px/1.3 system-ui;color:#0f766e;vertical-align:middle">👁 लास्ट सीन ' + esc(dt(t)) + '<br>' + esc(dur(t)) + '</span>';
+      };
+      setInterval(function () {
+        try { var L = document.querySelectorAll('.lsn[data-ls]'); for (var i = 0; i < L.length; i++) { var t = +L[i].getAttribute('data-ls'), x = L[i]; var s = '👁 लास्ट सीन ' + dt(t) + '<br>' + dur(t); if (x.innerHTML !== s) x.innerHTML = s; } } catch (e) { }
+      }, 1000);
+      /* heartbeat: अपना lastSeen सर्वर पर लिखो */
+      var last = 0;
+      function beat(force) {
+        try {
+          if (!S.prof || !S.fb || !S.db || S.screen !== 'panel') return;
+          if (document.hidden && !force) return; if (navigator.onLine === false) return;
+          var n = Date.now(); if (n - last < 45000) return; last = n;
+          S.fb.updateDoc(ref('users/' + S.prof.id), { lastSeen: S.fb.serverTimestamp() }).catch(function () { });
+          S.prof.lastSeen = n;
+        } catch (e) { }
+      }
+      setInterval(beat, 60000);
+      setInterval(function () { if (!last) beat(); }, 3000);
+      document.addEventListener('visibilitychange', function () { if (document.hidden) { beat(1); } else { last = 0; setTimeout(beat, 400); } });
+      window.addEventListener('online', function () { last = 0; setTimeout(beat, 800); });
+      window.addEventListener('pagehide', function () { last = 0; beat(1); });
+      /* saved-ID list: input के ऊपर खुले */
+      function ids() { try { return JSON.parse(localStorage.getItem('advLoginIds') || '[]'); } catch (e) { return []; } }
+      function pop() { return document.getElementById('advIdPop'); }
+      function close() { var p = pop(); if (p) p.remove(); }
+      function show(inp) {
+        close(); var q = (inp.value || '').trim().toLowerCase(), L = ids().filter(function (x) { return !q || x.toLowerCase().indexOf(q) > -1 && x.toLowerCase() !== q; });
+        if (!L.length) return;
+        var r = inp.getBoundingClientRect(), vv = window.visualViewport, vh = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0;
+        var p = document.createElement('div'); p.id = 'advIdPop';
+        p.style.cssText = 'position:fixed;left:' + Math.max(6, r.left) + 'px;width:' + Math.min(r.width, innerWidth - 12) + 'px;bottom:' + Math.max(4, (top + vh) - r.top + 4) + 'px;max-height:' + Math.max(120, Math.min(r.top - top - 10, vh * 0.45)) + 'px;overflow:auto;background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;box-shadow:0 -6px 22px rgba(15,23,42,.25);z-index:2147483000;font:14px system-ui';
+        p.innerHTML = '<div style="padding:5px 10px;font:700 11px system-ui;color:#64748b;border-bottom:1px solid #e2e8f0">पिछली लॉगिन आईडी (छूकर चुनें)</div>' + L.map(function (x, i) { return '<div data-i="' + i + '" style="display:flex;align-items:center;gap:8px;padding:10px;border-bottom:1px solid #f1f5f9"><span class="idv" style="flex:1;word-break:break-all;color:#142b4a;font-weight:600">' + esc(x) + '</span><button type="button" class="idx" style="border:0;background:#fee2e2;color:#dc2626;border-radius:50%;width:28px;height:28px;font-weight:800">✕</button></div>'; }).join('');
+        p.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        p.addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+        p.addEventListener('click', function (e) {
+          var row = e.target.closest('[data-i]'); if (!row) return; var v = L[+row.getAttribute('data-i')];
+          if (e.target.closest('.idx')) { try { localStorage.setItem('advLoginIds', JSON.stringify(ids().filter(function (z) { return z !== v; }))); } catch (x) { } show(inp); return; }
+          inp.value = v; try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (x) { } close();
+          var pw = document.getElementById('cc-pw'); if (pw) pw.focus();
+        });
+        document.body.appendChild(p);
+      }
+      document.addEventListener('focusin', function (e) {
+        var t = e.target; if (!t || t.id !== 'cc-em') return;
+        t.removeAttribute('list'); t.setAttribute('autocomplete', 'off'); setTimeout(function () { show(t); }, 60);
+      });
+      document.addEventListener('input', function (e) { var t = e.target; if (t && t.id === 'cc-em') show(t); });
+      document.addEventListener('focusout', function (e) { if (e.target && e.target.id === 'cc-em') setTimeout(close, 250); });
+      document.addEventListener('touchstart', function (e) { var p = pop(); if (p && !p.contains(e.target) && e.target.id !== 'cc-em') close(); }, { passive: true });
     })();
 
     function mailSample() {
