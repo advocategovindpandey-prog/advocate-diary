@@ -6544,6 +6544,7 @@ setInterval(function(){ try{panel();}catch(e){} },1200);
   }
   window.__advMyRightsOpen=function(){ try{ open(); }catch(e){} };
   function addBtn(){
+    return; /* हरा 'मेरे अधिकार' बटन हटाया गया */
     if(document.getElementById('advMyRightsBtn')) return;
     var b=document.createElement('button'); b.id='advMyRightsBtn'; b.type='button'; b.textContent='🔑 मेरे अधिकार';
     b.style.cssText='position:fixed;left:10px;bottom:150px;z-index:9998;border:0;border-radius:999px;padding:10px 14px;font:800 13px system-ui;background:#137547;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)';
@@ -15609,7 +15610,7 @@ function tsApply(snap) {
     var validRow = '<div style="border-bottom:1px solid #e2e8f0;padding:6px 0">' + (exOk && stOk ? '✔ खाता चालू' + (exMs ? ' · वैधता ' + fmt(exMs) + ' तक' : '') : '<b style="color:#b91c1c">⚠ खाता बंद या वैधता ख़त्म (' + esc(String(S.prof.status || '')) + (exMs ? ' · ' + fmt(exMs) : '') + ') — इस वजह से सर्वर पढ़ना-लिखना रुका रहता है। Master से वैधता बढ़वाइए।</b>') + '</div>';
     var line = function (a, b) { return '<div style="display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding:6px 0"><span>' + a + '</span><b>' + b + '</b></div>'; };
     modalBox('ccSync', '<div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">🔍 सिंक जाँच</b><button style="border:0;background:#e2e8f0;border-radius:8px;padding:6px 10px;font-weight:800" onclick="document.getElementById(\'ccSync\').remove()">✕</button></div>' +
-      line('खाता', esc(role() + ' · ' + (S.prof.name || S.prof.email))) + infoRows() + validRow + line('टीम', esc(TS.id || '—')) + line('सर्वर से पढ़ना', rd) + line('सर्वर पर लिखना (सादा टेस्ट)', wr) + line('सर्वर पर लिखना (असली सेव जैसा)', wr2) + line('असली सेव में सर्वर ने मना किया', (S.denyN || 0) + ' बार') + dg +
+      line('खाता', esc(role() + ' · ' + (S.prof.name || S.prof.email))) + infoRows() + validRow + line('टीम', esc(TS.id || '—')) + line('सर्वर से पढ़ना', rd) + line('सर्वर पर लिखना (सादा टेस्ट)', wr) + line('सर्वर पर लिखना (असली सेव जैसा)', wr2) + line('असली सेव में सर्वर ने मना किया', (S.denyN || 0) + ' बार') + dg + (window.__advMyRightsOpen && role() !== 'master' ? '<button style="width:100%;margin-top:8px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#137547;color:#fff" onclick="document.getElementById(\'ccSync\').remove();window.__advMyRightsOpen()">🔑 मेरे अधिकार देखें</button>' : '') +
       line('इस फ़ोन में मेरे केस', own.length) + line('खाली केस (नाम नहीं)', blankOwnIds().length) + line('सर्वर पर मेरे केस', mine.length) + line('दोनों में एक जैसे', same) + line('फ़ोन नया — सर्वर पर भेजना बाकी', pend + lNew) + line('सर्वर नया — फ़ोन पुराना', sNew) +
       '<div style="font-size:12px;color:#64748b;margin:8px 0;line-height:1.5"><b>लिखना ❌ (permission-denied) का मतलब:</b> सर्वर के Firestore Rules ने लिखने से मना किया। कारण: (1) Rules Firebase Console में Publish ही नहीं हुए, (2) पुराने Rules publish हैं जिनमें नए फ़ील्ड (ver, vl, sh) या conflicts वाला हिस्सा नहीं है, (3) खाता बंद/वैधता ख़त्म, (4) फ़ोन में लॉगिन किसी और UID से है। यदि "सादा टेस्ट" ❌ पर "असली सेव जैसा" ✔ है तो Rules ठीक हैं। दोनों ❌ हों तो Rules दोबारा Publish करें। "फ़ोन नया" की संख्या बनी रहे तो नीचे वाला पहला बटन दबाइए।</div>' +
       '<button style="width:100%;margin-top:6px;border:0;border-radius:10px;padding:11px;font:800 14px system-ui;background:#137547;color:#fff" onclick="advCloud.syncPush()">⬆ फ़ोन का डेटा अभी सर्वर पर भेजो</button>' +
@@ -16008,7 +16009,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
       h += '<div onclick="advCloud.fTog(\'' + esc(id) + '\')" style="display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid #e2e8f0;background:' + (on ? '#fff3cf' : '#f1f5f9') + ';font-weight:800"><span style="width:14px">' + (g.kids.length ? (open ? '▾' : '▸') : '') + '</span><span>' + icon + '</span><span style="flex:1;min-width:0"><div style="overflow:hidden;text-overflow:ellipsis">' + esc(nm) + '</div><div style="font-size:11px;font-weight:600;color:#64748b">' + tag + (tag ? ' · ' : '') + sub + '</div></span><span style="background:#0f2a4a;color:#fff;border-radius:10px;padding:2px 9px;font-size:12px">' + (n == null ? '–' : n) + ' केस</span></div>';
       if (open) g.kids.forEach(function (k) {
         var c = fcnt(k.id), d = fdup(k.id);
-        h += '<div onclick="advCloud.fPick(\'' + esc(k.id) + '\')" style="display:flex;align-items:center;gap:8px;padding:10px 12px 10px 38px;border-bottom:1px solid #eef2f7;background:' + (cur === k.id ? '#fff3cf' : '#fff') + ';font-weight:700"><span>👤</span><span style="flex:1;min-width:0"><div style="overflow:hidden;text-overflow:ellipsis">' + esc(k.name || k.email) + '</div>' + (d > 0 ? '<div style="font-size:11px;font-weight:600;color:#b45309">' + d + ' केस ऊपर वाले की कॉपी (छिपे)</div>' : '') + '</span><span style="background:#e2e8f0;border-radius:10px;padding:2px 9px;font-size:12px">' + (c == null ? '–' : c) + ' केस</span></div>';
+        h += '<div onclick="advCloud.fPick(\'' + esc(k.id) + '\')" style="display:flex;align-items:center;gap:8px;padding:10px 12px 10px 38px;border-bottom:1px solid #eef2f7;background:' + (cur === k.id ? '#fff3cf' : '#fff') + ';font-weight:700"><span>👤</span><span style="flex:1;min-width:0"><div style="overflow:hidden;text-overflow:ellipsis">' + esc(k.name || k.email) + '</div>' + (d > 0 ? '<div style="font-size:11px;font-weight:600;color:#b45309">' + d + ' केस ऊपर वाले की कॉपी (छिपे)</div>' : '') + window.__advLsMini(k) + '</span><span style="background:#e2e8f0;border-radius:10px;padding:2px 9px;font-size:12px">' + (c == null ? '–' : c) + ' केस</span></div>';
       });
     });
     o.innerHTML = '<div style="background:#fff;color:#142b4a;border-radius:14px;width:calc(100% - 20px);max-width:460px;max-height:80vh;overflow:auto;font:14px/1.4 system-ui,sans-serif"><div style="position:sticky;top:0;background:#0f2a4a;color:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px"><b style="flex:1">Master / Admin / User चुनें</b><button type="button" style="border:0;border-radius:8px;padding:6px 12px;font-weight:800" onclick="document.getElementById(\'ccFPanel\').remove()">✕</button></div>' + (h || '<div style="padding:14px;color:#64748b">कोई खाता नहीं मिला।</div>') + '</div>';
@@ -17291,7 +17292,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
       M.forEach(function (m) {
         var l = document.createElement('label'); l.style.cssText = 'display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid #eef2f7;font-weight:700';
         var ro = m.id !== '__me' && !canEditSrc(m.id) ? '<div style="font-size:11px;font-weight:600;color:#b45309">👁 सिर्फ़ देखना (एडिट अनुमति नहीं)</div>' : '';
-        l.innerHTML = '<input type="checkbox"' + (sel[m.id] ? ' checked' : '') + ' style="width:20px;height:20px"><span style="flex:1;min-width:0">' + esc(m.n) + ro + '</span><span style="background:#e2e8f0;border-radius:10px;padding:2px 9px;font-size:12px">' + (m.c == null ? '–' : 'बनाए: ' + m.c) + '</span>';
+        l.innerHTML = '<input type="checkbox"' + (sel[m.id] ? ' checked' : '') + ' style="width:20px;height:20px"><span style="flex:1;min-width:0">' + esc(m.n) + ro + (m.id !== '__me' ? window.__advLsMini((S.list || []).filter(function (x) { return x.id === m.id; })[0]) : '') + '</span><span style="background:#e2e8f0;border-radius:10px;padding:2px 9px;font-size:12px">' + (m.c == null ? '–' : 'बनाए: ' + m.c) + '</span>';
         l.firstChild.onchange = function () { if (l.firstChild.checked) sel[m.id] = 1; else delete sel[m.id]; fRender(); }; box.appendChild(l);
       });
       var ids = Object.keys(sel), allOn = ids.length === M.length, bar = document.createElement('div'); bar.style.cssText = 'padding:8px 12px;position:sticky;bottom:0;background:#fff;border-top:1px solid #e2e8f0';
@@ -17322,7 +17323,7 @@ if (!window.__advForceOv && window.__advSlGate && !window.__advSlGate()) { try {
         if (open) {
           var all = document.createElement('label'); all.style.cssText = 'display:flex;gap:8px;align-items:center;padding:8px 12px 8px 38px;background:#fff;border-bottom:1px solid #eef2f7;font-weight:700'; all.innerHTML = '<input type="checkbox"> सभी चुनें'; all.firstChild.onchange = function () { g.kids.forEach(function (k) { if (all.firstChild.checked) sel[k.id] = 1; else delete sel[k.id]; }); if (g.h) { if (all.firstChild.checked) sel[g.h.id] = 1; else delete sel[g.h.id]; } fRender(); };
           if (g.h) { var hl = document.createElement('label'); hl.style.cssText = all.style.cssText; hl.innerHTML = '<input type="checkbox"' + (sel[g.h.id] ? ' checked' : '') + '> ' + icon + ' ' + esc(nm) + ' (खुद का डेटा)'; hl.firstChild.onchange = function () { if (hl.firstChild.checked) sel[g.h.id] = 1; else delete sel[g.h.id]; fRender(); }; box.appendChild(all); box.appendChild(hl); } else box.appendChild(all);
-          g.kids.forEach(function (k) { var c = fcnt(k.id), d = fdup(k.id), l = document.createElement('label'); l.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 12px 10px 38px;border-bottom:1px solid #eef2f7;font-weight:700;background:' + (cur === k.id ? '#fff3cf' : '#fff'); l.innerHTML = '<input type="checkbox"' + (sel[k.id] ? ' checked' : '') + '><span style="flex:1;min-width:0">👤 ' + esc(k.name || k.email) + (d > 0 ? '<div style="font-size:11px;font-weight:600;color:#b45309">' + d + ' केस ऊपर वाले की कॉपी (छिपे)</div>' : '') + '</span><span style="background:#e2e8f0;border-radius:10px;padding:2px 9px;font-size:12px">' + (c == null ? '–' : 'बनाए: ' + c + ' केस') + '</span>'; l.firstChild.onchange = function () { if (l.firstChild.checked) sel[k.id] = 1; else delete sel[k.id]; fRender(); }; box.appendChild(l); });
+          g.kids.forEach(function (k) { var c = fcnt(k.id), d = fdup(k.id), l = document.createElement('label'); l.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 12px 10px 38px;border-bottom:1px solid #eef2f7;font-weight:700;background:' + (cur === k.id ? '#fff3cf' : '#fff'); l.innerHTML = '<input type="checkbox"' + (sel[k.id] ? ' checked' : '') + '><span style="flex:1;min-width:0">👤 ' + esc(k.name || k.email) + (d > 0 ? '<div style="font-size:11px;font-weight:600;color:#b45309">' + d + ' केस ऊपर वाले की कॉपी (छिपे)</div>' : '') + window.__advLsMini(k) + '</span><span style="background:#e2e8f0;border-radius:10px;padding:2px 9px;font-size:12px">' + (c == null ? '–' : 'बनाए: ' + c + ' केस') + '</span>'; l.firstChild.onchange = function () { if (l.firstChild.checked) sel[k.id] = 1; else delete sel[k.id]; fRender(); }; box.appendChild(l); });
           var ids = Object.keys(sel), bar = document.createElement('div'); bar.style.cssText = 'padding:8px 12px;background:#fff'; bar.appendChild(mk('✔ चुने हुए एक साथ खोलें (' + ids.length + ')', ids.length ? '#0f766e' : '#94a3b8', function () { if (!ids.length) { toast('पहले चेकबॉक्स चुनें'); return; } o.remove(); openSet(ids, ids.length + ' चुने हुए खातों'); })); box.appendChild(bar);
         }
       });
@@ -18550,34 +18551,54 @@ function gnDedupe(list) {
         if (!o.length) o.push('0' + L[5]);
         return o.join(' ') + (en ? ' ago' : ' पहले');
       }
+      function isOn(a, t) { return !!(a && a.online === true && t && Date.now() - t < 100000); }
+      function inner(t, on) {
+        if (on) return '🟢 ऑनलाइन';
+        if (!t) return '⚪ ऑफ़लाइन';
+        return '⚪ ऑफ़लाइन · 👁 लास्ट सीन ' + dt(t) + '<br>' + dur(t);
+      }
       window.__advLsFull = function (a, plain) {
-        var t = tms(a && a.lastSeen); if (!t) return plain ? '—' : '—';
-        return plain ? dt(t) + ' (' + dur(t, 1) + ')' : esc(dt(t)) + ' · ' + esc(dur(t));
+        var t = tms(a && a.lastSeen), on = isOn(a, t);
+        if (!t) return '—';
+        if (plain) return (on ? 'Online now' : dt(t) + ' (' + dur(t, 1) + ')');
+        return on ? '🟢 ऑनलाइन (अभी)' : esc(dt(t)) + ' · ' + esc(dur(t));
       };
       window.__advLs = function (a) {
-        var t = tms(a && a.lastSeen);
-        if (!t) return '<span class="lsn" style="display:inline-block;margin-left:6px;font:600 11px system-ui;color:#94a3b8;vertical-align:middle">👁 लास्ट सीन: —</span>';
-        return '<span class="lsn" data-ls="' + t + '" style="display:inline-block;margin-left:6px;font:600 11px/1.3 system-ui;color:#0f766e;vertical-align:middle">👁 लास्ट सीन ' + esc(dt(t)) + '<br>' + esc(dur(t)) + '</span>';
+        var t = tms(a && a.lastSeen), on = isOn(a, t);
+        return '<span class="lsn" data-ls="' + t + '" data-on="' + (a && a.online === true ? 1 : 0) + '" style="display:inline-block;margin-left:6px;font:700 11px/1.3 system-ui;color:' + (on ? '#16a34a' : t ? '#0f766e' : '#94a3b8') + ';vertical-align:middle">' + inner(t, on) + '</span>';
+      };
+      window.__advLsMini = function (a) {
+        if (!a) return '';
+        var t = tms(a.lastSeen), on = isOn(a, t), h;
+        if (on) h = '<span style="background:#16a34a;color:#fff;border-radius:10px;padding:1px 9px;font:700 11px system-ui">🟢 ऑनलाइन</span>';
+        else if (!t) h = '<span style="color:#94a3b8;font:700 11px system-ui">⚪ ऑफ़लाइन</span>';
+        else {
+          var d = new Date(t), n = new Date(), hm = p2(d.getHours()) + ':' + p2(d.getMinutes()), txt;
+          if (n - t < 86400000) { var td = d.toDateString() === n.toDateString(); txt = (td ? 'आज ' : 'कल ') + hm; }
+          else txt = p2(d.getDate()) + '-' + M[d.getMonth()] + '-' + d.getFullYear();
+          h = '<span style="color:#0f766e;font:700 11px system-ui">⚪ लास्ट सीन ' + txt + '</span>';
+        }
+        return '<div style="margin-top:2px">' + h + '</div>';
       };
       setInterval(function () {
-        try { var L = document.querySelectorAll('.lsn[data-ls]'); for (var i = 0; i < L.length; i++) { var t = +L[i].getAttribute('data-ls'), x = L[i]; var s = '👁 लास्ट सीन ' + dt(t) + '<br>' + dur(t); if (x.innerHTML !== s) x.innerHTML = s; } } catch (e) { }
+        try { var L = document.querySelectorAll('.lsn[data-ls]'); for (var i = 0; i < L.length; i++) { var x = L[i], t = +x.getAttribute('data-ls'), on = isOn({ online: x.getAttribute('data-on') === '1' }, t); var h = inner(t, on); if (x.innerHTML !== h) x.innerHTML = h; x.style.color = on ? '#16a34a' : t ? '#0f766e' : '#94a3b8'; } } catch (e) { }
       }, 1000);
       /* heartbeat: अपना lastSeen सर्वर पर लिखो */
       var last = 0;
-      function beat(force) {
+      function beat(force, off) {
         try {
           if (!S.prof || !S.fb || !S.db || S.screen !== 'panel') return;
           if (document.hidden && !force) return; if (navigator.onLine === false) return;
-          var n = Date.now(); if (n - last < 45000) return; last = n;
-          S.fb.updateDoc(ref('users/' + S.prof.id), { lastSeen: S.fb.serverTimestamp() }).catch(function () { });
-          S.prof.lastSeen = n;
+          var n = Date.now(); if (n - last < 20000 && !off) return; last = n;
+          S.fb.updateDoc(ref('users/' + S.prof.id), { lastSeen: S.fb.serverTimestamp(), online: !off }).catch(function () { });
+          S.prof.lastSeen = n; S.prof.online = !off;
         } catch (e) { }
       }
-      setInterval(beat, 60000);
+      setInterval(beat, 30000);
       setInterval(function () { if (!last) beat(); }, 3000);
-      document.addEventListener('visibilitychange', function () { if (document.hidden) { beat(1); } else { last = 0; setTimeout(beat, 400); } });
+      document.addEventListener('visibilitychange', function () { if (document.hidden) { beat(1, 1); } else { last = 0; setTimeout(beat, 400); } });
       window.addEventListener('online', function () { last = 0; setTimeout(beat, 800); });
-      window.addEventListener('pagehide', function () { last = 0; beat(1); });
+      window.addEventListener('pagehide', function () { last = 0; beat(1, 1); });
       /* saved-ID list: input के ऊपर खुले */
       function ids() { try { return JSON.parse(localStorage.getItem('advLoginIds') || '[]'); } catch (e) { return []; } }
       function pop() { return document.getElementById('advIdPop'); }
