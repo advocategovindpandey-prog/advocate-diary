@@ -18605,7 +18605,7 @@ function gnDedupe(list) {
       function pop() { return document.getElementById('advIdPop'); }
       function close() { var p = pop(); if (p) p.remove(); }
       function show(inp) {
-        close(); var q = (inp.value || '').trim().toLowerCase(), L = ids().filter(function (x) { return !q || x.toLowerCase().indexOf(q) > -1 && x.toLowerCase() !== q; });
+        close(); try { var _d = document.querySelector('#ccEmBar > div'); if (_d) _d.style.display = 'none'; } catch (x) { } var q = (inp.value || '').trim().toLowerCase(), L = ids().filter(function (x) { return !q || x.toLowerCase().indexOf(q) > -1 && x.toLowerCase() !== q; });
         if (!L.length) return;
         var r = inp.getBoundingClientRect(), vv = window.visualViewport, vh = vv ? vv.height : innerHeight, top = vv ? vv.offsetTop : 0;
         var p = document.createElement('div'); p.id = 'advIdPop';
@@ -18896,7 +18896,7 @@ function gnDedupe(list) {
           });
           return true;
         }
-        em.removeAttribute('list'); em.setAttribute('autocomplete', 'off'); var showDd = function () { var v = em.value.trim(); dd.style.display = fill(v) === false ? 'none' : 'block'; }; em.addEventListener('input', showDd); em.addEventListener('focus', showDd); em.addEventListener('click', showDd); document.addEventListener('click', function (ev) { if (ev.target !== em && !dd.contains(ev.target)) dd.style.display = 'none'; });
+        em.removeAttribute('list'); em.setAttribute('autocomplete', 'off'); var showDd = function () { var v = em.value.trim(); dd.style.display = fill(v) === false ? 'none' : 'block'; }; document.addEventListener('click', function (ev) { if (ev.target !== em && !dd.contains(ev.target)) dd.style.display = 'none'; });
         var tb = document.createElement('button'); tb.type = 'button'; tb.textContent = '📧 सेव ईमेल ▾'; tb.style.cssText = 'border:1px solid #cbd5e1;background:#f1f5f9;color:#0f2a4a;border-radius:20px;padding:6px 14px;font:700 13px system-ui'; tb.onclick = function () { fill(); dd.style.display = dd.style.display === 'none' ? 'block' : 'none'; }; 
         var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.Capacitor || navigator.standalone;
         if (!standalone && !document.getElementById('ccInstBox')) {
@@ -18911,7 +18911,7 @@ function gnDedupe(list) {
         var ew = document.createElement('div'); ew.style.cssText = 'position:relative'; em.parentNode.insertBefore(ew, em); ew.appendChild(em); em.style.paddingRight = '48px';
         var ar = document.createElement('button'); ar.type = 'button'; ar.id = 'ccEmArrow'; ar.setAttribute('aria-label', 'Saved IDs'); ar.title = 'सेव की हुई ID / Saved IDs'; ar.innerHTML = '&#9662;';
         ar.style.cssText = 'position:absolute;right:4px;top:calc(50% - 2px);transform:translateY(-50%);width:40px;height:38px;border:0;background:transparent;font-size:22px;line-height:1;color:#1c4a82;padding:0;cursor:pointer';
-        ar.onclick = function (ev) { ev.stopPropagation(); if (dd.style.display === 'block') { dd.style.display = 'none'; return; } fill(); dd.style.display = 'block'; };
+        ar.onclick = function (ev) { ev.stopPropagation(); var _p = document.getElementById('advIdPop'); if (_p) _p.remove(); if (dd.style.display === 'block') { dd.style.display = 'none'; return; } fill(); dd.style.display = 'block'; };
         ew.appendChild(ar); ew.parentNode.insertBefore(bar, ew.nextSibling);
       } catch (e) { }
     }, 700);
