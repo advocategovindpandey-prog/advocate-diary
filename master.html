@@ -15110,11 +15110,23 @@ async function initFb() {
         var mj = relMergeHist(data.c, cur.c); tx.set(r, Object.assign({}, data, { c: mj, h: fnv(mj), ver: sv + 1 }), { merge: true }); return { r: 'ok', ver: sv + 1 };
       }
       if (cur.del === true) return { r: 'old', ver: sv, cur: cur };
+      /* सर्वर का वर्ज़न उसी व्यक्ति ने लिखा है (अपना ही पिछला बदलाव/दूसरा फ़ोन) — यह टकराव नहीं, सीधे आगे बढ़ाओ */
+      if (cur.byUid && S.prof && cur.byUid === S.prof.id && data && data.byUid === S.prof.id) {
+        var sm = (data.c && cur.c && window.__advMerge) ? window.__advMerge(data.c, cur.c, { m: Date.now() + (window.__advSkew || 0), t: (cur.at && cur.at.toMillis) ? cur.at.toMillis() : 0 }) : null;
+        if (sm) { tx.set(r, Object.assign({}, data, { c: sm.js, h: fnv(sm.js), ver: sv + 1 }), { merge: true }); return { r: 'conf', ver: sv + 1, srvVer: sv, cur: cur, merged: sm.js, overlap: false, same: true }; }
+        tx.set(r, Object.assign({}, data, { ver: sv + 1 }), { merge: true }); return { r: 'ok', ver: sv + 1 };
+      }
       /* आख़िरी बदलाव जीतता है: सर्वर पर लिखो, पिछला वर्ज़न टकराव में मास्टर के लिए रखो */
-      var mg = (data && data.c && cur.c && window.__advMerge) ? window.__advMerge(data.c, cur.c) : null;
-      if (mg) { tx.set(r, Object.assign({}, data, { c: mg.js, h: fnv(mg.js), ver: sv + 1 }), { merge: true }); return { r: 'conf', ver: sv + 1, srvVer: sv, cur: cur, merged: mg.js, overlap: mg.overlap }; }
+      var mg = (data && data.c && cur.c && window.__advMerge) ? window.__advMerge(data.c, cur.c, { m: Date.now() + (window.__advSkew || 0), t: (cur.at && cur.at.toMillis) ? cur.at.toMillis() : 0 }) : null;
+      if (mg) { tx.set(r, Object.assign({}, data, { c: mg.js, h: fnv(mg.js), ver: sv + 1 }), { merge: true }); return { r: 'conf', ver: sv + 1, srvVer: sv, cur: cur, merged: mg.js, overlap: mg.overlap, alt: mg.alt, altSide: mg.dateInfo ? mg.dateInfo.loser : '', dateChosen: mg.dateInfo ? mg.dateInfo.chosen : '', dateAuto: !!(mg.dateInfo && !mg.otherOv) }; }
       tx.set(r, Object.assign({}, data, { ver: sv + 1 }), { merge: true }); return { r: 'conf', ver: sv + 1, srvVer: sv, cur: cur };
     });
+  }
+  function tsDt(v) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(v || '')); return m ? m[3] + '-' + m[2] + '-' + m[1] : String(v || ''); }
+  async function tsFileR(tid, key, cid, bv, r, fb, nm) {
+    var cb = (r.cur && r.cur.by) || nm, c = r.alt || (r.cur && r.cur.c) || fb, by = r.alt ? (r.altSide === 'm' ? nm : cb) : cb;
+    await tsFile(tid, key, cid, bv, r.ver, c, by);
+    if (r.dateAuto && r.altSide === 'm' && r.dateChosen) setTimeout(function () { try { toast('↩ आपकी तारीख़ की जगह आगे वाली तारीख़ ' + tsDt(r.dateChosen) + ' रखी गई'); } catch (e) { } }, 400);
   }
   async function tsFile(tid, key, cid, baseVer, srvVer, js, nm) {
     var F = S.fb;
@@ -15141,7 +15153,7 @@ async function initFb() {
     var q = tsQGet(); if (!q.length || navigator.onLine === false) return; var left = [], nC = 0, nO = 0, nK = 0;
     for (var i = 0; i < q.length; i++) {
       var e = q[i];
-      try { var r = await tsCommit(e.tid, e.key, e.bv, tsEdData(e.js, e.nm), true); try { window.__advPj.done(e.key, r && r.ver, { tid: e.tid, owner: String(e.key).split('__')[0], cid: e.cid, js: e.js, ch: e.ch || [], caseNo: e.caseNo || '', names: e.names || '' }); } catch (ep) { } if (r.r === 'conf') { try { await tsFile(e.tid, e.key, e.cid, e.bv, r.ver, (r.cur && r.cur.c) || e.js, (r.cur && r.cur.by) || e.nm); } catch (yf) { } nC++; } else if (r.r === 'old') nO++; else nK++; }
+      try { var r = await tsCommit(e.tid, e.key, e.bv, tsEdData(e.js, e.nm), true); try { window.__advPj.done(e.key, r && r.ver, { tid: e.tid, owner: String(e.key).split('__')[0], cid: e.cid, js: e.js, ch: e.ch || [], caseNo: e.caseNo || '', names: e.names || '' }); } catch (ep) { } if (r.r === 'conf') { try { await tsFileR(e.tid, e.key, e.cid, e.bv, r, e.js, e.nm); } catch (yf) { } if (!r.dateAuto) nC++; } else if (r.r === 'old') nO++; else nK++; }
       catch (x) { if (tsOffline(x)) left.push(e); else if (x && x.code === 'permission-denied') { try { await tsConflict(e.tid, e.key, e.cid, e.bv, e.js, e.nm); } catch (y) { } } }
     }
     tsQSet(left); if (nK) toast('✔ ऑफ़लाइन वाले ' + nK + ' बदलाव सर्वर पर पहुँचे'); tsVerToast(nC, nO); try { ovApply(); } catch (e2) { }
@@ -15412,7 +15424,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
         try { r3 = await tsCommit(TS.id, me + '__' + o3.id, bv, d3, false); }
         catch (e3) { if (e3 && e3.code === 'permission-denied') { try { await tsConflict(TS.id, me + '__' + o3.id, o3.id, bv, o3.data.c, nm); } catch (y) { } TS.pushed[o3.id] = o3.h; continue; } throw e3; }
         if (r3.r === 'ok') { TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r3.ver; }
-        else if (r3.r === 'conf') { if (r3.overlap !== false) { try { await tsFile(TS.id, me + '__' + o3.id, o3.id, bv, r3.ver, (r3.cur && r3.cur.c) || o3.data.c, (r3.cur && r3.cur.by) || nm); } catch (yf) { } nC++; } if (r3.merged) { window.__advAdopt(o3.id, r3.merged, r3.ver); if (r3.merged !== o3.data.c) { try { toast('🔀 दूसरे के बदलाव और आपके बदलाव जोड़ दिए गए — आपकी तारीख़ सुरक्षित है'); } catch (et) { } } } else { TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r3.ver; } }
+        else if (r3.r === 'conf') { if (r3.overlap !== false) { try { await tsFileR(TS.id, me + '__' + o3.id, o3.id, bv, r3, o3.data.c, nm); } catch (yf) { } if (!r3.dateAuto) nC++; } if (r3.merged) { window.__advAdopt(o3.id, r3.merged, r3.ver); if (r3.merged !== o3.data.c && !r3.dateAuto) { try { toast('🔀 दूसरे के बदलाव और आपके बदलाव जोड़ दिए गए — आपकी तारीख़ सुरक्षित है'); } catch (et) { } } } else { TS.pushed[o3.id] = o3.h; TS.pv[o3.id] = r3.ver; } }
         else { tsTakeServer(o3.id, r3.cur); nO++; }
       }
       if (full.length) { tsSavePushed(); TS.lastPushAt = Date.now(); tsVerToast(nC, nO); }
@@ -15455,7 +15467,7 @@ function tsBy(c, me, nm) { var l = LH(c); return l.byUid ? (l.byUid === me ? nm 
     if (res.r === 'ok') local(res.ver); else if (res.r === 'conf') {
       if (res.merged) { js = res.merged; h = fnv(js); try { rc = JSON.parse(js); CH = CH.filter(function (c0) { return String(rc[c0.f] == null ? '' : rc[c0.f]) === String(c0.n); }); var pj0 = TS.pendJs && TS.pendJs[key]; if (pj0) { pj0.js = js; pj0.ch = CH; window.__advPj.save(); } } catch (em) { } }
       local(res.ver);
-      if (res.overlap !== false) { try { await tsFile(tidx, key, rawId, bv, res.ver, (res.cur && res.cur.c) || js, (res.cur && res.cur.by) || nm); } catch (yf) { } }
+      if (res.overlap !== false) { try { await tsFileR(tidx, key, rawId, bv, res, js, nm); } catch (yf) { } }
     }
     return res;
   }
@@ -19392,7 +19404,9 @@ function gnDedupe(list) {
         bar.appendChild(mk('☐ चयन हटाएँ', '#e2e8f0', function () { pick = {}; draw4(); }));
         var ap = mk('✔ चुने हुए लागू करें (' + nSel + ')', nSel ? '#1d4ed8' : '#94a3b8', async function () {
           var keys = Object.keys(pick); if (!keys.length) { toast('पहले हर केस में कोई वर्ज़न चुनें'); return; }
-          if (!confirm(keys.length + ' केस में चुना हुआ वर्ज़न सर्वर पर रखें?\nबाकी कॉपी हट जाएँगी और केस का वर्ज़न आगे बढ़ेगा।')) return;
+          var _ln = []; keys.forEach(function (k0) { var z0 = all.filter(function (q) { return ck(q) === k0; })[0]; if (!z0) return; var c0 = pick[k0], o0 = c0 === 'm' ? vPj(mergeOf(z0, msel[k0])) : vPj(z0.es[c0].c), ds = z0.es.map(function (e) { return vPj(e.c).nextDate || ''; }), mx = ds.slice().sort().pop(), nd = o0.nextDate || '';
+            _ln.push('• केस ' + (o0.caseNo || '—') + ' (' + (c0 === 'm' ? 'दोनों मिलाकर' : 'वर्ज़न ' + (c0 + 1)) + ')\n   📅 लागू होने वाली तारीख़: ' + shw(o0, 'nextDate') + (nd && mx && nd < mx ? '\n   ⚠ ध्यान दें: दूसरे वर्ज़न में आगे की तारीख़ ' + fd(mx) + ' है' : '')); });
+          if (!confirm('⚠ ये तारीख़ें लागू होने जा रही हैं:\n\n' + _ln.join('\n\n') + '\n\nOK दबाने पर ही लागू होगा। बाकी कॉपी हट जाएँगी और केस का वर्ज़न आगे बढ़ेगा।')) return;
           var done = {}, n = 0;
           for (var i = 0; i < all.length; i++) { var z = all[i], c = pick[ck(z)]; if (c === undefined) continue; try { await vResolve(z, c, c === 'm' ? mergeOf(z, msel[ck(z)]) : null); done[ck(z)] = 1; n++; } catch (x) { done[ck(z)] = 1; toast(errText(x)); } }
           all = all.filter(function (z) { return !done[ck(z)]; }); Object.keys(done).forEach(function (k) { delete pick[k]; delete msel[k]; });
@@ -20096,18 +20110,26 @@ function gnDedupe(list) {
 
     /* ---- फ़ील्ड-स्तर merge: पुराना फ़ोन नई तारीख़ को नहीं मिटाएगा ---- */
     function lastAtOf(o, f) { var a = 0; ((o && o.hist) || []).forEach(function (q) { if (q && q.f === f && (q.at || 0) > a) a = q.at; }); return a; }
-    window.__advMerge = function (mineJs, theirsJs) {
+    window.__advMerge = function (mineJs, theirsJs, caps) {
+      caps = caps || {}; var cM = caps.m > 0 ? caps.m : Infinity, cT = caps.t > 0 ? caps.t : Infinity;
       try {
-        var m = JSON.parse(mineJs), t = JSON.parse(theirsJs), out = Object.assign({}, m), overlap = false, took = 0;
+        var m = JSON.parse(mineJs), t = JSON.parse(theirsJs), out = Object.assign({}, m), overlap = false, took = 0, dInfo = null, otherOv = false;
         ED_KEYS.concat(window.__advSTK || []).forEach(function (k) {
           var mv = m[k] == null ? '' : String(m[k]), tv = t[k] == null ? '' : String(t[k]); if (mv === tv) return;
-          var tm = lastAtOf(m, k), tt = lastAtOf(t, k);
+          var tm = Math.min(lastAtOf(m, k), cM), tt = Math.min(lastAtOf(t, k), cT); /* असली समय = फ़ोन का (घड़ी-भरपाई वाला) समय, पर सर्वर तक पहुँचने के समय से आगे नहीं */
+          if (k === 'nextDate' && tm > 0 && tt > 0) { /* दोनों ने तारीख़ बदली: आगे वाली तारीख़ जीतेगी */
+            var win = tt > tm ? 't' : 'm'; /* बाद के असली समय वाली तारीख़ जीतती है; बराबर हो तो बाद में पहुँचा (आने वाला) जीतता है */
+            if (win === 't') { out[k] = t[k]; took++; if (t.history) out.history = t.history; }
+            dInfo = { win: win, chosen: win === 't' ? tv : mv, lost: win === 't' ? mv : tv, loser: win === 't' ? 'm' : 't' }; overlap = true; return;
+          }
           if (tt > tm) { out[k] = t[k]; took++; if (k === 'nextDate' && t.history) out.history = t.history; }
-          if (tm > 0 && tt > 0) overlap = true;
+          if (tm > 0 && tt > 0) { overlap = true; otherOv = true; }
         });
+        var alt = null;
+        if (dInfo && !otherOv) { var al = Object.assign({}, out), ls = dInfo.loser === 'm' ? m : t; al.nextDate = ls.nextDate; if (ls.history) al.history = ls.history; alt = JSON.stringify(al); }
         var seen = {}, hs = []; (t.hist || []).concat(m.hist || []).forEach(function (q) { var s = (q.at || 0) + '|' + q.f + '|' + (q.byUid || q.by) + '|' + q.n; if (!seen[s]) { seen[s] = 1; hs.push(q); } });
         hs.sort(function (p, q) { return (p.at || 0) - (q.at || 0); }); out.hist = hs.slice(-10);
-        return { js: JSON.stringify(out), overlap: overlap, took: took };
+        return { js: JSON.stringify(out), overlap: overlap, took: took, dateInfo: dInfo, otherOv: otherOv, alt: alt };
       } catch (e) { return null; }
     };
     function tsAdopt(cid, js, ver) {
