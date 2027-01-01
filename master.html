@@ -15111,7 +15111,7 @@ async function initFb() {
       }
       if (cur.del === true) return { r: 'old', ver: sv, cur: cur };
       /* सर्वर का वर्ज़न उसी व्यक्ति ने लिखा है (अपना ही पिछला बदलाव/दूसरा फ़ोन) — यह टकराव नहीं, सीधे आगे बढ़ाओ */
-      if (cur.byUid && S.prof && cur.byUid === S.prof.id && data && data.byUid === S.prof.id) {
+      if (S.prof && data && data.byUid === S.prof.id && ((cur.byUid && cur.byUid === S.prof.id) || (cur.byEmail && S.prof.email && String(cur.byEmail).toLowerCase() === String(S.prof.email).toLowerCase()))) {
         var sm = (data.c && cur.c && window.__advMerge) ? window.__advMerge(data.c, cur.c, { m: Date.now() + (window.__advSkew || 0), t: (cur.at && cur.at.toMillis) ? cur.at.toMillis() : 0 }) : null;
         if (sm) { tx.set(r, Object.assign({}, data, { c: sm.js, h: fnv(sm.js), ver: sv + 1 }), { merge: true }); return { r: 'conf', ver: sv + 1, srvVer: sv, cur: cur, merged: sm.js, overlap: false, same: true }; }
         tx.set(r, Object.assign({}, data, { ver: sv + 1 }), { merge: true }); return { r: 'ok', ver: sv + 1 };
@@ -15125,12 +15125,13 @@ async function initFb() {
   function tsDt(v) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(v || '')); return m ? m[3] + '-' + m[2] + '-' + m[1] : String(v || ''); }
   async function tsFileR(tid, key, cid, bv, r, fb, nm) {
     var cb = (r.cur && r.cur.by) || nm, c = r.alt || (r.cur && r.cur.c) || fb, by = r.alt ? (r.altSide === 'm' ? nm : cb) : cb;
-    await tsFile(tid, key, cid, bv, r.ver, c, by);
+    var mineC = !!(r.alt && r.altSide === 'm'), xt = mineC ? { authUid: (S.prof && S.prof.id) || '', authEmail: (S.prof && S.prof.email) || '' } : { authUid: (r.cur && r.cur.byUid) || '', authEmail: (r.cur && r.cur.byEmail) || '', srvAtMs: (r.cur && r.cur.at && r.cur.at.toMillis) ? r.cur.at.toMillis() : 0 };
+    await tsFile(tid, key, cid, bv, r.ver, c, by, xt);
     if (r.dateAuto && r.altSide === 'm' && r.dateChosen) setTimeout(function () { try { toast('↩ आपकी तारीख़ की जगह आगे वाली तारीख़ ' + tsDt(r.dateChosen) + ' रखी गई'); } catch (e) { } }, 400);
   }
-  async function tsFile(tid, key, cid, baseVer, srvVer, js, nm) {
+  async function tsFile(tid, key, cid, baseVer, srvVer, js, nm, xtra) {
     var F = S.fb;
-    await F.addDoc(col('teams/' + tid + '/conflicts'), { kind: 'v2', caseKey: key, cid: String(cid), baseVer: baseVer || 0, srvVer: srvVer, c: js, h: fnv(js), byUid: S.prof.id, byName: nm || S.prof.name || S.prof.email || '', byEmail: S.prof.email || '', at: F.serverTimestamp(), atMs: Date.now() + (window.__advSkew || 0), status: 'open' });
+    await F.addDoc(col('teams/' + tid + '/conflicts'), Object.assign({ kind: 'v2', caseKey: key, cid: String(cid), baseVer: baseVer || 0, srvVer: srvVer, c: js, h: fnv(js), byUid: S.prof.id, byName: nm || S.prof.name || S.prof.email || '', byEmail: S.prof.email || '', at: F.serverTimestamp(), atMs: Date.now() + (window.__advSkew || 0), status: 'open' }, xtra || {}));
   }
   function tsTakeServer(cid, cur) {
     try {
@@ -19338,19 +19339,21 @@ function gnDedupe(list) {
     function vSig(s) { return window.__advRel.sig(s); }
     function vPj(s) { try { return JSON.parse(s || '{}') || {}; } catch (e) { return {}; } }
     /* सेम वर्ज़न टकराव: teams/<अपना ग्रुप>/conflicts (status open) — सिर्फ़ अपने ग्रुप के, दूसरे ग्रुप के नहीं */
+    function phT(c) { var h = (c && c.hist) || [], best = 0, any = 0; h.forEach(function (q) { if (!q || !q.at) return; if (q.at > any) any = q.at; if (q.f && String(c[q.f] == null ? '' : c[q.f]) === String(q.n == null ? '' : q.n) && q.at > best) best = q.at; }); return best || any; }
     function vList(docs) {
       docs = docs || TS.docs || {}; var cf = (CF.docs && CF.docs[TS.id]) || {}, g = {};
       Object.keys(cf).forEach(function (id) {
         var d = cf[id]; if (!d || !d.caseKey || !d.c || d.status !== 'open') return; var x = docs[d.caseKey]; if (!x || !x.c || x.del === true) return;
         var sv = d.srvVer != null ? d.srvVer : (d.baseVer || 0) + 1, k = d.caseKey + '@' + sv;
         var z = g[k] = g[k] || { key: d.caseKey, x: x, sv: sv, ids: [], stale: (x.ver || 0) !== sv, by: {} }; z.ids.push(id);
-        var e = { id: id, uid: d.byUid || id, by: d.byName || '', byEmail: d.byEmail || '', at: d.atMs || ms(d.at), c: d.c }, p = z.by[e.uid];
+        var e = { id: id, uid: d.authUid || d.byUid || id, by: d.byName || '', byEmail: d.authEmail || d.byEmail || '', at: d.atMs || ms(d.at), sat: d.srvAtMs || ms(d.at), pat: phT(vPj(d.c)) || d.atMs || 0, c: d.c }, p = z.by[e.uid];
         if (!p || p.at <= e.at) z.by[e.uid] = e;
       });
       var out = [];
       Object.keys(g).forEach(function (k) {
         var z = g[k], s0 = vSig(z.x.c), es = Object.keys(z.by).map(function (u) { return z.by[u]; }).filter(function (e) { return vSig(e.c) !== s0; }).sort(function (a, b) { return a.at - b.at; });
-        z.same = !es.length; es.unshift({ srv: true, uid: z.x.byUid || '', by: z.x.by || '—', byEmail: z.x.byEmail || '', at: ms(z.x.at), c: z.x.c, baseH: String(z.sv) });
+        z.same = !es.length; es.unshift({ srv: true, uid: z.x.byUid || '', by: z.x.by || '—', byEmail: z.x.byEmail || '', at: ms(z.x.at), sat: ms(z.x.at), pat: phT(vPj(z.x.c)) || ms(z.x.at), c: z.x.c, baseH: String(z.sv) });
+        { var _g = []; es.forEach(function (q) { var em = String(q.byEmail || '').toLowerCase(), f = _g.filter(function (w) { return (q.uid && w.uid === q.uid) || (em && w.em === em) || (!q.uid && !em && w.by === q.by); })[0]; if (!f) _g.push({ uid: q.uid, em: em, by: q.by }); }); if (_g.length < 2) z.same = true; } /* सारे वर्ज़न एक ही व्यक्ति के — टकराव नहीं */
         z.es = es; z.tid = TS.id; if (z.stale || z.same) z.dead = true; out.push(z);
       });
       return out.filter(function (z) { return !z.dead || docs.__all; });
@@ -19385,7 +19388,8 @@ function gnDedupe(list) {
       function facedTxt(a) { var L = a.filter(function (e) { return e && e.date; }).map(function (e) { var an = (settings.advocates || []).filter(function (x) { return x.id === e.advocateId; })[0]; return fd(e.date) + ' · ' + (e.faced === true ? '✔ Faced' : '✖ Not Faced') + (an ? ' · ' + (an.name || '') : ''); }); return L.length ? L.join(' | ') : '—'; }
        function shw(c, k) { if (k === 'advocateIds') { var qa = window.__advRel.val(c, k).split(',').filter(Boolean).map(function (id) { var an = (settings.advocates || []).filter(function (x) { return x.id === id; })[0]; return an ? (an.name || id) : id; }); return qa.length ? qa.join(', ') : '—'; } var v = c[k]; if (v == null || v === '') return '—'; if (k === 'facedHistory' && typeof v === 'string') { try { var pv = JSON.parse(v); if (Array.isArray(pv)) return facedTxt(pv); } catch (e) { } } if (k === 'facedHistory' && Array.isArray(v)) return facedTxt(v); if (typeof v === 'object') return JSON.stringify(v).slice(0, 60); return /Date/.test(k) ? fd(v) : String(v); }
       function hv(f, v) { v = String(v == null ? '' : v); if (!v) return '—'; return /Date/i.test(f || '') ? fd(v) : v.slice(0, 40); }
-      function tShort(t) { if (!t) return ''; var d = new Date(t); if (isNaN(d)) return ''; return window.advDmonPlain(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+      function tShort(t) { if (!t) return ''; var d = new Date(t); if (isNaN(d)) return ''; return window.advDmonPlain(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0'); }
+      function tBoth(e) { return '📱 मोबाइल पर बदला: <b>' + (esc(tShort(e.pat)) || '—') + '</b><br>☁ सर्वर पर पहुँचा: <b>' + (esc(tShort(e.sat || e.at)) || '—') + '</b>'; }
       function hLines(c, e, fs) { return (c.hist || []).filter(function (q) { return q && (q.byUid === e.uid || q.by === e.by); }).slice(-3).reverse().map(function (q) { return '<div style="font-size:' + fs + 'px;color:#475569;line-height:1.35">• ' + esc(LABF[q.f] || q.f || '') + (q.f === 'new' ? '' : ': <s>' + esc(hv(q.f, q.o)) + '</s> → <b>' + esc(hv(q.f, q.n)) + '</b>') + '</div>'; }).join(''); }
       function vName(i) { return i === 0 ? 'वर्ज़न 1 (सर्वर वाला)' : 'वर्ज़न ' + (i + 1); }
       (function draw4() {
@@ -19422,7 +19426,7 @@ function gnDedupe(list) {
           var mc = isM ? vPj(mergeOf(z, ms0)) : null;
           var box = document.createElement('div'); box.style.cssText = 'border:1px solid #cbd5e1;border-radius:12px;padding:' + (row ? '6px' : '9px') + ';margin:' + (row ? '8px' : '10px') + ' 0;background:#f8fafc';
           box.innerHTML = '<div style="font-weight:800;font-size:' + (row ? '13px' : '14px') + '">' + esc(base.caseNo || z.x.cid) + ' · ' + esc((base.vadiName || '—') + ' बनाम ' + (base.prativadiName || '—')) + '</div><div style="font-size:' + (row ? '11px' : '12px') + ';color:#64748b">👥 ' + esc(z.g) + ' ग्रुप · आधार v' + (z.sv - 1) + ' से ' + z.es.length + ' बदलाव → सर्वर पर अभी v' + z.sv + '</div>'
-            + '<div style="font-size:' + (row ? '11px' : '12px') + ';font-weight:800;margin:3px 0 ' + (row ? '4px' : '6px') + ';color:#b91c1c">🔴 अलग फ़ील्ड: ' + esc(difL.join(', ') || '—') + '</div>' + (dif.nextDate ? ('<div style="border:2px solid #dc2626;background:#fef2f2;border-radius:8px;padding:6px 8px;margin:0 0 6px"><div style="font:800 12px system-ui;color:#b91c1c">📅 तारीख का टकराव — सबकी तारीख अलग-अलग है</div>' + z.es.map(function (e, i) { return '<div style="font-size:12px;color:#b91c1c;font-weight:800;margin-top:2px">व' + (i + 1) + ' · ' + esc(e.by || '—') + ' : ' + esc(shw(cs[i], 'nextDate')) + '</div>'; }).join('') + '</div>') : '');
+            + '<div style="font-size:' + (row ? '11px' : '12px') + ';font-weight:800;margin:3px 0 ' + (row ? '4px' : '6px') + ';color:#b91c1c">🔴 अलग फ़ील्ड: ' + esc(difL.join(', ') || '—') + '</div>' + (dif.nextDate ? ('<div style="border:2px solid #dc2626;background:#fef2f2;border-radius:8px;padding:6px 8px;margin:0 0 6px"><div style="font:800 12px system-ui;color:#b91c1c">📅 तारीख का टकराव — सबकी तारीख अलग-अलग है</div>' + z.es.map(function (e, i) { return '<div style="font-size:12px;color:#b91c1c;font-weight:800;margin-top:2px">व' + (i + 1) + ' · ' + esc(e.by || '—') + ' : ' + esc(shw(cs[i], 'nextDate')) + '</div><div style="font:500 10.5px/1.35 system-ui;color:#7f1d1d">' + tBoth(e) + '</div>'; }).join('') + '</div>') : '');
           function pickLbl(i, small) {
             var on = pick[key] === i, lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:' + (small ? 4 : 8) + 'px;padding:' + (small ? '5px 3px' : '8px') + ';border-radius:8px;background:' + (on ? (i === 'm' ? '#ede9fe' : '#ccfbf1') : '#f1f5f9') + ';font-weight:800;font-size:' + (small ? 11 : 13) + 'px;cursor:pointer' + (small ? '' : ';margin-top:8px');
             lb.innerHTML = '<input type="checkbox" style="width:' + (small ? 18 : 20) + 'px;height:' + (small ? 18 : 20) + 'px;flex:none"' + (on ? ' checked' : '') + '> ' + (i === 'm' ? '🔀 दोनों मिलाकर नया वर्ज़न बनाएँ' : (small ? (i === 0 ? 'व1 (सर्वर)' : 'व' + (i + 1)) + ' रखें' : vName(i) + ' (' + esc(z.es[i].by || '—') + ') रखें'));
@@ -19434,7 +19438,7 @@ function gnDedupe(list) {
             /* रो वाइज: हर फ़ील्ड एक पंक्ति, सारे वर्ज़न साथ-साथ — एक ही स्क्रीन में तुलना */
             var td = 'padding:2px 4px;border-bottom:1px solid #e2e8f0;vertical-align:top;overflow-wrap:anywhere';
             var tb = document.createElement('table'); tb.style.cssText = 'border-collapse:collapse;font-size:11px;line-height:1.3;width:100%;table-layout:fixed;background:#fff';
-            var th = '<tr><th style="' + td + ';width:56px;text-align:left;color:#475569;font-weight:700">फ़ील्ड</th>' + z.es.map(function (e, i) { var on = pick[key] === i; return '<th style="' + td + ';text-align:left;background:' + (on ? '#ccfbf1' : '#eef2f8') + '"><b style="background:#0f2a4a;color:#fff;border-radius:6px;padding:0 5px">व' + (i + 1) + '</b> ' + esc(e.by || '—') + '<div style="font-weight:500;font-size:9.5px;color:#64748b">' + (i === 0 ? 'सर्वर वाला · ' : '') + esc(tShort(e.at)) + '</div></th>'; }).join('') + (isM ? '<th style="' + td + ';text-align:left;background:#ede9fe;color:#5b21b6">🔀 मिलाकर</th>' : '') + '</tr>';
+            var th = '<tr><th style="' + td + ';width:56px;text-align:left;color:#475569;font-weight:700">फ़ील्ड</th>' + z.es.map(function (e, i) { var on = pick[key] === i; return '<th style="' + td + ';text-align:left;background:' + (on ? '#ccfbf1' : '#eef2f8') + '"><b style="background:#0f2a4a;color:#fff;border-radius:6px;padding:0 5px">व' + (i + 1) + '</b> ' + esc(e.by || '—') + '<div style="font-weight:500;font-size:9.5px;color:#64748b">' + (i === 0 ? 'सर्वर वाला<br>' : '') + tBoth(e) + '</div></th>'; }).join('') + (isM ? '<th style="' + td + ';text-align:left;background:#ede9fe;color:#5b21b6">🔀 मिलाकर</th>' : '') + '</tr>';
             tb.innerHTML = th;
             keys.forEach(function (k) {
               if (!dif[k] && EDK.indexOf(k) < 0) return; var d = !!dif[k], tr = document.createElement('tr');
@@ -19453,7 +19457,7 @@ function gnDedupe(list) {
             z.es.forEach(function (e, i) {
               var c = cs[i], on = pick[key] === i;
               var card = document.createElement('div'); card.style.cssText = 'border:2px solid ' + (on ? '#0f766e' : '#e2e8f0') + ';border-radius:10px;padding:8px;margin-top:8px;background:#fff';
-              card.innerHTML = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="background:#0f2a4a;color:#fff;border-radius:8px;padding:2px 9px;font-size:12px">' + vName(i) + '</b><b>' + esc(e.by || '—') + '</b><span style="font-size:11px;color:#64748b">' + esc(e.byEmail || '') + (e.at ? ' · ' + esc(tShort(e.at)) : '') + '</span></div>';
+              card.innerHTML = '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="background:#0f2a4a;color:#fff;border-radius:8px;padding:2px 9px;font-size:12px">' + vName(i) + '</b><b>' + esc(e.by || '—') + '</b><span style="font-size:11px;color:#64748b">' + esc(e.byEmail || '') + '</span></div><div style="font-size:11px;line-height:1.4;color:#475569;margin-top:2px">' + (i === 0 ? 'सर्वर वाला · ' : '') + tBoth(e) + '</div>';
               var tb2 = document.createElement('table'); tb2.style.cssText = 'border-collapse:collapse;font-size:12px;width:100%;margin-top:6px';
               keys.forEach(function (k) {
                 if (!dif[k] && EDK.indexOf(k) < 0) return; var d = !!dif[k], sel = isM && d && chosen(k) === i, tr = document.createElement('tr'); tr.style.background = d ? '#fee2e2' : '#fff';
